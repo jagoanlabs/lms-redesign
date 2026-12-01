@@ -1,4 +1,5 @@
 import React from 'react'
+import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { getCourseCategories } from '../../../../utils/api/courses/categoryCourseApi'
 import SubKategoriViewAll from './SubKategoriViewAll'
 
@@ -69,17 +70,22 @@ const KategoriViewAll = ({ categories = [], activeName, onSelect, onSelectSub })
 
   return (
     <aside className="col-span-12 lg:col-span-3">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <div className="flex items-center mb-3">
-          <h4 className="font-semibold text-gray-900">Kategori ({totalFilters})</h4>
+      <div className="bg-[#F7FAF7] rounded-[20px] border border-[#DDEADD] p-5 lg:sticky lg:top-24">
+        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#DDEADD]">
+          <SlidersHorizontal className="w-4 h-4 text-[#587B18]" />
+          <h4 className="font-bold text-sm uppercase tracking-[0.08em] text-[#1A4602]">
+            Kategori ({totalFilters})
+          </h4>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <button
             type="button"
             onClick={() => onSelect(null)}
-            className={`w-full text-left px-3 py-2 rounded-md transition ${
-              !activeName ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-700 hover:bg-gray-50'
+            className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm transition cursor-pointer ${
+              !activeName
+                ? 'bg-[#587B18] font-semibold text-white shadow-sm'
+                : 'text-[#1A1F1A] font-medium hover:bg-[#F0F7E0] hover:text-[#1A4602]'
             }`}
           >
             Semua Kursus
@@ -87,9 +93,9 @@ const KategoriViewAll = ({ categories = [], activeName, onSelect, onSelectSub })
 
           {/* Skeleton while loading local fetch and no categories yet */}
           {loading && (!sourceCategories || sourceCategories.length === 0) && (
-            <div className="space-y-1 mt-1" aria-hidden="true">
+            <div className="space-y-1.5 mt-1" aria-hidden="true">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-8 bg-gray-100 rounded-md animate-pulse" />
+                <div key={i} className="h-9 bg-[#F0F7E0] rounded-xl animate-pulse" />
               ))}
             </div>
           )}
@@ -107,27 +113,28 @@ const KategoriViewAll = ({ categories = [], activeName, onSelect, onSelectSub })
                     onSelect(cat)
                     toggleOpen(catId)
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition ${
-                    active ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-700 hover:bg-gray-50'
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition cursor-pointer ${
+                    active
+                      ? 'bg-[#587B18] font-semibold text-white shadow-sm'
+                      : 'text-[#1A1F1A] font-medium hover:bg-[#F0F7E0] hover:text-[#1A4602]'
                   }`}
                 >
                   <span className="truncate min-w-0">{label}</span>
                   <span className="ml-2 flex items-center gap-2">
-                    {/* Chevron indicator on the right */}
-                    <svg
-                      className={`shrink-0 h-4 w-4 text-gray-400 transition-transform duration-150 ${
-                        openCategoryId === catId ? 'rotate-180' : 'rotate-0'
-                      }`}
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
+                    <ChevronDown
+                      className={`shrink-0 h-4 w-4 transition-transform duration-150 ${
+                        active ? 'text-white/90' : 'text-[#4A5A4A]'
+                      } ${openCategoryId === catId ? 'rotate-180' : 'rotate-0'}`}
                       aria-hidden="true"
-                    >
-                      <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.29a.75.75 0 01-.02-1.08z" clipRule="evenodd" />
-                    </svg>
+                    />
                     {typeof count === 'number' && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                        active ? 'border-gray-300 text-gray-800' : 'border-gray-200 text-gray-500'
-                      }`}>
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full border ${
+                          active
+                            ? 'bg-white/20 border-white/30 text-white'
+                            : 'bg-[#F4F7EA] border-[#D6DFBD] text-[#1A4602]'
+                        }`}
+                      >
                         {count}
                       </span>
                     )}
@@ -144,7 +151,7 @@ const KategoriViewAll = ({ categories = [], activeName, onSelect, onSelectSub })
                       onSelectSub(sub, { parent: { id: catId, name: label } })
                     }
                   }}
-                  anchorClassName="mt-2"
+                  anchorClassName="mt-1.5 pl-2"
                   fullWidth={true}
                   showArrow={false}
                 />

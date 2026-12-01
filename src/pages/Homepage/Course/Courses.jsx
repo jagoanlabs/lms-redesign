@@ -5,9 +5,8 @@ import { getAllCourses } from '../../../utils/api/courses/courseApi'
 import getAssetUrl from '../../../utils/url/getAssetUrl'
 import { getCourseCategories } from '../../../utils/api/courses/categoryCourseApi'
 import { getCoursesByCategory } from '../../../utils/api/courses/filterByCategoryApi'
-import { FiBookOpen, FiArrowRight } from 'react-icons/fi'
+import { BookOpen, ArrowRight, ChevronLeft, ChevronRight, User, Star } from 'lucide-react'
 import { getCourseReviews } from '../../../utils/api/content/reviewApi'
-import { FaStar, FaRegStar, FaStarHalfAlt } from 'react-icons/fa'
 import { Button } from '../../../components/ui/button'
 import { Card } from '../../../components/ui/card'
 import { Badge } from '../../../components/ui/badge'
@@ -43,7 +42,7 @@ const SkeletonCard = () => {
 const EmptyState = () => (
   <div className="w-full flex flex-col items-center justify-center py-12 sm:py-14 lg:py-16">
     <div className="w-20 h-20 rounded-full bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center mb-4">
-      <FiBookOpen className="w-9 h-9 text-[#587B18]" />
+      <BookOpen className="w-9 h-9 text-[#587B18] stroke-[1.5]" />
     </div>
     <p className="text-base sm:text-lg font-semibold text-[#1A1F1A]">Belum ada course saat ini</p>
   </div>
@@ -139,9 +138,14 @@ const CourseCard = ({ course }) => {
     setImgSrc(getImageUrl(course.thumbnail))
   }, [course.thumbnail])
 
+  const categoryName =
+    course?.category?.name && course.category.name !== '-'
+      ? course.category.name
+      : null
+
   return (
     <Card
-      className="hover:shadow-[0_12px_40px_rgba(26,70,2,0.10)] hover:-translate-y-1 transition-all duration-200 p-0 w-full max-w-[360px] sm:max-w-[380px] lg:max-w-none min-h-[320px] sm:min-h-[340px] flex flex-col cursor-pointer h-full mx-auto relative overflow-hidden group"
+      className="hover:shadow-[0_12px_40px_rgba(26,70,2,0.10)] hover:-translate-y-1 transition-all duration-200 p-0 w-full max-w-[360px] sm:max-w-[380px] lg:max-w-none min-h-[360px] flex flex-col cursor-pointer h-full mx-auto relative overflow-hidden group"
       onClick={() => navigate(`/courses/${course.id}`)}
       style={{ cursor: 'pointer' }}
     >
@@ -155,38 +159,45 @@ const CourseCard = ({ course }) => {
           }}
         />
       </div>
-      <div className="flex-1 flex flex-col px-4 sm:px-5 pt-4 pb-4">
-        <h3 className="font-bold text-base sm:text-lg text-[#1A1F1A] mb-1.5 leading-snug line-clamp-2 group-hover:text-[#587B18] transition-colors">
+      <div className="flex-1 flex flex-col px-5 pt-4 pb-5">
+        {(categoryName || course.label) && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+            {categoryName && (
+              <span className="inline-block bg-[#F4F7EA] text-[#1A4602] border border-[#D6DFBD] text-[11px] font-bold tracking-[0.06em] uppercase px-2.5 py-0.5 rounded-full">
+                {categoryName}
+              </span>
+            )}
+            {course.label && (
+              <span className="inline-block bg-[#F0F7E0] text-[#587B18] border border-[#D6DFBD] text-[11px] font-bold tracking-[0.06em] uppercase px-2.5 py-0.5 rounded-full">
+                {course.label}
+              </span>
+            )}
+          </div>
+        )}
+
+        <h3 className="font-bold text-base sm:text-lg text-[#1A1F1A] mb-3 leading-snug line-clamp-2 group-hover:text-[#587B18] transition-colors">
           {course.title}
         </h3>
-        {/* Deskripsi dan Kategori disembunyikan pada kartu kursus homepage */}
-        <div className="text-xs sm:text-sm text-[#4A5A4A] mb-2.5 line-clamp-1">
-          {course.created_by || 'Penulis tidak tersedia'}
+
+        <div className="space-y-1.5 text-xs sm:text-sm text-[#4A5A4A] mb-4">
+          <div className="flex items-center gap-2 line-clamp-1">
+            <User className="w-4 h-4 text-[#587B18] stroke-[1.5] shrink-0" />
+            <span className="truncate">{course.created_by || 'Penulis tidak tersedia'}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#587B18] fill-[#C9D829] stroke-[1.5] shrink-0" />
+            <span className="font-semibold text-[#1A4602]">
+              {Number(avgRating).toLocaleString('id-ID', {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}
+            </span>
+            <span className="text-[#4A5A4A]/75 text-xs">
+              ({Number(reviewCount || 0).toLocaleString('id-ID')} ulasan)
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-sm sm:text-base mb-3">
-          <span className="font-semibold text-[#1A4602]">
-            {Number(avgRating).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          </span>
-          <span className="flex items-center gap-0.5 text-[#C9D829] text-xs sm:text-sm leading-none">
-            {(() => {
-              const r = Math.max(0, Math.min(5, Number(avgRating) || 0))
-              const full = Math.floor(r)
-              const fraction = r - full
-              const hasHalf = fraction >= 0.25 && fraction < 0.75
-              const plusFull = fraction >= 0.75 ? 1 : 0
-              const totalFull = Math.min(5, full + plusFull)
-              const empty = 5 - totalFull - (hasHalf ? 1 : 0)
-              const stars = []
-              for (let i = 0; i < totalFull; i++) stars.push(<FaStar key={`f-${i}`} />)
-              if (hasHalf) stars.push(<FaStarHalfAlt key="h" />)
-              for (let i = 0; i < empty; i++) stars.push(<FaRegStar key={`e-${i}`} />)
-              return stars
-            })()}
-          </span>
-          <span className="text-[#4A5A4A]/75 text-xs font-normal">
-            ({Number(reviewCount || 0).toLocaleString('id-ID')})
-          </span>
-        </div>
+
         {(() => {
           // Hitung harga sebelum & sesudah diskon
           const originalPriceNum = parsePriceToNumber(
@@ -199,10 +210,10 @@ const CourseCard = ({ course }) => {
             : originalPriceNum
 
           return (
-            <div className="flex items-end justify-between mt-auto pt-2 border-t border-[#DDEADD]/60 gap-2">
-              <div className="flex flex-col">
+            <div className="mt-auto pt-3 border-t border-[#DDEADD]/70 space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[#587B18] font-bold text-base sm:text-lg">
+                  <span className="text-[#1A4602] font-bold text-base sm:text-lg">
                     {formatRupiah(discountedPriceNum)}
                   </span>
                   {hasDiscount && (
@@ -211,13 +222,25 @@ const CourseCard = ({ course }) => {
                     </span>
                   )}
                 </div>
+                {hasDiscount && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#C9D829] text-[#1A4602]">
+                    -{discountPct}%
+                  </span>
+                )}
               </div>
-              {/* Label/Tag custom jika ada */}
-              {course.label && (
-                <span className="inline-block bg-[#F4F7EA] text-[#1A4602] border border-[#D6DFBD] text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap">
-                  {course.label}
-                </span>
-              )}
+
+              <Button
+                variant="primary"
+                size="sm"
+                className="w-full rounded-xl h-10"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate(`/courses/${course.id}`)
+                }}
+              >
+                Lihat Detail
+                <ArrowRight className="w-4 h-4" />
+              </Button>
             </div>
           )
         })()}
@@ -658,7 +681,7 @@ const Courses = () => {
             onClick={() => scrollCats(-1)}
             aria-label="Scroll kategori sebelumnya"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -666,7 +689,7 @@ const Courses = () => {
             onClick={() => scrollCats(1)}
             aria-label="Scroll kategori berikutnya"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <ChevronRight className="w-4 h-4" />
           </button>
           <div
             ref={catRowRef}
@@ -809,7 +832,7 @@ const Courses = () => {
         <div className="flex justify-center mt-8 sm:mt-10">
           <Button variant="primary" onClick={handleViewAll}>
             Tampilkan Semua
-            <FiArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" />
           </Button>
         </div>
       </div>

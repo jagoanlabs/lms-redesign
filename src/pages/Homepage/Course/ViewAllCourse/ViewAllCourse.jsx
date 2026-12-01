@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
-import KategoriViewAll from './KategoriViewAll'
 import HeroViewAll from './HeroViewAll'
 import { getAllCourses } from '../../../../utils/api/courses/courseApi'
 import { getCourseCategories } from '../../../../utils/api/courses/categoryCourseApi'
 import { BASE_URL } from '../../../../utils/api/config/baseApi'
 import { getCourseReviews } from '../../../../utils/api/content/reviewApi'
-import { FaStar, FaRegStar, FaStarHalfAlt } from 'react-icons/fa'
+import { User, Star, ArrowRight, BookOpen, ChevronLeft, ChevronRight, ChevronDown, AlertCircle, Search, X } from 'lucide-react'
+import { Button } from '../../../../components/ui/button'
+import { Card } from '../../../../components/ui/card'
 
 
 const fallbackSvg =
@@ -140,86 +141,126 @@ const CourseCard = ({ course }) => {
     return () => { isMounted = false }
   }, [course.id, course.rating, course.reviews])
 
+  const categoryName =
+    course?.category && typeof course.category === 'object'
+      ? course.category.name || course.category.title || course.category.label
+      : typeof course?.category === 'string' && course.category !== '-'
+      ? course.category
+      : null
+
   return (
-    <div 
-      className="group relative bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 cursor-pointer transform hover:scale-105"
+    <Card
+      className="group relative hover:shadow-[0_12px_40px_rgba(26,70,2,0.10)] hover:-translate-y-1 transition-all duration-200 overflow-hidden cursor-pointer flex flex-col h-full"
       onClick={() => navigate(`/course/${course.id}`)}
     >
       {/* Image Container */}
-      <div className="relative overflow-hidden">
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F7FAF7]">
         <img
           src={getImageUrl(course.image_url || course.thumbnail)}
           alt={course.title}
-          className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           onError={(e) => {
             e.target.src = fallbackSvg
           }}
         />
-        {course.label && (
-          <div className="absolute top-3 left-3 bg-pink-600 text-white px-2 py-1 rounded-full text-xs font-semibold">
-            {course.label}
-          </div>
-        )}
       </div>
 
       {/* Content */}
-      <div className="p-4">
-        <h3 className="font-bold text-lg mb-2 text-gray-900 leading-tight line-clamp-2 group-hover:text-pink-600 transition-colors">
+      <div className="flex-1 flex flex-col px-5 pt-4 pb-5">
+        {(categoryName || course.label) && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+            {categoryName && (
+              <span className="inline-block bg-[#F4F7EA] text-[#1A4602] border border-[#D6DFBD] text-[11px] font-bold tracking-[0.06em] uppercase px-2.5 py-0.5 rounded-full">
+                {categoryName}
+              </span>
+            )}
+            {course.label && (
+              <span className="inline-block bg-[#F0F7E0] text-[#587B18] border border-[#D6DFBD] text-[11px] font-bold tracking-[0.06em] uppercase px-2.5 py-0.5 rounded-full">
+                {course.label}
+              </span>
+            )}
+          </div>
+        )}
+
+        <h3 className="font-bold text-base sm:text-lg mb-3 text-[#1A1F1A] leading-snug line-clamp-2 group-hover:text-[#587B18] transition-colors">
           {course.title}
         </h3>
-        
-        <div className="text-sm text-gray-600 mb-2">
-          {course.author || course.created_by || 'Penulis tidak tersedia'}
+
+        <div className="space-y-1.5 text-xs sm:text-sm text-[#4A5A4A] mb-4">
+          <div className="flex items-center gap-2 line-clamp-1">
+            <User className="w-4 h-4 text-[#587B18] stroke-[1.5] shrink-0" />
+            <span className="truncate">
+              {course.author || course.created_by || 'Penulis tidak tersedia'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#587B18] fill-[#C9D829] stroke-[1.5] shrink-0" />
+            <span className="font-semibold text-[#1A4602]">
+              {Number(avgRating).toLocaleString('id-ID', {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}
+            </span>
+            <span className="text-[#4A5A4A]/75 text-xs font-normal">
+              ({Number(reviewCount || 0).toLocaleString('id-ID')} ulasan)
+            </span>
+          </div>
         </div>
-        
-        <div className="flex items-center gap-2 text-sm font-semibold mb-3">
-          <span className="text-yellow-500">
-            {Number(avgRating).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-          </span>
-          <span className="flex items-center gap-0.5 text-yellow-400 text-xs leading-none">
-            {(() => {
-              const r = Math.max(0, Math.min(5, Number(avgRating) || 0))
-              const full = Math.floor(r)
-              const fraction = r - full
-              const hasHalf = fraction >= 0.25 && fraction < 0.75
-              const plusFull = fraction >= 0.75 ? 1 : 0
-              const totalFull = Math.min(5, full + plusFull)
-              const empty = 5 - totalFull - (hasHalf ? 1 : 0)
-              const stars = []
-              for (let i = 0; i < totalFull; i++) stars.push(<FaStar key={`f-${i}`} />)
-              if (hasHalf) stars.push(<FaStarHalfAlt key="h" />)
-              for (let i = 0; i < empty; i++) stars.push(<FaRegStar key={`e-${i}`} />)
-              return stars
-            })()}
-          </span>
-          <span className="text-gray-400 text-xs font-normal">({Number(reviewCount || 0).toLocaleString('id-ID')})</span>
-        </div>
-        
+
         {(() => {
           const originalPriceNum = parsePriceToNumber(
             course?.original_price ?? course?.price
           )
           const discountPct = Number(course?.discount) || 0
-          const hasDiscount = discountPct > 0 && !isNaN(originalPriceNum) && originalPriceNum > 0
+          const hasDiscount =
+            discountPct > 0 && !isNaN(originalPriceNum) && originalPriceNum > 0
           const discountedPriceNum = hasDiscount
-            ? Math.max(0, Math.round(originalPriceNum - (originalPriceNum * discountPct) / 100))
+            ? Math.max(
+                0,
+                Math.round(
+                  originalPriceNum - (originalPriceNum * discountPct) / 100
+                )
+              )
             : originalPriceNum
 
           return (
-            <div className="flex items-baseline gap-2">
-              <span className="font-bold text-pink-600 text-lg">
-                {formatRupiah(discountedPriceNum)}
-              </span>
-              {hasDiscount && (
-                <span className="text-gray-400 line-through text-sm">
-                  {formatRupiah(originalPriceNum)}
-                </span>
-              )}
+            <div className="mt-auto pt-3 border-t border-[#DDEADD]/70 space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-bold text-[#1A4602] text-base sm:text-lg">
+                    {formatRupiah(discountedPriceNum)}
+                  </span>
+                  {hasDiscount && (
+                    <span className="text-[#4A5A4A]/60 line-through text-xs sm:text-sm">
+                      {formatRupiah(originalPriceNum)}
+                    </span>
+                  )}
+                </div>
+                {hasDiscount && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#C9D829] text-[#1A4602]">
+                    -{discountPct}%
+                  </span>
+                )}
+              </div>
+
+              <Button
+                variant="primary"
+                size="sm"
+                className="w-full rounded-xl h-10"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigate(`/course/${course.id}`)
+                }}
+              >
+                Lihat Detail
+                <ArrowRight className="w-4 h-4" />
+              </Button>
             </div>
           )
         })()}
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -232,21 +273,37 @@ const ViewAllCourse = () => {
   const categoryParam = searchParams.get('category')
   const subcategoryParam = searchParams.get('subcategory')
   const [categories, setCategories] = useState([])
+  const [searchQuery, setSearchQuery] = useState('')
 
-  const handleSelectCategory = () => {
+  const handleResetFilters = () => {
+    setSearchQuery('')
     navigate('/courses')
   }
 
-  // Handle subcategory selection from sidebar dropdown (when available)
-  const handleSelectSubcategory = (sub, ctx) => {
-    // ctx.parent may contain parent category { id, name }
-    const parentName = ctx?.parent?.name || categoryParam || ''
-    // Simpan nama subkategori di URL agar bisa ditampilkan sebagai header.
-    const subValue = sub?.name ?? sub?.title ?? sub?.label ?? sub?.id ?? ''
+  const handleCategoryChange = (e) => {
+    const val = e.target.value
+    if (!val) {
+      navigate('/courses')
+    } else {
+      navigate(`/courses?category=${encodeURIComponent(val)}`)
+    }
+  }
+
+  const handleSubcategoryChange = (e) => {
+    const val = e.target.value
     const params = new URLSearchParams()
-    if (parentName) params.set('category', parentName)
-    if (subValue) params.set('subcategory', String(subValue))
-    navigate(`/courses?${params.toString()}`)
+    if (categoryParam) params.set('category', categoryParam)
+    if (val) params.set('subcategory', val)
+    const qs = params.toString()
+    navigate(qs ? `/courses?${qs}` : '/courses')
+  }
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault()
+    const q = searchQuery.trim()
+    if (q) {
+      navigate(`/courses/search?q=${encodeURIComponent(q)}`)
+    }
   }
 
   // Fetch courses from API
@@ -346,11 +403,61 @@ const ViewAllCourse = () => {
       return String(raw).toLowerCase() === String(subcategoryParam).toLowerCase()
     })
   }
-  const displayedCourses = bySubcategory(byCategory(courses))
+  const bySearch = (list) => {
+    const term = searchQuery.trim().toLowerCase()
+    if (!term) return list
+    return list.filter((c) => {
+      const title = String(c?.title || '').toLowerCase()
+      const author = String(c?.author || c?.created_by || '').toLowerCase()
+      const cat =
+        typeof c?.category === 'object'
+          ? String(c.category?.name || c.category?.title || '').toLowerCase()
+          : String(c?.category || '').toLowerCase()
+      return title.includes(term) || author.includes(term) || cat.includes(term)
+    })
+  }
+
+  const subcategoryOptions = useMemo(() => {
+    const base = !categoryParam
+      ? courses
+      : courses.filter((c) => {
+          const cat = c.category
+          let catId = null
+          let catName = ''
+          if (cat && typeof cat === 'object') {
+            catId = cat.id || cat._id || cat.value || cat.slug || cat.key || cat.uuid || cat.code || null
+            catName = cat.name || cat.title || cat.label || cat.slug || ''
+          } else if (typeof cat === 'string') {
+            catName = cat
+          }
+          return (
+            String(catId) === String(categoryParam) ||
+            (catName && String(catName).toLowerCase() === String(categoryParam).toLowerCase())
+          )
+        })
+    const set = new Set()
+    for (const c of base) {
+      const raw =
+        c?.subcategory ??
+        c?.sub_category ??
+        c?.subCategory ??
+        c?.sub_kategori ??
+        null
+      if (!raw) continue
+      const name =
+        typeof raw === 'object'
+          ? raw.name ?? raw.title ?? raw.label ?? ''
+          : String(raw)
+      if (name && name.trim()) set.add(name.trim())
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [courses, categoryParam])
+
+  const displayedCourses = bySearch(bySubcategory(byCategory(courses)))
 
   // Sorting + Pagination
   const [sortBy, setSortBy] = useState('newest') // newest | reviews_desc | rating_desc
-  const PAGE_SIZE = 9
+  const PAGE_SIZE = 12
   const [page, setPage] = useState(1)
 
   const sortedCourses = React.useMemo(() => {
@@ -484,10 +591,10 @@ const ViewAllCourse = () => {
 
   const totalPages = Math.max(1, Math.ceil(sortedCourses.length / PAGE_SIZE))
 
-  // Reset to first page when the filter (categoryParam) changes
+  // Reset to first page when the filter or search changes
   useEffect(() => {
     setPage(1)
-  }, [categoryParam])
+  }, [categoryParam, subcategoryParam, searchQuery])
 
   const startIdx = (page - 1) * PAGE_SIZE
   const endIdx = startIdx + PAGE_SIZE
@@ -501,184 +608,248 @@ const ViewAllCourse = () => {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  // Dynamic header title based on selected category (or default)
-  const headerTitle = React.useMemo(() => {
-    // Jika subkategori dipilih, tampilkan subkategori sebagai judul.
-    if (subcategoryParam) return String(subcategoryParam)
-    if (!categoryParam) return 'Semua Produk'
-    const found = categories.find((c) => {
-      const label = c.name || c.title || c.label
-      return label && String(label).toLowerCase() === String(categoryParam).toLowerCase()
-    })
-    return (found && (found.name || found.title || found.label)) || String(categoryParam)
-  }, [subcategoryParam, categoryParam, categories])
-
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white text-[#1A1F1A]">
       {/* Hero Section */}
       <HeroViewAll />
 
       {/* Main Content */}
-      <main className="mx-auto w-full px-3 sm:px-4 lg:px-6 xl:px-8 py-6">
+      <main className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
         {/* Loading State (Skeleton) */}
         {loading && (
           <div className="w-full">
-            {/* Actual Heading (no skeleton) */}
-            <div className="mb-6 text-center lg:text-left px-3 sm:px-4 lg:px-6">
+            <div className="mb-6">
               <div className="animate-pulse space-y-3">
-                <div className="h-5 bg-gray-200 rounded w-72 sm:w-96 mx-auto lg:mx-0" />
-                <div className="h-4 bg-gray-200 rounded w-64 sm:w-80 mx-auto lg:mx-0" />
+                <div className="h-5 bg-[#F0F7E0] rounded w-56" />
+                <div className="h-4 bg-[#F7FAF7] rounded w-40" />
               </div>
             </div>
 
-          {/* Skeleton grid for courses */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-5 lg:gap-6 px-3 sm:px-4 lg:px-6">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="animate-pulse bg-white rounded-2xl border border-gray-100 overflow-hidden">
-                <div className="bg-gray-200 h-48 w-full" />
-                <div className="p-4 space-y-3">
-                  <div className="h-5 bg-gray-200 rounded w-5/6" />
-                  <div className="h-4 bg-gray-200 rounded w-1/3" />
-                  <div className="h-4 bg-gray-200 rounded w-1/2" />
-                  <div className="h-5 bg-gray-200 rounded w-24" />
+            {/* Skeleton grid for courses */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="animate-pulse bg-white rounded-[20px] border border-[#DDEADD] overflow-hidden"
+                >
+                  <div className="bg-[#F0F7E0] aspect-[16/9] w-full" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 bg-[#F0F7E0] rounded w-5/6" />
+                    <div className="h-4 bg-[#F7FAF7] rounded w-1/2" />
+                    <div className="h-4 bg-[#F7FAF7] rounded w-1/3" />
+                    <div className="h-10 bg-[#F0F7E0] rounded-xl w-full mt-2" />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Error State */}
-      {error && !loading && (
-        <div className="text-center py-20">
-          <div className="text-red-600 mb-4">
-            <svg className="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p className="text-xl font-semibold">{error}</p>
+        {/* Error State */}
+        {error && !loading && (
+          <div className="text-center py-20">
+            <div className="text-red-600 mb-5 flex flex-col items-center">
+              <AlertCircle className="w-14 h-14 mb-3 stroke-[1.5]" />
+              <p className="text-lg sm:text-xl font-semibold">{error}</p>
+            </div>
+            <Button variant="primary" size="lg" onClick={fetchCourses}>
+              Coba Lagi
+            </Button>
           </div>
-          <button
-            onClick={fetchCourses}
-            className="px-6 py-3 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors"
-          >
-            Coba Lagi
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* Courses Grid */}
-      {!loading && !error && (
-        <>
-          {/* Content area with left sidebar filter */}
-          <div className="grid grid-cols-12 gap-6">
-            {/* Sidebar */}
-            <KategoriViewAll
-              categories={categories}
-              activeName={categoryParam}
-              onSelect={handleSelectCategory}
-              onSelectSub={handleSelectSubcategory}
-            />
+        {/* Courses Grid */}
+        {!loading && !error && (
+          <>
+            {/* Unified 1-row Search + Filter Bar (below banner) */}
+            <div className="mb-8 rounded-2xl bg-white border border-[#DDEADD] shadow-[0_4px_20px_rgba(26,70,2,0.06)] p-3 sm:p-4">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3"
+              >
+                {/* Search input */}
+                <div className="relative flex-1 min-w-0">
+                  <Search className="w-4 h-4 text-[#587B18] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari kursus, mentor, atau kategori..."
+                    aria-label="Cari kursus"
+                    className="w-full h-11 pl-10 pr-9 rounded-xl border border-[#DDEADD] bg-[#F7FAF7] focus:bg-white text-sm text-[#1A1F1A] placeholder:text-[#4A5A4A]/70 focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Hapus pencarian"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A5A4A] hover:text-[#1A1F1A] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
 
-            {/* Main grid */}
-            <section className="col-span-12 lg:col-span-9">
-              {/* Header: title and sorter; stacked on mobile, row on larger screens */}
-              <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <h3 className="order-2 sm:order-1 font-inter text-lg sm:text-xl font-semibold text-gray-900 mt-1 sm:mt-2">
-                  {headerTitle}
-                </h3>
-                <div className="order-1 sm:order-2 flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                  <span className="text-sm sm:text-base font-semibold text-gray-900">Urutkan</span>
-                  <div className="relative w-full sm:w-auto">
+                {/* Filter dropdowns in one row */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex items-center gap-2.5 shrink-0">
+                  {/* Category */}
+                  <div className="relative lg:w-48">
+                    <select
+                      value={categoryParam || ''}
+                      onChange={handleCategoryChange}
+                      aria-label="Filter kategori"
+                      className="w-full h-11 appearance-none pr-9 pl-3.5 rounded-xl border border-[#DDEADD] bg-white text-[#1A1F1A] text-sm font-medium focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 cursor-pointer"
+                    >
+                      <option value="">Semua Kategori</option>
+                      {categories.map((cat) => (
+                        <option key={cat.id || cat.name} value={cat.name}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-[#4A5A4A] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  {/* Subcategory */}
+                  <div className="relative lg:w-48">
+                    <select
+                      value={subcategoryParam || ''}
+                      onChange={handleSubcategoryChange}
+                      disabled={subcategoryOptions.length === 0}
+                      aria-label="Filter subkategori"
+                      className="w-full h-11 appearance-none pr-9 pl-3.5 rounded-xl border border-[#DDEADD] bg-white text-[#1A1F1A] text-sm font-medium focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 disabled:bg-[#F7FAF7] disabled:text-[#9FB57C] disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <option value="">Semua Subkategori</option>
+                      {subcategoryOptions.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-[#4A5A4A] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
+
+                  {/* Sort */}
+                  <div className="relative lg:w-44">
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
-                      className="w-full appearance-none pr-10 pl-3 py-2 rounded-xl border border-gray-200 bg-white text-gray-900 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-pink-500"
+                      aria-label="Urutkan kursus"
+                      className="w-full h-11 appearance-none pr-9 pl-3.5 rounded-xl border border-[#DDEADD] bg-white text-[#1A1F1A] text-sm font-medium focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 cursor-pointer"
                     >
                       <option value="newest">Terbaru</option>
                       <option value="reviews_desc">Terpopuler</option>
                       <option value="rating_desc">Peringkat Tertinggi</option>
                     </select>
-                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.25 8.29a.75.75 0 01-.02-1.08z" clipRule="evenodd" />
-                      </svg>
-                    </span>
+                    <ChevronDown className="w-4 h-4 text-[#4A5A4A] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
-              </div>
-              <div id="courses-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-5 lg:gap-6">
+
+                {/* Result count + Reset */}
+                <div className="flex items-center justify-between lg:justify-end gap-3 pl-1 lg:pl-2 shrink-0">
+                  <span className="text-xs sm:text-sm text-[#4A5A4A] font-medium whitespace-nowrap">
+                    {sortedCourses.length} kursus ditemukan
+                  </span>
+                  {(categoryParam || subcategoryParam || searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F4F7EA] border border-[#D6DFBD] px-3 py-1.5 text-xs font-semibold text-[#1A4602] hover:bg-[#F0F7E0] transition cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            {/* Full-width Courses Grid */}
+            <section>
+              <div
+                id="courses-grid"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6"
+              >
                 {pageItems.length > 0 ? (
                   pageItems.map((course, idx) => (
                     <CourseCard key={course.id || idx} course={course} />
                   ))
                 ) : (
                   <div className="col-span-full">
-                    <div className="w-full flex flex-col items-center text-center gap-3 text-gray-600 p-10 border border-gray-200 rounded-2xl bg-white">
-                      <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                      </svg>
+                    <div className="w-full flex flex-col items-center text-center gap-3 text-[#4A5A4A] p-12 border border-[#DDEADD] rounded-[20px] bg-[#F7FAF7]">
+                      <span className="w-14 h-14 rounded-full bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#587B18]">
+                        <BookOpen className="w-7 h-7 stroke-[1.5]" aria-hidden="true" />
+                      </span>
                       <div>
-                        <p className="text-base sm:text-lg font-semibold text-gray-800">Belum ada kursus tersedia</p>
-                        <p className="text-sm text-gray-500">Kursus akan segera ditambahkan</p>
+                        <p className="text-base sm:text-lg font-semibold text-[#1A1F1A]">
+                          Belum ada kursus tersedia
+                        </p>
+                        <p className="text-sm text-[#4A5A4A]">
+                          Kursus akan segera ditambahkan
+                        </p>
                       </div>
                     </div>
                   </div>
                 )}
               </div>
             </section>
-          </div>
 
-          {/* Pagination Controls */}
-          {displayedCourses.length > 0 && (
-            <div className="flex justify-center items-center gap-2 mt-8 mb-16 px-4 relative z-20 w-full">
-              {/* Prev */}
-              <button
-                type="button"
-                onClick={() => goToPage(page - 1)}
-                disabled={page === 1}
-                className={`w-9 h-9 rounded-2xl flex items-center justify-center transition select-none
-                  ${page === 1 ? 'bg-gray-100 text-gray-300 cursor-not-allowed' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                aria-label="Previous page"
-              >
-                ‹
-              </button>
-
-              {/* Page Numbers */}
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+            {/* Pagination Controls */}
+            {displayedCourses.length > 0 && (
+              <div className="flex justify-center items-center gap-2 mt-10 mb-8 px-4 relative z-20 w-full">
+                {/* Prev */}
                 <button
-                  key={p}
                   type="button"
-                  onClick={() => goToPage(p)}
-                  className={`w-9 h-9 rounded-2xl flex items-center justify-center text-sm font-medium transition select-none
-                    ${p === page
-                      ? 'bg-pink-600 text-white ring-2 ring-pink-500'
-                      : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
-                  aria-current={p === page ? 'page' : undefined}
-                  aria-label={`Go to page ${p}`}
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page === 1}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border transition select-none ${
+                    page === 1
+                      ? 'bg-[#F7FAF7] border-[#DDEADD] text-[#9FB57C] cursor-not-allowed'
+                      : 'bg-white border-[#DDEADD] hover:bg-[#F0F7E0] hover:border-[#587B18] text-[#1A4602] cursor-pointer'
+                  }`}
+                  aria-label="Previous page"
                 >
-                  {p}
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-              ))}
 
-              {/* Next */}
-              <button
-                type="button"
-                onClick={() => goToPage(page + 1)}
-                disabled={page === totalPages}
-                className={`w-9 h-9 rounded-2xl flex items-center justify-center transition select-none
-                  ${page === totalPages ? 'bg-gray-100 text-gray-300 cursor-not-allowed' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}
-                aria-label="Next page"
-              >
-                ›
-              </button>
-            </div>
-          )}
+                {/* Page Numbers */}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => goToPage(p)}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition select-none cursor-pointer ${
+                      p === page
+                        ? 'bg-[#587B18] text-white shadow-sm'
+                        : 'bg-[#F7FAF7] border border-[#DDEADD] text-[#1A4602] hover:bg-[#F0F7E0]'
+                    }`}
+                    aria-current={p === page ? 'page' : undefined}
+                    aria-label={`Go to page ${p}`}
+                  >
+                    {p}
+                  </button>
+                ))}
 
-          {/* Empty state now handled inside grid above */}
-        </>
-      )}
-    </main>
-  </div>
-)
+                {/* Next */}
+                <button
+                  type="button"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page === totalPages}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border transition select-none ${
+                    page === totalPages
+                      ? 'bg-[#F7FAF7] border-[#DDEADD] text-[#9FB57C] cursor-not-allowed'
+                      : 'bg-white border-[#DDEADD] hover:bg-[#F0F7E0] hover:border-[#587B18] text-[#1A4602] cursor-pointer'
+                  }`}
+                  aria-label="Next page"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  )
 }
 export default ViewAllCourse

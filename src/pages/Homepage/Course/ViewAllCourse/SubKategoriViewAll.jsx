@@ -121,9 +121,9 @@ const SubKategoriViewAll = ({
           <div className="text-xs text-red-600 px-2 py-1">{error}</div>
         )}
 
-        <ul className="max-h-72 overflow-auto">
+        <ul className="max-h-72 overflow-auto space-y-0.5">
           {!loading && items.length === 0 && (
-            <li className="px-3 py-2 text-sm text-gray-500">Tidak ada subkategori</li>
+            <li className="px-3 py-2 text-xs text-[#4A5A4A]">Tidak ada subkategori</li>
           )}
           {items.map((s) => (
             <li key={s.id}>
@@ -133,18 +133,18 @@ const SubKategoriViewAll = ({
                   setSelectedId(String(s.id))
                   onSelectSub?.(s)
                 }}
-                className={`w-full flex items-center justify-between text-left px-3 py-2 rounded-md text-sm hover:bg-gray-50 ${
+                className={`w-full flex items-center justify-between text-left px-3 py-2 rounded-lg text-xs sm:text-sm transition cursor-pointer hover:bg-[#F0F7E0] ${
                   String(selectedId) === String(s.id)
-                    ? 'font-semibold text-gray-900'
-                    : 'text-gray-700'
+                    ? 'font-semibold text-[#1A4602] bg-[#F0F7E0]'
+                    : 'text-[#4A5A4A]'
                 }`}
               >
                 <span className="truncate">{s.name}</span>
                 <span
                   className={`ml-3 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 text-[10px] rounded-full border ${
                     String(selectedId) === String(s.id)
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-gray-100 text-gray-700 border-gray-200'
+                      ? 'bg-[#587B18] text-white border-[#587B18]'
+                      : 'bg-white text-[#1A4602] border-[#DDEADD]'
                   }`}
                   aria-label={`Jumlah course untuk ${s.name}`}
                 >
