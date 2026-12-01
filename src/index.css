@@ -1,24 +1,88 @@
 @import "tailwindcss";
 
-/* CSS Variables for Fonts */
+@theme inline {
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+/* CSS Variables for Fonts & Design System (design.md) */
 :root {
-  --font-inter: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-inter: var(--font-sans);
+
+  /* Brand */
+  --color-primary: #587B18;
+  --color-primary-hover: #4A6A12;
+  --color-primary-dark: #1A4602;
+  --color-primary-darker: #081501;
+  --color-accent-lime: #C9D829;
+  --color-accent-lime-hover: #B8C720;
+  --color-accent-lime-vivid: #D4DC0A;
+
+  /* Tints */
+  --color-tint-50: #F7FAF7;
+  --color-tint-100: #F0F7E0;
+  --color-tint-chip: #F4F7EA;
+  --color-tint-border: #DDEADD;
+  --color-tint-border-2: #D6DFBD;
+  --color-disabled: #9FB57C;
+
+  /* Neutral */
+  --color-text: #1A1F1A;
+  --color-text-muted: #4A5A4A;
+  --color-surface: #FFFFFF;
+  --color-surface-warm: #F1F2EA;
+  --color-topbar: #F5F7F2;
+
+  /* Elevation & Radius */
+  --radius-pill: 9999px;
+  --radius-lg: 20px;
+  --radius-md: 12px;
+  --shadow-card: 0 4px 20px rgba(26, 70, 2, 0.06);
+  --shadow-float: 0 12px 40px rgba(26, 70, 2, 0.10);
 }
 
 /* Global Font Settings */
 @layer base {
   html {
-    font-family: var(--font-inter);
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background-color: var(--color-surface);
   }
   
   body {
-    font-family: var(--font-inter);
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background-color: var(--color-surface);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
   
   * {
     font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-lime);
+    outline-offset: 2px;
   }
 }
 

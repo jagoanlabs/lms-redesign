@@ -25,32 +25,32 @@ export const Home = () => {
   }, [location])
 
   return (
-    <div className="home-layout">
+    <div className="home-layout bg-white text-[#1A1F1A]">
       <div className="home-content">
         <section id="home">
           <HeroSection />
         </section>
-        <section id="about" className="mt-12 sm:mt-16">
+        <section id="about" className="scroll-mt-20">
           <Mengapa />
         </section>
-        <section id="courses" className="mt-20 scroll-mt-22">
+        <section id="courses" className="scroll-mt-22">
           <Courses />
         </section>
-        <section className="mt-12 sm:mt-16">
+        <section>
           <Pengalaman />
         </section>
-        <section className="mt-12 sm:mt-16">
+        <section>
           <FAQ />
         </section>
-        <section className="mt-12 sm:mt-16">
+        <section>
           <Testimonial />
         </section>
-        <section className="mt-12 sm:mt-16">
+        <section>
           <Partner />
         </section>
-        <section className="mt-12 sm:mt-16">
+        <section>
           <Question />
-        </section>   
+        </section>
       </div>
     </div>
   )

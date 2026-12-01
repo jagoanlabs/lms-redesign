@@ -365,17 +365,13 @@ const Navbar = () => {
     return () => observer.disconnect()
   }, [isHomePage])
 
-  // Helpers for nav item styling
+  // Helpers for nav item styling (design.md §6.2: active pill #F0F7E0)
   const navItemClasses = (key) =>
     [
-      'transition relative group',
-      activeSection === key ? 'text-pink-600' : 'hover:text-pink-600',
-    ].join(' ')
-
-  const underlineClasses = (key) =>
-    [
-      'absolute left-0 -bottom-0.5 h-0.5 bg-pink-500 transition-all duration-300',
-      activeSection === key ? 'w-full' : 'w-0 group-hover:w-full',
+      'inline-flex items-center rounded-full px-4 py-2 text-[15px] transition-colors duration-200',
+      activeSection === key
+        ? 'bg-[#F0F7E0] text-[#587B18] font-semibold'
+        : 'text-[#1A1F1A] font-medium hover:bg-[#F7FAF7] hover:text-[#587B18]',
     ].join(' ')
 
   return (
@@ -383,19 +379,16 @@ const Navbar = () => {
       <nav
         ref={navRef}
         className={[
-          'w-full fixed top-0 left-0 right-0 z-50 px-3 sm:px-4 lg:px-6 xl:px-8',
-          'transition-all duration-300 ease-out',
-          // Always visible; compact & frosted when scrolled
-          scrolled
-            ? 'py-2 bg-white border-b border-gray-200'
-            : 'py-3 sm:py-4 bg-white border-b border-gray-200',
+          'w-full fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-8',
+          'transition-all duration-300 ease-out bg-white/95 backdrop-blur-sm border-b border-[#DDEADD]',
+          scrolled ? 'py-2.5 shadow-[0_4px_20px_rgba(26,70,2,0.05)]' : 'py-3.5 sm:py-4',
         ].join(' ')}
         role="navigation"
         aria-label="Primary"
       >
-        <div className="flex items-center justify-between gap-2">
-          {/* Logo */}
-          <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0">
+        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-3">
+          {/* Logo & Search */}
+          <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
             <Link
               to="/"
               className="font-extrabold text-xl sm:text-2xl select-none focus:outline-none"
@@ -412,12 +405,12 @@ const Navbar = () => {
             </Link>
             {location.pathname !== '/courses' && (
               <div
-                className="relative w-[140px] sm:w-[180px] md:w-[220px] lg:w-[260px] hidden sm:block"
+                className="relative w-[160px] sm:w-[200px] md:w-[240px] lg:w-[260px] hidden sm:block"
                 ref={searchRef}
               >
                 <form onSubmit={handleSearchSubmit}>
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    <FiSearch size={20} />
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4A5A4A]">
+                    <FiSearch size={17} />
                   </span>
                   <input
                     type="text"
@@ -427,23 +420,20 @@ const Navbar = () => {
                     onFocus={() =>
                       searchTerm.length > 0 && setShowSearchSuggestions(true)
                     }
-                    className={[
-                      'w-full pl-10 pr-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-pink-200 text-gray-700 bg-white placeholder-gray-400 text-xs sm:text-sm transition',
-                      scrolled ? 'py-1.5' : 'py-1.5',
-                    ].join(' ')}
+                    className="w-full pl-10 pr-4 py-2 rounded-full border border-[#DDEADD] bg-[#F7FAF7] focus:bg-white focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 text-[#1A1F1A] placeholder-[#4A5A4A]/70 text-xs sm:text-sm transition"
                     aria-label="Search courses"
                   />
                 </form>
 
                 {showSearchSuggestions && searchTerm.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 mt-1 overflow-hidden">
+                  <div className="absolute top-full left-0 right-0 bg-white border border-[#DDEADD] rounded-2xl shadow-[0_12px_40px_rgba(26,70,2,0.10)] z-50 mt-2 overflow-hidden">
                     {filteredSuggestions.length > 0 ? (
                       <ul className="max-h-72 overflow-auto py-1">
                         {filteredSuggestions.map((sug) => (
                           <li key={sug}>
                             <button
                               type="button"
-                              className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2 text-sm text-gray-700"
+                              className="w-full text-left px-4 py-2.5 hover:bg-[#F7FAF7] flex items-center gap-2.5 text-sm text-[#1A1F1A]"
                               onClick={() => {
                                 setSearchTerm(sug)
                                 navigate(`/courses/search?q=${encodeURIComponent(sug)}`)
@@ -454,18 +444,21 @@ const Navbar = () => {
                                 <img
                                   src={courseThumbByTitle[sug]}
                                   alt="Course"
-                                  className="w-5 h-5 rounded object-cover flex-shrink-0"
+                                  className="w-6 h-6 rounded-md object-cover flex-shrink-0 border border-[#DDEADD]"
                                   onError={(e) => {
                                     e.currentTarget.style.display = 'none'
                                   }}
                                 />
                               ) : (
-                                <FiSearch className="text-gray-400 flex-shrink-0" />
+                                <FiSearch className="text-[#587B18] flex-shrink-0" />
                               )}
                               {courseThumbByTitle[sug] || courseInstructorByTitle[sug] ? (
                                 <span className="flex-1 min-w-0">
-                                  <span className="block text-gray-900 font-semibold truncate">{sug}</span>
-                                  <span className="block text-xs text-gray-500"><span className="font-semibold">Kursus</span><span className="ml-1.5">{courseInstructorByTitle[sug] || 'Instruktur'}</span></span>
+                                  <span className="block text-[#1A1F1A] font-semibold truncate">{sug}</span>
+                                  <span className="block text-xs text-[#4A5A4A]">
+                                    <span className="font-semibold text-[#587B18]">Kursus</span>
+                                    <span className="ml-1.5">{courseInstructorByTitle[sug] || 'Instruktur'}</span>
+                                  </span>
                                 </span>
                               ) : (
                                 <span className="truncate">{sug}</span>
@@ -475,7 +468,7 @@ const Navbar = () => {
                         ))}
                       </ul>
                     ) : (
-                      <div className="px-4 py-2 bg-gray-50 text-xs text-gray-500">
+                      <div className="px-4 py-2.5 bg-[#F7FAF7] text-xs text-[#4A5A4A]">
                         Press Enter to search for "{searchTerm}"
                       </div>
                     )}
@@ -486,7 +479,7 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Menu */}
-          <ul className="hidden lg:flex gap-4 xl:gap-7 items-center text-gray-800 font-medium">
+          <ul className="hidden lg:flex gap-1.5 xl:gap-2 items-center font-medium">
             <li>
               <Link
                 to="/#home"
@@ -497,8 +490,7 @@ const Navbar = () => {
                 }}
                 className={navItemClasses('home')}
               >
-                <span className="pb-1">Home</span>
-                <span className={underlineClasses('home')}></span>
+                Home
               </Link>
             </li>
             <li>
@@ -511,8 +503,7 @@ const Navbar = () => {
                 }}
                 className={navItemClasses('about')}
               >
-                <span className="pb-1">About</span>
-                <span className={underlineClasses('about')}></span>
+                About
               </Link>
             </li>
             <li>
@@ -525,8 +516,7 @@ const Navbar = () => {
                 }}
                 className={navItemClasses('courses')}
               >
-                <span className="pb-1">Courses</span>
-                <span className={underlineClasses('courses')}></span>
+                Courses
               </Link>
             </li>
             <li>
@@ -539,17 +529,16 @@ const Navbar = () => {
                 }}
                 className={navItemClasses('faq')}
               >
-                <span className="pb-1">FAQ</span>
-                <span className={underlineClasses('faq')}></span>
+                FAQ
               </Link>
             </li>
 
             {!isLoggedIn ? (
-              <>
+              <div className="flex items-center gap-2.5 ml-3">
                 <li>
                   <Link
                     to="/login"
-                    className="border-2 border-pink-600 rounded-lg px-2 sm:px-3 lg:px-5 py-1.5 sm:py-2 font-semibold text-pink-600 hover:bg-pink-50 transition text-xs sm:text-sm lg:text-base"
+                    className="inline-flex items-center justify-center rounded-full border-[1.5px] border-[#587B18] px-5 py-2 font-semibold text-[#587B18] hover:bg-[#F0F7E0] transition-colors text-sm"
                   >
                     Log in
                   </Link>
@@ -557,20 +546,20 @@ const Navbar = () => {
                 <li>
                   <Link
                     to="/register"
-                    className="px-3 sm:px-4 lg:px-5 py-1.5 sm:py-2 rounded-lg bg-pink-600 text-white font-semibold shadow hover:bg-pink-700 transition text-xs sm:text-sm lg:text-base"
+                    className="inline-flex items-center justify-center rounded-full px-5 py-2 bg-[#587B18] text-white font-semibold hover:bg-[#4A6A12] transition-colors text-sm shadow-sm"
                   >
                     Sign up
                   </Link>
                 </li>
-              </>
+              </div>
             ) : (
-              <li className="relative" ref={dropdownRef}>
+              <li className="relative ml-2" ref={dropdownRef}>
                 <button
                   aria-label="Profile menu"
-                  className="flex items-center gap-2 p-0 bg-transparent border-none shadow-none focus:outline-none"
+                  className="flex items-center gap-2 p-0.5 rounded-full border border-[#DDEADD] hover:border-[#587B18] transition focus:outline-none cursor-pointer"
                   onClick={() => setDropdownOpen((open) => !open)}
                 >
-                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#dc2a9b] flex items-center justify-center text-white font-semibold text-sm sm:text-base overflow-hidden">
+                  <span className="w-8 h-8 rounded-full bg-[#587B18] flex items-center justify-center text-white font-semibold text-sm overflow-hidden">
                     {profileImage ? (
                       <img
                         src={profileImage}
@@ -584,9 +573,9 @@ const Navbar = () => {
                   </span>
                 </button>
                 {dropdownOpen && (
-                  <div className="absolute right-0 top-full mt-3 w-40 bg-white rounded-lg shadow-lg border border-gray-100 z-[60] animate-fade-in">
+                  <div className="absolute right-0 top-full mt-3 w-44 bg-white rounded-2xl shadow-[0_12px_40px_rgba(26,70,2,0.10)] border border-[#DDEADD] z-[60] overflow-hidden">
                     <button
-                      className="w-full text-left px-5 py-3 text-gray-700 hover:bg-pink-50 rounded-t-lg"
+                      className="w-full text-left px-4 py-3 text-sm font-medium text-[#1A1F1A] hover:bg-[#F0F7E0] hover:text-[#1A4602] transition-colors"
                       onClick={() => {
                         setDropdownOpen(false)
                         navigate('/dashboard')
@@ -595,7 +584,7 @@ const Navbar = () => {
                       Dashboard
                     </button>
                     <button
-                      className="w-full text-left px-5 py-3 text-gray-700 hover:bg-pink-50 rounded-b-lg"
+                      className="w-full text-left px-4 py-3 text-sm font-medium text-[#1A1F1A] hover:bg-[#F0F7E0] hover:text-[#1A4602] transition-colors border-t border-[#DDEADD]/60"
                       onClick={handleLogout}
                     >
                       Logout
@@ -609,29 +598,29 @@ const Navbar = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={toggleMenu}
-            className="lg:hidden p-1.5 sm:p-2 rounded-md text-gray-600 hover:text-pink-600 hover:bg-gray-100 transition"
+            className="lg:hidden p-2 rounded-full text-[#1A1F1A] hover:text-[#587B18] hover:bg-[#F0F7E0] transition"
             aria-label="Toggle menu"
             aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? (
-              <FiX size={20} className="sm:w-6 sm:h-6" />
+              <FiX size={22} />
             ) : (
-              <FiMenu size={20} className="sm:w-6 sm:h-6" />
+              <FiMenu size={22} />
             )}
           </button>
         </div>
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden mt-3 sm:mt-4 pb-3 sm:pb-4 border-t border-gray-200">
+          <div className="lg:hidden mt-3 pb-4 border-t border-[#DDEADD]">
             {location.pathname !== '/courses' && (
               <div
-                className="relative w-full mt-3 sm:mt-4 mb-3 sm:mb-4"
+                className="relative w-full mt-3 mb-3"
                 ref={searchRef}
               >
                 <form onSubmit={handleSearchSubmit}>
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
-                    <FiSearch size={20} />
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#4A5A4A]">
+                    <FiSearch size={18} />
                   </span>
                   <input
                     type="text"
@@ -641,19 +630,19 @@ const Navbar = () => {
                     onFocus={() =>
                       searchTerm.length > 0 && setShowSearchSuggestions(true)
                     }
-                    className="w-full pl-10 pr-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-pink-200 text-gray-700 bg-white placeholder-gray-400 text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full border border-[#DDEADD] bg-[#F7FAF7] focus:bg-white focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50 text-[#1A1F1A] placeholder-[#4A5A4A]/70 text-sm"
                   />
                 </form>
 
                 {showSearchSuggestions && searchTerm.length > 0 && (
-                  <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 mt-1 overflow-hidden">
+                  <div className="absolute top-full left-0 right-0 bg-white border border-[#DDEADD] rounded-2xl shadow-lg z-50 mt-2 overflow-hidden">
                     {filteredSuggestions.length > 0 ? (
                       <ul className="max-h-72 overflow-auto py-1">
                         {filteredSuggestions.map((sug) => (
                           <li key={sug}>
                             <button
                               type="button"
-                              className="w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2 text-sm text-gray-700"
+                              className="w-full text-left px-4 py-2.5 hover:bg-[#F7FAF7] flex items-center gap-2 text-sm text-[#1A1F1A]"
                               onClick={() => {
                                 setSearchTerm(sug)
                                 navigate(`/courses/search?q=${encodeURIComponent(sug)}`)
@@ -670,12 +659,15 @@ const Navbar = () => {
                                   }}
                                 />
                               ) : (
-                                <FiSearch className="text-gray-400 flex-shrink-0" />
+                                <FiSearch className="text-[#587B18] flex-shrink-0" />
                               )}
                               {courseThumbByTitle[sug] || courseInstructorByTitle[sug] ? (
                                 <span className="flex-1 min-w-0">
-                                  <span className="block text-gray-900 font-semibold truncate">{sug}</span>
-                                  <span className="block text-xs text-gray-500"><span className="font-semibold">Kursus</span><span className="ml-1">{courseInstructorByTitle[sug] || 'Instruktur'}</span></span>
+                                  <span className="block text-[#1A1F1A] font-semibold truncate">{sug}</span>
+                                  <span className="block text-xs text-[#4A5A4A]">
+                                    <span className="font-semibold text-[#587B18]">Kursus</span>
+                                    <span className="ml-1">{courseInstructorByTitle[sug] || 'Instruktur'}</span>
+                                  </span>
                                 </span>
                               ) : (
                                 <span className="truncate">{sug}</span>
@@ -685,7 +677,7 @@ const Navbar = () => {
                         ))}
                       </ul>
                     ) : (
-                      <div className="px-4 py-2 bg-gray-50 text-xs text-gray-500">
+                      <div className="px-4 py-2.5 bg-[#F7FAF7] text-xs text-[#4A5A4A]">
                         Press Enter to search for "{searchTerm}"
                       </div>
                     )}
@@ -694,11 +686,11 @@ const Navbar = () => {
               </div>
             )}
             {/* Mobile Links */}
-            <ul className="flex flex-col gap-2 sm:gap-3 text-gray-800 font-medium">
+            <ul className="flex flex-col gap-1.5 text-[#1A1F1A] font-medium pt-2">
               <li>
                 <Link
                   to="/#home"
-                  className="block py-2 px-4 hover:bg-gray-100 rounded-lg transition"
+                  className="block py-2.5 px-4 hover:bg-[#F0F7E0] hover:text-[#587B18] rounded-full transition"
                   onClick={(e) => {
                     e.preventDefault()
                     navigateToSection('home')
@@ -711,7 +703,7 @@ const Navbar = () => {
               <li>
                 <Link
                   to="/#courses"
-                  className="block py-2 px-4 hover:bg-gray-100 rounded-lg transition"
+                  className="block py-2.5 px-4 hover:bg-[#F0F7E0] hover:text-[#587B18] rounded-full transition"
                   onClick={(e) => {
                     e.preventDefault()
                     navigateToSection('courses')
@@ -724,7 +716,7 @@ const Navbar = () => {
               <li>
                 <Link
                   to="/#about"
-                  className="block py-2 px-4 hover:bg-gray-100 rounded-lg transition"
+                  className="block py-2.5 px-4 hover:bg-[#F0F7E0] hover:text-[#587B18] rounded-full transition"
                   onClick={(e) => {
                     e.preventDefault()
                     navigateToSection('about')
@@ -737,7 +729,7 @@ const Navbar = () => {
               <li>
                 <Link
                   to="/#faq"
-                  className="block py-2 px-4 hover:bg-gray-100 rounded-lg transition"
+                  className="block py-2.5 px-4 hover:bg-[#F0F7E0] hover:text-[#587B18] rounded-full transition"
                   onClick={(e) => {
                     e.preventDefault()
                     navigateToSection('faq')
@@ -749,32 +741,32 @@ const Navbar = () => {
               </li>
 
               {!isLoggedIn ? (
-                <>
-                  <li className="pt-1 sm:pt-2">
+                <div className="grid grid-cols-2 gap-2.5 pt-3">
+                  <li>
                     <Link
                       to="/login"
-                      className="block text-center border-2 border-pink-600 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 font-semibold text-pink-600 hover:bg-pink-50 transition text-sm sm:text-base"
+                      className="block text-center border-[1.5px] border-[#587B18] rounded-full px-4 py-2.5 font-semibold text-[#587B18] hover:bg-[#F0F7E0] transition text-sm"
                     >
                       Log in
                     </Link>
                   </li>
-                  <li className="pt-1 sm:pt-2">
+                  <li>
                     <Link
                       to="/register"
-                      className="block text-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-pink-600 text-white font-semibold shadow hover:bg-pink-700 transition text-sm sm:text-base"
+                      className="block text-center px-4 py-2.5 rounded-full bg-[#587B18] text-white font-semibold hover:bg-[#4A6A12] transition text-sm"
                     >
                       Sign up
                     </Link>
                   </li>
-                </>
+                </div>
               ) : (
-                <li className="relative" ref={dropdownRef}>
+                <li className="relative pt-2" ref={dropdownRef}>
                   <button
                     aria-label="Profile menu"
-                    className="flex items-center gap-2 p-0 bg-transparent border-none shadow-none focus:outline-none w-full justify-center"
+                    className="flex items-center gap-2 p-1 bg-transparent border-none shadow-none focus:outline-none w-full justify-center"
                     onClick={() => setDropdownOpen((open) => !open)}
                   >
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#18181b] flex items-center justify-center text-white font-semibold text-sm sm:text-base overflow-hidden">
+                    <span className="w-8 h-8 rounded-full bg-[#587B18] flex items-center justify-center text-white font-semibold text-sm overflow-hidden">
                       {profileImage ? (
                         <img
                           src={profileImage}
@@ -788,9 +780,9 @@ const Navbar = () => {
                     </span>
                   </button>
                   {dropdownOpen && (
-                    <div className="flex flex-col gap-0 mt-3 w-full bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden animate-fade-in">
+                    <div className="flex flex-col gap-0 mt-3 w-full bg-white rounded-2xl border border-[#DDEADD] shadow-sm overflow-hidden">
                       <button
-                        className="w-full px-5 py-3 text-gray-700 hover:bg-pink-50 text-left border-b border-gray-100"
+                        className="w-full px-5 py-3 text-[#1A1F1A] hover:bg-[#F0F7E0] text-left border-b border-[#DDEADD]/60"
                         onClick={() => {
                           setDropdownOpen(false)
                           navigate('/dashboard')
@@ -799,7 +791,7 @@ const Navbar = () => {
                         Dashboard
                       </button>
                       <button
-                        className="w-full px-5 py-3 text-gray-700 hover:bg-pink-50 text-left"
+                        className="w-full px-5 py-3 text-[#1A1F1A] hover:bg-[#F0F7E0] text-left"
                         onClick={handleLogout}
                       >
                         Logout

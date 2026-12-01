@@ -2,6 +2,11 @@ import React, { useState } from 'react'
 import emailjs from '@emailjs/browser'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { FiArrowRight, FiMail, FiMessageSquare, FiUsers } from 'react-icons/fi'
+import { Button } from '../../components/ui/button'
+import { Input } from '../../components/ui/input'
+import { Textarea } from '../../components/ui/textarea'
+import { Badge } from '../../components/ui/badge'
 
 const Question = () => {
   const [form, setForm] = useState({
@@ -154,109 +159,187 @@ const Question = () => {
   }
 
   return (
-    <section className="mt-12 sm:mt-16">
-      <div
-        className="relative overflow-hidden px-6 pt-10 pb-12 sm:px-10 sm:pt-14 sm:pb-16 text-white"
-        style={{
-          backgroundColor: '#363535',
-          backgroundImage:
-            'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(20,24,34,0.55) 100%),\n             radial-gradient(700px 350px at 70% 18%, rgba(255,255,255,0.08), rgba(255,255,255,0.00) 60%),\n             radial-gradient(500px 250px at 12% 75%, rgba(255,255,255,0.05), rgba(255,255,255,0.00) 58%),\n             linear-gradient(90deg, #1a1f2c 0%, #23263B 100%)',
-        }}
-      >
-        <div className="mx-auto w-full max-w-2xl">
-          <div className="flex flex-col items-center justify-center gap-1">
-            <h2 className="text-center text-4xl font-bold text-[#ff2d85] sm:text-4xl">
-              Mari Diskusi dan Berkolaborasi
-            </h2>
-            <p className="mt-3 text-center text-base text-gray-200">
-              Have question in mind? Come tell us what you need!
-            </p>
+    <section
+      id="contact"
+      className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#F7FAF7]"
+    >
+      <div className="max-w-[1360px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+          {/* Kiri: Header & info kolaborasi (tanpa card) */}
+          <div className="lg:col-span-5 text-left space-y-6">
+            <div className="space-y-3">
+              <Badge variant="eyebrow">HUBUNGI KAMI</Badge>
+              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#1A1F1A] leading-[1.12] tracking-[-0.02em]">
+                Mari Diskusi dan Berkolaborasi
+              </h2>
+              <p className="text-sm sm:text-base lg:text-[17px] text-[#4A5A4A] leading-[1.7] max-w-md">
+                Have question in mind? Come tell us what you need!
+              </p>
+            </div>
+
+            <div className="pt-2 space-y-5">
+              <div className="flex items-start gap-3.5">
+                <span className="w-10 h-10 rounded-xl bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#587B18] shrink-0">
+                  <FiMessageSquare className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="font-semibold text-sm sm:text-base text-[#1A1F1A]">
+                    Konsultasi Program & Kursus
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#4A5A4A]">
+                    Tanyakan rekomendasi kelas atau alur belajar yang sesuai kebutuhan Anda.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <span className="w-10 h-10 rounded-xl bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#587B18] shrink-0">
+                  <FiUsers className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="font-semibold text-sm sm:text-base text-[#1A1F1A]">
+                    Kolaborasi & Kemitraan
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#4A5A4A]">
+                    Terbuka untuk kerja sama institusi, komunitas, dan program pelatihan.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <span className="w-10 h-10 rounded-xl bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#587B18] shrink-0">
+                  <FiMail className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="font-semibold text-sm sm:text-base text-[#1A1F1A]">
+                    Dukungan Langsung
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#4A5A4A]">
+                    Pesan Anda akan langsung diteruskan ke tim Jagoan Academy.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+          {/* Kanan: Form langsung di atas section (tanpa card) */}
+          <div className="lg:col-span-7">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label
+                    htmlFor="question-name"
+                    className="block text-xs font-bold uppercase tracking-[0.08em] text-[#1A4602]"
+                  >
+                    Name
+                  </label>
+                  <Input
+                    id="question-name"
+                    type="text"
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Name"
+                    className="h-12 bg-white border-[#DDEADD] text-[#1A1F1A]"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="question-email"
+                    className="block text-xs font-bold uppercase tracking-[0.08em] text-[#1A4602]"
+                  >
+                    Email
+                  </label>
+                  <Input
+                    id="question-email"
+                    type="email"
+                    name="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="Email"
+                    className="h-12 bg-white border-[#DDEADD] text-[#1A1F1A]"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="question-phone"
+                    className="block text-xs font-bold uppercase tracking-[0.08em] text-[#1A4602]"
+                  >
+                    Phone
+                  </label>
+                  <Input
+                    id="question-phone"
+                    type="tel"
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="Phone"
+                    className="h-12 bg-white border-[#DDEADD] text-[#1A1F1A]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label
+                    htmlFor="question-message"
+                    className="block text-xs font-bold uppercase tracking-[0.08em] text-[#1A4602]"
+                  >
+                    Message
+                  </label>
+                  <Textarea
+                    id="question-message"
+                    name="message"
+                    value={form.message}
+                    onChange={handleChange}
+                    rows={4}
+                    placeholder="Message"
+                    className="bg-white border-[#DDEADD] text-[#1A1F1A]"
+                    required
+                  />
+                </div>
+
+                {/* Honeypot field (hidden) */}
                 <input
                   type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Name"
-                  className="mt-1 w-full border-b border-gray-300 bg-transparent px-0 py-3.5 text-xl font-semibold text-white placeholder-gray-500 placeholder:text-lg outline-none focus:border-pink-500"
-                  required
+                  name="website"
+                  value={botTrap}
+                  onChange={(e) => setBotTrap(e.target.value)}
+                  className="hidden"
+                  tabIndex={-1}
+                  autoComplete="off"
                 />
               </div>
 
-              <div>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="Email"
-                  className="mt-1 w-full border-b border-gray-400 bg-transparent px-0 py-3.5 text-xl font-semibold text-white placeholder-gray-500 placeholder:text-lg outline-none focus:border-pink-500"
-                  required
-                />
+              {status.msg && (
+                <p
+                  className={`text-sm font-medium ${
+                    status.type === 'success' ? 'text-[#587B18]' : 'text-red-600'
+                  }`}
+                >
+                  {status.msg}
+                </p>
+              )}
+
+              <div className="pt-2 flex justify-start">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={loading}
+                  className="w-full sm:w-auto min-w-[200px]"
+                >
+                  {loading ? 'Submitting...' : 'Submit'}
+                  {!loading && <FiArrowRight className="w-4 h-4" />}
+                </Button>
               </div>
-
-              <div>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="Phone"
-                  className="mt-1 w-full border-b border-gray-300 bg-transparent px-0 py-3.5 text-xl font-semibold text-white placeholder-gray-500 placeholder:text-lg outline-none focus:border-pink-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <textarea
-                  name="message"
-                  value={form.message}
-                  onChange={handleChange}
-                  rows={3}
-                  placeholder="Message"
-                  className="mt-1 w-full border-b border-gray-400 bg-transparent px-0 py-3.5 text-xl font-semibold text-white placeholder-gray-500 placeholder:text-lg outline-none focus:border-pink-500"
-                  required
-                />
-              </div>
-              {/* Honeypot field (hidden) */}
-              <input
-                type="text"
-                name="website"
-                value={botTrap}
-                onChange={(e) => setBotTrap(e.target.value)}
-                className="hidden"
-                tabIndex={-1}
-                autoComplete="off"
-              />
-            </div>
-
-            {status.msg && (
-              <p
-                className={`text-sm ${
-                  status.type === 'success' ? 'text-green-400' : 'text-red-400'
-                }`}
-              >
-                {status.msg}
-              </p>
-            )}
-
-            <div className="pt-4 max-w-md mx-auto w-full">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-md bg-[#ff2d85] px-6 py-3 font-medium text-white transition hover:bg-[#ff4c98] disabled:opacity-60"
-              >
-                {loading ? 'Submitting...' : 'Submit'}
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
 
-        {/* Background handled via inline gradients above for precise color match */}
-        <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar theme="dark" />
+        <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar />
       </div>
     </section>
   )

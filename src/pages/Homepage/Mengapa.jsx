@@ -1,90 +1,113 @@
 import React from 'react'
-import { FiAward, FiClock, FiCheckCircle, FiUsers } from 'react-icons/fi'
+import { FiAward, FiClock, FiCheckCircle, FiUsers, FiArrowRight } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
+import { Badge } from '../../components/ui/badge'
+import { Button } from '../../components/ui/button'
 
 const features = [
   {
-    icon: (
-      <span className="inline-block bg-pink-100 p-3 rounded-full mb-3" aria-hidden="true">
-        <FiAward className="h-7 w-7 text-pink-500" />
-      </span>
-    ),
+    icon: FiAward,
     title: 'Kursus Terbaik',
     desc: 'Akses ribuan kursus berkualitas tinggi dari para ahli di bidangnya.',
   },
   {
-    icon: (
-      <span className="inline-block bg-blue-100 p-3 rounded-full mb-3" aria-hidden="true">
-        <FiClock className="h-7 w-7 text-blue-400" />
-      </span>
-    ),
+    icon: FiClock,
     title: 'Belajar Fleksibel',
     desc: 'Pelajari kapan saja dan di mana saja sesuai kebutuhan Anda.',
   },
   {
-    icon: (
-      <span className="inline-block bg-green-100 p-3 rounded-full mb-3" aria-hidden="true">
-        <FiCheckCircle className="h-7 w-7 text-green-400" />
-      </span>
-    ),
+    icon: FiCheckCircle,
     title: 'Sertifikat Resmi',
     desc: 'Dapatkan sertifikat resmi yang diakui industri setelah menyelesaikan kursus.',
   },
   {
-    icon: (
-      <span className="inline-block bg-purple-100 p-3 rounded-full mb-3" aria-hidden="true">
-        <FiUsers className="h-7 w-7 text-purple-400" />
-      </span>
-    ),
+    icon: FiUsers,
     title: 'Komunitas Aktif',
     desc: 'Gabung dengan ribuan pelajar lainnya dan dapatkan dukungan dari komunitas.',
   },
 ]
 
 const Mengapa = () => {
+  const navigate = useNavigate()
+
   return (
     <section
-      className="relative w-full py-20 px-4 md:px-10 lg:px-24 bg-white overflow-hidden"
+      className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#F7FAF7]"
       aria-labelledby="mengapa-heading"
     >
-      {/* Background blur dekoratif */}
-      <div
-        className="pointer-events-none select-none absolute -top-24 -left-24 w-[350px] h-[350px] rounded-full bg-yellow-100 opacity-20 blur-[120px] z-0"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none select-none absolute bottom-[-80px] right-[-80px] w-[300px] h-[300px] rounded-full bg-pink-100 opacity-20 blur-[140px] z-0"
-        aria-hidden="true"
-      />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <h2
-          id="mengapa-heading"
-          className="text-2xl sm:text-3xl lg:text-4xl font-bold text-center text-gray-900 mb-3 sm:mb-4"
-        >
-          Mengapa Memilih Jagoan Academy?
-        </h2>
-        <p className="text-center text-gray-500 mb-8 sm:mb-10 lg:mb-12 max-w-2xl mx-auto text-sm sm:text-base">
-          Platform kami dirancang untuk memberikan pengalaman belajar terbaik
-          dengan berbagai keunggulan yang mendukung kesuksesan Anda.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {features.map((f, i) => (
-            <div
-              key={i}
-              className="relative bg-white rounded-lg sm:rounded-xl shadow-lg p-4 sm:p-6 flex flex-col items-center text-center transition hover:shadow-2xl hover:-translate-y-1 hover:scale-[1.03] duration-300 group animate-fadeInUp"
-              style={{ animationDelay: `${i * 100}ms` }}
-              tabIndex={0}
-              aria-label={f.title}
-            >
-              {/* Badge dihapus */}
-              {f.icon}
-              <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900" aria-level="3">
-                {f.title}
-              </h3>
-              <p className="text-gray-500 text-xs sm:text-sm">{f.desc}</p>
-            </div>
-          ))}
-        </div>
+      <div className="max-w-[1360px] mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+          {/* Kiri: 2x2 checkerboard cards */}
+          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            {features.map((f, i) => {
+              const Icon = f.icon
+              const isOlive = i === 0 || i === 3
+              return (
+                <div
+                  key={i}
+                  tabIndex={0}
+                  aria-label={f.title}
+                  className={`rounded-[20px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 ${
+                    isOlive
+                      ? 'bg-[#587B18] text-white shadow-[0_8px_24px_rgba(26,70,2,0.14)]'
+                      : 'bg-white border border-[#DDEADD] text-[#1A1F1A] shadow-[0_4px_20px_rgba(26,70,2,0.06)]'
+                  }`}
+                >
+                  <div className="mb-5">
+                    <Icon
+                      className={`h-6 w-6 ${
+                        isOlive ? 'text-white' : 'text-[#1A1F1A]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div>
+                    <h3
+                      className={`font-bold text-lg sm:text-xl mb-2 ${
+                        isOlive ? 'text-white' : 'text-[#1A1F1A]'
+                      }`}
+                      aria-level="3"
+                    >
+                      {f.title}
+                    </h3>
+                    <p
+                      className={`text-xs sm:text-sm leading-relaxed ${
+                        isOlive ? 'text-white/85' : 'text-[#4A5A4A]'
+                      }`}
+                    >
+                      {f.desc}
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
 
+          {/* Kanan: Eyebrow, Heading, Deskripsi, dan CTA */}
+          <div className="lg:col-span-6 text-left">
+            <Badge variant="eyebrow" className="mb-3">
+              KEUNGGULAN
+            </Badge>
+            <h2
+              id="mengapa-heading"
+              className="text-2xl sm:text-3xl lg:text-[42px] font-bold text-[#1A1F1A] leading-[1.15] tracking-[-0.02em] mb-4"
+            >
+              Mengapa Memilih Jagoan Academy?
+            </h2>
+            <p className="text-[#4A5A4A] text-sm sm:text-base lg:text-[17px] leading-[1.7] max-w-xl mb-7">
+              Platform kami dirancang untuk memberikan pengalaman belajar terbaik
+              dengan berbagai keunggulan yang mendukung kesuksesan Anda.
+            </p>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => navigate('/courses')}
+            >
+              Lihat Kursus
+              <FiArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   )

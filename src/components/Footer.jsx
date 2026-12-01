@@ -49,32 +49,32 @@ const Footer = () => {
     window.location.pathname.includes('/student/course')
 
   return (
-    <footer className="bg-gradient-to-br from-gray-900 via-gray-900 to-black text-gray-300 pt-8 sm:pt-10 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8 xl:px-16 w-full mt-auto">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 border-b border-gray-700 pb-6 sm:pb-8">
+    <footer className="bg-[#081501] text-white pt-12 sm:pt-14 lg:pt-16 pb-0 px-4 sm:px-6 lg:px-8 w-full mt-auto">
+      <div className="max-w-[1360px] mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 border-b border-white/15 pb-8 sm:pb-10">
           {/* Brand & Desc */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <h2 className="text-white font-extrabold text-xl sm:text-2xl mb-2">
-                             <img
-                 src={logoFooter}
-                 alt="Jagoan Academy"
-                 className="h-10 sm:h-12 w-auto mb-1"
-               />
+            <h2 className="text-white font-extrabold text-xl sm:text-2xl mb-3">
+              <img
+                src={logoFooter}
+                alt="Jagoan Academy"
+                className="h-10 sm:h-12 w-auto mb-1"
+              />
             </h2>
-            <p className="text-gray-400 mb-3 sm:mb-4 text-sm sm:text-base leading-relaxed">
+            <p className="text-white/75 mb-5 text-sm sm:text-[15px] leading-relaxed">
               Tingkatkan skill Anda ke level berikutnya.
             </p>
-            <div className="flex gap-3 sm:gap-4 text-lg sm:text-xl mt-2">
+            <div className="flex gap-2.5 text-base">
               <a
                 href="https://www.instagram.com/jagoanindonesia.id?igsh=dGRqaGdoaTNzd2Jj"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram Jagoan Indonesia"
-                className="text-gray-300 hover:text-pink-400 transition-colors duration-200"
+                className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center hover:bg-[#D4DC0A] transition-colors duration-200"
               >
                 <FaInstagram />
               </a>
-              <span className="text-gray-300 cursor-default select-none">
+              <span className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center cursor-default select-none">
                 <FaGithub />
               </span>
               <a
@@ -82,21 +82,21 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn Jagoan Indonesia"
-                className="text-gray-300 hover:text-pink-400 transition-colors duration-200"
+                className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center hover:bg-[#D4DC0A] transition-colors duration-200"
               >
                 <FaLinkedin />
               </a>
-              <span className="text-gray-300 cursor-default select-none">
+              <span className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center cursor-default select-none">
                 <FaEnvelope />
               </span>
             </div>
           </div>
           {/* Jelajahi */}
           <div>
-            <h3 className="text-white font-semibold mb-3 sm:mb-4 text-sm sm:text-base uppercase tracking-wide">
+            <h3 className="text-white font-bold mb-3 sm:mb-4 text-xs sm:text-sm uppercase tracking-[0.08em]">
               JELAJAHI
             </h3>
-            <ul className="space-y-2 sm:space-y-3 text-sm sm:text-base">
+            <ul className="space-y-2 text-sm sm:text-[15px]">
               <li>
                 <a
                   href="#courses"
@@ -104,7 +104,7 @@ const Footer = () => {
                     e.preventDefault()
                     scrollToSection('courses')
                   }}
-                  className="hover:text-pink-400 transition-colors duration-200 block py-1"
+                  className="text-white/72 hover:text-[#C9D829] transition-colors duration-200 block py-1"
                 >
                   Semua Kursus
                 </a>
@@ -116,7 +116,7 @@ const Footer = () => {
                     e.preventDefault()
                     scrollToSection('testimonial')
                   }}
-                  className="hover:text-pink-400 transition-colors duration-200 block py-1"
+                  className="text-white/72 hover:text-[#C9D829] transition-colors duration-200 block py-1"
                 >
                   Testimoni
                 </a>
@@ -128,7 +128,7 @@ const Footer = () => {
                     e.preventDefault()
                     scrollToSection('faq')
                   }}
-                  className="hover:text-pink-400 transition-colors duration-200 block py-1"
+                  className="text-white/72 hover:text-[#C9D829] transition-colors duration-200 block py-1"
                 >
                   FAQ
                 </a>
@@ -140,7 +140,7 @@ const Footer = () => {
                     e.preventDefault()
                     scrollToSection('partner')
                   }}
-                  className="hover:text-pink-400 transition-colors duration-200 block py-1"
+                  className="text-white/72 hover:text-[#C9D829] transition-colors duration-200 block py-1"
                 >
                   Partner
                 </a>
@@ -149,27 +149,27 @@ const Footer = () => {
           </div>
           {/* Kategori */}
           <div>
-            <h3 className="text-white font-semibold mb-3 sm:mb-4 text-sm sm:text-base uppercase tracking-wide">
+            <h3 className="text-white font-bold mb-3 sm:mb-4 text-xs sm:text-sm uppercase tracking-[0.08em]">
               KATEGORI
             </h3>
-            <ul className="space-y-2 sm:space-y-3 text-sm sm:text-base">
+            <ul className="space-y-2 text-sm sm:text-[15px]">
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Web Development
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Data Science
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   UI/UX Design
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Marketing
                 </span>
               </li>
@@ -177,34 +177,34 @@ const Footer = () => {
           </div>
           {/* Dukungan */}
           <div>
-            <h3 className="text-white font-semibold mb-3 sm:mb-4 text-sm sm:text-base uppercase tracking-wide">
+            <h3 className="text-white font-bold mb-3 sm:mb-4 text-xs sm:text-sm uppercase tracking-[0.08em]">
               DUKUNGAN
             </h3>
-            <ul className="space-y-2 sm:space-y-3 text-sm sm:text-base">
+            <ul className="space-y-2 text-sm sm:text-[15px]">
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Hubungi Kami
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Pusat Bantuan
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Syarat & Ketentuan
                 </span>
               </li>
               <li>
-                <span className="block py-1 text-gray-300 cursor-default select-none">
+                <span className="block py-1 text-white/72 cursor-default select-none">
                   Kebijakan Privasi
                 </span>
               </li>
             </ul>
           </div>
         </div>
-        <div className="mt-6 sm:mt-8 pt-6 sm:pt-8 pb-6 sm:pb-8 text-center text-gray-500 text-xs sm:text-sm">
+        <div className="py-6 sm:py-7 text-center sm:text-left text-white/60 text-xs sm:text-sm">
           &copy; 2025 Jagoan Academy. All rights reserved.
         </div>
       </div>
@@ -212,25 +212,25 @@ const Footer = () => {
       {!isStartCoursePage && showScrollToTop && (
         <button
           onClick={scrollToTop}
-          className={`fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 transition-all duration-500 focus:outline-none hover:scale-110 hidden md:block
+          className={`fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 transition-all duration-500 focus:outline-none hover:scale-105 hidden md:block
             ${showScroll ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-8 pointer-events-none'}`}
           aria-label="Scroll to top"
         >
-          <span className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-4 border-pink-500 shadow-lg hover:shadow-xl transition-all duration-200">
+          <span className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-[#587B18] shadow-[0_12px_40px_rgba(26,70,2,0.16)] hover:bg-[#F0F7E0] transition-all duration-200">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
-              strokeWidth={2.5}
-              stroke="#f472b6"
+              strokeWidth={2.2}
+              stroke="#587B18"
               className="w-6 h-6 sm:w-7 sm:h-7"
             >
               <circle
                 cx="12"
                 cy="12"
                 r="9"
-                stroke="#f472b6"
-                strokeWidth="2.5"
+                stroke="#587B18"
+                strokeWidth="2.2"
                 fill="none"
               />
               <path
