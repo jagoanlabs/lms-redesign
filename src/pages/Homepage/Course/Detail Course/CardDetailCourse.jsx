@@ -251,21 +251,21 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
     }
   }
   return (
-    <div className="bg-white shadow-lg border border-gray-200 flex flex-col items-stretch p-0 w-full lg:max-w-[360px] lg:rounded-lg overflow-hidden lg:mt-3">
+    <div className="bg-white shadow-[0_12px_40px_rgba(26,70,2,0.08)] border border-[#DDEADD] flex flex-col items-stretch p-0 w-full lg:rounded-[20px] overflow-hidden">
       {/* Only show thumbnail on desktop */}
-      <div className="w-full bg-white flex justify-center items-center hidden lg:flex">
-        <div className="w-full aspect-[3/2] overflow-hidden bg-white">
+      <div className="w-full bg-[#F7FAF7] justify-center items-center hidden lg:flex">
+        <div className="w-full aspect-[16/10] overflow-hidden bg-[#F7FAF7]">
           <img
             src={resolveThumbnailUrl(course.thumbnail)}
             alt={course.title}
-            className="object-cover w-full h-full bg-white"
+            className="object-cover w-full h-full"
           />
         </div>
       </div>
 
       {/* Desktop Content */}
-      <div className="hidden lg:block p-5 w-full">
-        <div className="flex flex-col w-full space-y-3">
+      <div className="hidden lg:block p-6 w-full">
+        <div className="flex flex-col w-full space-y-4">
           {(() => {
             const originalPriceNum = parsePriceToNumber(
               course?.original_price ?? course?.price
@@ -285,7 +285,7 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
             // FREE if final price is 0
             if (!isNaN(discountedPriceNum) && discountedPriceNum === 0) {
               return (
-                <div className="text-black-600 font-bold text-3xl w-full text-left">
+                <div className="text-[#1A4602] font-bold text-3xl w-full text-left">
                   FREE
                 </div>
               )
@@ -294,11 +294,11 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
             return (
               <div className="w-full text-left">
                 <div className="flex items-baseline gap-3">
-                  <span className="text-black-600 font-bold text-3xl">
+                  <span className="text-[#1A4602] font-bold text-3xl">
                     {displayCoursePrice(discountedPriceNum)}
                   </span>
                   {hasDiscount && (
-                    <span className="text-gray-400 line-through text-lg">
+                    <span className="text-[#4A5A4A]/60 line-through text-base">
                       {displayCoursePrice(originalPriceNum)}
                     </span>
                   )}
@@ -308,7 +308,7 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
           })()}
           <div className="flex items-stretch gap-3">
             <button
-              className="flex-1 px-4 py-3 bg-pink-600 text-white font-bold shadow transition text-xl rounded-lg hover:bg-pink-700"
+              className="flex-1 px-5 py-3.5 bg-[#587B18] text-white font-semibold shadow-sm transition text-base rounded-full hover:bg-[#4A6A12] cursor-pointer"
               onClick={handleBuyNow}
             >
               {isFreeCourse(course.price)
@@ -321,45 +321,30 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
                 ? 'Sudah Terdaftar'
                 : 'Beli Sekarang'}
             </button>
-            {/*
-            {!isFreeCourse(course.price) && (
-              <button
-                className="w-12 h-12 bg-white text-pink-600 border border-pink-600 font-bold shadow transition rounded-lg hover:bg-pink-50 flex items-center justify-center"
-                onClick={handleAddToCart}
-                aria-label="Tambahkan ke Keranjang"
-                title="Tambahkan ke Keranjang"
-              >
-                <FiShoppingCart
-                  className="text-pink-600 text-[1.25rem]"
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-            */}
           </div>
         </div>
 
         {/* Kupon section */}
-        <div className="w-full mt-2">
+        <div className="w-full mt-4 pt-4 border-t border-[#DDEADD]">
           <ValidateCoupon />
 
           {/* Contoh Kupon */}
-          <div className="mt-[0.55rem] border border-dashed border-gray-400 rounded p-2">
+          <div className="mt-3 border border-dashed border-[#D6DFBD] bg-[#F7FAF7] rounded-xl p-3">
             <div className="flex flex-col space-y-0.5">
-              <div className="text-gray-400 text-sm">
-                <span className="font-bold text-gray-400">SJAZ1001</span>{' '}
+              <div className="text-[#4A5A4A] text-sm">
+                <span className="font-bold text-[#1A4602]">SJAZ1001</span>{' '}
                 digunakan
               </div>
-              <div className="text-gray-400 text-xs">Kupon Jagoan Academy</div>
+              <div className="text-[#4A5A4A]/75 text-xs">Kupon Jagoan Academy</div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Mobile/Tablet Content - Only show price and button */}
-      <div className="lg:hidden w-full bg-white border-t border-gray-200 fixed bottom-0 left-0 right-0 z-50">
+      <div className="lg:hidden w-full bg-white border-t border-[#DDEADD] shadow-[0_-4px_20px_rgba(26,70,2,0.08)] fixed bottom-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3">
-          <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex justify-between items-center gap-4">
               {(() => {
                 const originalPriceNum = parsePriceToNumber(
@@ -379,7 +364,7 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
 
                 if (!isNaN(discountedPriceNum) && discountedPriceNum === 0) {
                   return (
-                    <div className="font-bold text-2xl text-[#23263B] whitespace-nowrap">
+                    <div className="font-bold text-xl text-[#1A4602] whitespace-nowrap">
                       FREE
                     </div>
                   )
@@ -387,11 +372,11 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
 
                 return (
                   <div className="flex items-baseline gap-2 whitespace-nowrap">
-                    <span className="font-bold text-2xl text-[#23263B]">
+                    <span className="font-bold text-xl text-[#1A4602]">
                       {displayCoursePrice(discountedPriceNum)}
                     </span>
                     {hasDiscount && (
-                      <span className="text-gray-400 line-through text-base">
+                      <span className="text-[#4A5A4A]/60 line-through text-sm">
                         {displayCoursePrice(originalPriceNum)}
                       </span>
                     )}
@@ -399,37 +384,20 @@ const CardDetailCourse = ({ course, formatRupiah, onAddedToCart }) => {
                 )
               })()}
             </div>
-            <div className="flex items-stretch gap-3">
-              <button
-                className="flex-1 py-3 bg-pink-600 text-white font-bold shadow transition text-lg rounded-lg whitespace-nowrap text-center hover:bg-pink-700"
-                onClick={handleBuyNow}
-              >
-                {isFreeCourse(course.price)
-                  ? enrollmentStatus === 'approved' || enrollmentStatus === 'enrolled'
-                    ? 'Mulai Belajar'
-                    : 'Dapatkan'
-                  : enrollmentStatus === 'approved'
+            <button
+              className="flex-1 max-w-[220px] py-3 px-5 bg-[#587B18] text-white font-semibold shadow-sm transition text-sm sm:text-base rounded-full whitespace-nowrap text-center hover:bg-[#4A6A12] cursor-pointer"
+              onClick={handleBuyNow}
+            >
+              {isFreeCourse(course.price)
+                ? enrollmentStatus === 'approved' || enrollmentStatus === 'enrolled'
                   ? 'Mulai Belajar'
-                  : enrollmentStatus === 'enrolled'
-                  ? 'Sudah Terdaftar'
-                  : 'Beli Sekarang'}
-              </button>
-              {/*
-              {!isFreeCourse(course.price) && (
-                <button
-                  className="w-11 h-11 bg-white text-pink-600 border border-pink-600 font-bold shadow transition rounded-lg hover:bg-pink-50 flex items-center justify-center"
-                  onClick={handleAddToCart}
-                  aria-label="Tambahkan ke Keranjang"
-                  title="Tambahkan ke Keranjang"
-                >
-                  <FiShoppingCart
-                    className="text-pink-600 text-[1.1rem]"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-              */}
-            </div>
+                  : 'Dapatkan'
+                : enrollmentStatus === 'approved'
+                ? 'Mulai Belajar'
+                : enrollmentStatus === 'enrolled'
+                ? 'Sudah Terdaftar'
+                : 'Beli Sekarang'}
+            </button>
           </div>
         </div>
       </div>
@@ -448,40 +416,40 @@ export default CardDetailCourse
 // Skeleton for CardDetailCourse (desktop and general container)
 export const CardDetailCourseSkeleton = () => {
   return (
-    <div className="bg-white shadow-lg border border-gray-200 flex flex-col items-stretch p-0 w-full lg:max-w-[360px] lg:rounded-lg overflow-hidden lg:mt-3 animate-pulse">
+    <div className="bg-white shadow-[0_12px_40px_rgba(26,70,2,0.08)] border border-[#DDEADD] flex flex-col items-stretch p-0 w-full lg:rounded-[20px] overflow-hidden animate-pulse">
       {/* Thumbnail skeleton (desktop) */}
-      <div className="w-full bg-white hidden lg:block">
-        <div className="w-full aspect-[3/2] bg-gray-200" />
+      <div className="w-full bg-[#F7FAF7] hidden lg:block">
+        <div className="w-full aspect-[16/10] bg-[#F0F7E0]" />
       </div>
 
       {/* Content skeleton */}
-      <div className="hidden lg:block p-5 w-full">
-        <div className="flex flex-col w-full space-y-3">
-          <div className="h-8 w-24 bg-gray-200 rounded" />
-          <div className="h-12 w-full bg-gray-200 rounded-lg" />
+      <div className="hidden lg:block p-6 w-full">
+        <div className="flex flex-col w-full space-y-4">
+          <div className="h-8 w-28 bg-[#F0F7E0] rounded" />
+          <div className="h-12 w-full bg-[#F0F7E0] rounded-full" />
         </div>
 
         {/* Kupon section */}
-        <div className="w-full mt-2">
+        <div className="w-full mt-4 pt-4 border-t border-[#DDEADD]">
           <div className="flex gap-2 w-full">
-            <div className="h-11 flex-1 lg:max-w-[200px] bg-gray-200 rounded" />
-            <div className="h-11 w-[110px] bg-gray-200 rounded" />
+            <div className="h-11 flex-1 bg-[#F7FAF7] rounded-xl" />
+            <div className="h-11 w-[100px] bg-[#F0F7E0] rounded-xl" />
           </div>
 
           {/* Example coupon skeleton */}
-          <div className="mt-[0.55rem] border border-dashed border-gray-300 rounded p-2">
-            <div className="h-4 bg-gray-200 rounded w-1/3 mb-1" />
-            <div className="h-3 bg-gray-200 rounded w-1/4" />
+          <div className="mt-3 border border-dashed border-[#D6DFBD] rounded-xl p-3">
+            <div className="h-4 bg-[#F0F7E0] rounded w-1/3 mb-1.5" />
+            <div className="h-3 bg-[#F7FAF7] rounded w-1/4" />
           </div>
         </div>
       </div>
 
       {/* Mobile sticky area skeleton */}
-      <div className="lg:hidden w-full bg-white border-t border-gray-200 fixed bottom-0 left-0 right-0 z-50">
+      <div className="lg:hidden w-full bg-white border-t border-[#DDEADD] fixed bottom-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3">
           <div className="flex justify-between items-center gap-4">
-            <div className="h-7 w-16 bg-gray-200 rounded" />
-            <div className="flex-1 max-w-[200px] h-11 bg-gray-200 rounded-lg" />
+            <div className="h-7 w-16 bg-[#F0F7E0] rounded" />
+            <div className="flex-1 max-w-[200px] h-11 bg-[#F0F7E0] rounded-full" />
           </div>
         </div>
       </div>

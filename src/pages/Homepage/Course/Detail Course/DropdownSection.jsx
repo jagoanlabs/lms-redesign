@@ -33,36 +33,36 @@ function DropdownSection({ section, expandAll }) {
            sub.description.length > 10
   }
   return (
-    <div className="border-b last:border-b-0 border-gray-200">
+    <div className="border-b last:border-b-0 border-[#DDEADD]">
       <button
-        className="w-full flex items-center justify-between px-4 sm:px-6 md:px-8 py-4 bg-gray-50 hover:bg-gray-100 focus:outline-none transition-colors duration-200"
+        className="w-full flex items-center justify-between px-4 sm:px-6 py-4 bg-[#F7FAF7] hover:bg-[#F0F7E0] focus:outline-none transition-colors duration-200 cursor-pointer"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
         <span className="flex items-center gap-3 flex-1">
           <MdKeyboardArrowDown
-            className={`w-5 h-5 text-gray-500 flex-shrink-0 transform transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            className={`w-5 h-5 text-[#587B18] flex-shrink-0 transform transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           />
-          <span className="font-semibold text-sm sm:text-base text-gray-900 text-left break-words">
+          <span className="font-semibold text-sm sm:text-base text-[#1A1F1A] text-left break-words">
             {section.title}
           </span>
         </span>
       </button>
       {open && (
-        <div className="bg-white px-4 sm:px-6 md:px-8 py-4 text-gray-700 text-sm border-t border-gray-100">
-          <ul className="space-y-3">
+        <div className="bg-white px-4 sm:px-6 py-3 text-[#4A5A4A] text-sm border-t border-[#DDEADD]/60">
+          <ul className="divide-y divide-[#DDEADD]/50">
             {section.sub_chapters && section.sub_chapters.length > 0 ? (
               section.sub_chapters.map((sub, idx) => (
                 <li
                   key={idx}
-                  className="py-2 group relative"
+                  className="py-2.5 group relative"
                 >
-                  <div className="flex items-center py-2">
+                  <div className="flex items-center py-1">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <LuMonitorPlay className="text-gray-700 w-4 h-4 flex-shrink-0" />
+                      <LuMonitorPlay className="text-[#587B18] w-4 h-4 flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="break-words text-sm font-medium text-gray-900">{sub.title}</span>
+                          <span className="break-words text-sm font-medium text-[#1A1F1A]">{sub.title}</span>
                           {/* Dropdown icon untuk deskripsi */}
                           {hasValidDescription(sub) && (
                             <button
@@ -70,11 +70,11 @@ function DropdownSection({ section, expandAll }) {
                                 e.stopPropagation();
                                 toggleDescription(idx);
                               }}
-                              className="flex-shrink-0 p-1 hover:bg-gray-100 rounded transition-colors duration-200"
+                              className="flex-shrink-0 p-1 hover:bg-[#F0F7E0] rounded transition-colors duration-200 cursor-pointer"
                               title={expandedDescriptions[idx] ? 'Sembunyikan deskripsi' : 'Tampilkan deskripsi'}
                             >
                               <FiChevronDown 
-                                className={`w-3 h-3 text-gray-500 transition-transform duration-200 ${
+                                className={`w-3.5 h-3.5 text-[#587B18] transition-transform duration-200 ${
                                   expandedDescriptions[idx] ? 'rotate-180' : ''
                                 }`} 
                               />
@@ -87,7 +87,7 @@ function DropdownSection({ section, expandAll }) {
                       {/* Show preview button only for items with is_preview: true */}
                       {sub.is_preview && (
                         <button 
-                          className="flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 text-xs sm:text-sm whitespace-nowrap transition-colors duration-200 px-2 py-1 rounded hover:bg-blue-50"
+                          className="flex items-center gap-1.5 font-semibold text-[#587B18] hover:text-[#1A4602] text-xs sm:text-sm whitespace-nowrap transition-colors duration-200 px-2.5 py-1 rounded-full bg-[#F4F7EA] hover:bg-[#F0F7E0] border border-[#D6DFBD] cursor-pointer"
                           onClick={(e) => {
                             e.stopPropagation();
                             setPreviewData({
@@ -98,12 +98,12 @@ function DropdownSection({ section, expandAll }) {
                           }}
                           title="Preview video"
                         >
-                          <FaPlayCircle className="w-4 h-4" />
+                          <FaPlayCircle className="w-3.5 h-3.5" />
                           <span>Preview</span>
                         </button>
                       )}
                       {sub.duration && (
-                        <span className="text-gray-500 text-xs sm:text-sm font-normal whitespace-nowrap">
+                        <span className="text-[#4A5A4A] text-xs sm:text-sm font-normal whitespace-nowrap">
                           {sub.duration}
                         </span>
                       )}
@@ -114,7 +114,7 @@ function DropdownSection({ section, expandAll }) {
                   {hasValidDescription(sub) && expandedDescriptions[idx] && (
                     <div className="ml-7 mt-2">
                       <div 
-                        className="text-sm text-gray-600 leading-relaxed prose prose-sm max-w-none"
+                        className="text-sm text-[#4A5A4A] leading-relaxed prose prose-sm max-w-none"
                         dangerouslySetInnerHTML={{ 
                           __html: sub.description 
                         }}
@@ -124,7 +124,7 @@ function DropdownSection({ section, expandAll }) {
                 </li>
               ))
             ) : (
-              <li className="text-gray-400 italic py-2">
+              <li className="text-[#4A5A4A]/70 italic py-2">
                 Belum ada materi pada bab ini.
               </li>
             )}

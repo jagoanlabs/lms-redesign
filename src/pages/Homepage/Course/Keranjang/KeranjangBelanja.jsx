@@ -1,153 +1,123 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ChevronRight,
+  Star,
+  Trash2,
+  ArrowRight,
+  Lock,
+  ShoppingBag,
+  AlertTriangle,
+} from 'lucide-react'
 import { useCart } from '../../../../context/CartContext'
 import SuccessModal from '../../../../components/SuccessModal'
+import { Badge } from '../../../../components/ui/badge'
 
 const fmtIDR = (v) => 'Rp' + (Number(v) || 0).toLocaleString('id-ID')
 
 const CartItem = ({ item, onRemove, removing }) => {
   return (
-    <div className="py-4">
-      <div className="flex gap-4">
-        <div className="w-32 h-20 sm:w-40 sm:h-24 rounded overflow-hidden bg-gray-100 flex-shrink-0">
-          {item.thumbnail && (
+    <div className="p-4 sm:p-6 transition-colors hover:bg-[#F7FAF7]/60">
+      <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
+        {/* Thumbnail */}
+        <div className="w-full sm:w-40 h-40 sm:h-24 rounded-xl overflow-hidden bg-[#F0F7E0] border border-[#DDEADD] flex-shrink-0">
+          {item.thumbnail ? (
             <img src={item.thumbnail} alt={item.title} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-[#587B18]">
+              <ShoppingBag className="w-7 h-7 opacity-60" />
+            </div>
           )}
         </div>
-        
-        {/* Grid layout untuk desktop/tablet */}
-        <div className="flex-1 min-w-0 hidden sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center">
-          {/* Info kiri - 8 kolom */}
-          <div className="col-span-8 min-w-0">
-            <h3 className="text-gray-900 font-semibold leading-snug line-clamp-2 text-base sm:text-lg">
+
+        {/* Info + Actions */}
+        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[#1A1F1A] font-bold leading-snug line-clamp-2 text-base sm:text-lg">
               {item.title || 'Kursus'}
             </h3>
-            <div className="text-base text-gray-600">Oleh {item.mentor || item.author || 'Mentor'}</div>
-            {console.log('CartItem data:', item)}
-            <div className="mt-1 flex items-center gap-2 text-sm text-gray-700">
+            <p className="text-sm text-[#4A5A4A] mt-0.5">
+              Oleh {item.mentor || item.author || 'Mentor'}
+            </p>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
               {item.badge && (
-                <span className="px-2 py-0.5 rounded bg-pink-100 text-pink-700 font-semibold text-xs">
+                <Badge
+                  variant="outline"
+                  className="bg-[#F4F7EA] border-[#D6DFBD] text-[#587B18] rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                >
                   {item.badge}
-                </span>
+                </Badge>
               )}
               {typeof item.rating === 'number' && (
-                <span className="font-semibold text-yellow-600 text-sm">{item.rating.toFixed(1)} ★</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#1A4602]">
+                  <Star className="w-3.5 h-3.5 fill-[#C9D829] text-[#C9D829]" />
+                  {item.rating.toFixed(1)}
+                </span>
               )}
               {typeof item.total_enrollments === 'number' && (
-                <span className="text-gray-500 text-sm">({item.total_enrollments.toLocaleString('id-ID')} pendaftar)</span>
+                <span className="text-[#4A5A4A]">
+                  ({item.total_enrollments.toLocaleString('id-ID')} pendaftar)
+                </span>
               )}
             </div>
           </div>
 
-          {/* Kolom tengah: action - 2 kolom */}
-          <div className="col-span-2 flex justify-start pl-0">
+          {/* Price & Remove Action */}
+          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#F0F7E0] shrink-0">
+            <div className="text-base sm:text-lg font-extrabold text-[#1A4602] whitespace-nowrap">
+              {fmtIDR(item.price)}
+            </div>
             <button
               onClick={() => onRemove(item.course_id || item.id)}
               disabled={removing}
-              className="text-sm text-red-600 hover:underline text-center disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap font-bold"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
             >
+              <Trash2 className="w-3.5 h-3.5" />
               {removing ? 'Menghapus...' : 'Hapus'}
             </button>
           </div>
-
-          {/* Kolom kanan: harga - 2 kolom */}
-          <div className="col-span-2 text-right">
-            <div className="text-gray-900 font-bold whitespace-nowrap">{fmtIDR(item.price)}</div>
-          </div>
-        </div>
-
-        {/* Layout mobile */}
-        <div className="flex-1 min-w-0 sm:hidden">
-          <div className="min-w-0">
-            <h3 className="text-gray-900 font-semibold leading-snug line-clamp-2 text-base">
-              {item.title || 'Kursus'}
-            </h3>
-            <div className="text-base text-gray-600">Oleh {item.mentor || item.author || 'Mentor'}</div>
-            <div className="mt-1 flex items-center gap-2 text-sm text-gray-700">
-              {item.badge && (
-                <span className="px-2 py-0.5 rounded bg-pink-100 text-pink-700 font-semibold text-xs">
-                  {item.badge}
-                </span>
-              )}
-              {typeof item.rating === 'number' && (
-                <span className="font-semibold text-yellow-600 text-sm">{item.rating.toFixed(1)} ★</span>
-              )}
-              {typeof item.total_enrollments === 'number' && (
-                <span className="text-gray-500 text-sm">({item.total_enrollments.toLocaleString('id-ID')} pendaftar)</span>
-              )}
-            </div>
-            
-            {/* Actions dan harga untuk mobile */}
-            <div className="mt-3 flex items-center justify-between">
-              <button 
-                onClick={() => onRemove(item.course_id || item.id)} 
-                disabled={removing}
-                className="text-red-600 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-sm font-bold"
-              >
-                {removing ? 'Menghapus...' : 'Hapus'}
-              </button>
-              <div className="text-gray-900 font-bold">{fmtIDR(item.price)}</div>
-            </div>
-          </div>
         </div>
       </div>
-      <div className="mt-4 h-px bg-gray-200" />
     </div>
   )
 }
 
 const KeranjangBelanja = () => {
-  const { 
-    items, 
-    loading, 
-    error, 
-    removeItemFromCart, 
-    getCartTotal
+  const {
+    items,
+    loading,
+    error,
+    removeItemFromCart,
+    getCartTotal,
   } = useCart()
-  
+
   const [removingItems, setRemovingItems] = useState(new Set())
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
 
-  // Cart items are loaded by CartContext, no need to call loadCartItems here
-  // This prevents duplicate API calls and 403 errors
-
   const total = getCartTotal()
 
-  // Debug logging
-  console.log('KeranjangBelanja: Cart items:', items)
-  console.log('KeranjangBelanja: Cart total:', total)
-
-  // Check if user is authenticated
   const isAuthenticated = () => {
     const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-    console.log('KeranjangBelanja: Authentication check:', token ? 'Authenticated' : 'Not authenticated')
     return !!(token && token.trim() !== '')
   }
 
   const handleRemove = async (courseId) => {
     try {
-      setRemovingItems(prev => new Set([...prev, courseId]))
-      console.log('handleRemove: Starting removal for course:', courseId)
-      console.log('handleRemove: Current cart items:', items.map(item => ({ id: item.id, course_id: item.course_id, title: item.title })))
-      
+      setRemovingItems((prev) => new Set([...prev, courseId]))
       const result = await removeItemFromCart(courseId)
-      console.log('handleRemove: Removal result:', result)
-      
+
       if (result.success) {
-        console.log('handleRemove: Success - item removed')
-        // Show success modal
         setSuccessMessage('Item berhasil dihapus dari keranjang!')
         setIsSuccessModalOpen(true)
       } else {
-        console.error('handleRemove: Failed to remove from cart:', result.message)
-        // Show error message
         alert(`❌ Gagal menghapus item: ${result.message}`)
       }
-    } catch (error) {
-      console.error('handleRemove: Error removing from cart:', error)
-      alert(`❌ Terjadi kesalahan: ${error.message}`)
+    } catch (err) {
+      alert(`❌ Terjadi kesalahan: ${err.message}`)
     } finally {
-      setRemovingItems(prev => {
+      setRemovingItems((prev) => {
         const newSet = new Set(prev)
         newSet.delete(courseId)
         return newSet
@@ -155,98 +125,148 @@ const KeranjangBelanja = () => {
     }
   }
 
-  const handleSave = () => {}
-  const handleWishlist = () => {}
-
   const closeSuccessModal = () => {
     setIsSuccessModalOpen(false)
     setSuccessMessage('')
   }
 
-
   return (
-    <div className="bg-white min-h-[60vh]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-6">Keranjang Belanja</h1>
+    <div className="bg-white text-[#1A1F1A] min-h-screen flex flex-col">
+      {/* Top Page Banner (full-bleed olive green, flush with Navbar) */}
+      <section className="w-full bg-[#587B18] text-white">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-white/75 mb-4"
+          >
+            <Link to="/" className="hover:text-white transition-colors">
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-white/60 shrink-0" />
+            <Link to="/courses" className="hover:text-white transition-colors">
+              Kursus
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-white/60 shrink-0" />
+            <span className="text-white font-medium">Keranjang Belanja</span>
+          </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight">
+            Keranjang Belanja
+          </h1>
+          <p className="text-white/85 text-sm sm:text-base font-medium mt-2">
+            {items.length} Kursus dalam Keranjang
+          </p>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left: Items */}
-          <div className="sm:col-span-2">
-            <div className="text-gray-700 font-bold mb-2">
-              {items.length} Kursus dalam Keranjang
+          <div className="lg:col-span-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg sm:text-xl font-bold text-[#1A1F1A]">
+                {items.length} Kursus dalam Keranjang
+              </h2>
             </div>
 
-            <div className="border-t border-gray-200">
+            <div className="bg-white border border-[#DDEADD] rounded-[20px] shadow-[0_1px_3px_0_rgba(8,21,1,0.06)] overflow-hidden">
               {loading ? (
-                <div className="py-10 text-center text-gray-600">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                <div className="p-10 text-center text-[#4A5A4A]">
+                  <div className="flex items-center justify-center gap-2.5 text-sm font-medium">
+                    <div className="w-5 h-5 border-2 border-[#587B18] border-t-transparent rounded-full animate-spin" />
                     Memuat keranjang...
                   </div>
                 </div>
               ) : error ? (
-                <div className="py-10 text-center text-red-600">
-                  <p>Gagal memuat keranjang: {error}</p>
-                  <button 
+                <div className="p-10 text-center">
+                  <div className="w-14 h-14 bg-red-50 border border-red-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertTriangle className="w-7 h-7 text-red-600" />
+                  </div>
+                  <p className="text-red-600 text-sm font-medium mb-4">
+                    Gagal memuat keranjang: {error}
+                  </p>
+                  <button
                     onClick={() => window.location.reload()}
-                    className="mt-2 px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700"
+                    className="px-6 py-2.5 bg-[#587B18] text-white rounded-full hover:bg-[#1A4602] transition-colors text-sm font-semibold cursor-pointer"
                   >
                     Coba Lagi
                   </button>
                 </div>
               ) : !isAuthenticated() ? (
-                <div className="py-10 text-center text-gray-600">
-                  <div className="mb-4">
-                    <p className="text-lg font-semibold mb-2">🔒 Keranjang Belanja</p>
-                    <p className="mb-2">Silakan login untuk melihat keranjang Anda.</p>
-                    <p className="text-sm text-gray-500">
-                      Status: <span className="text-red-600 font-semibold">Belum Login</span>
-                    </p>
+                <div className="p-10 text-center">
+                  <div className="w-14 h-14 bg-[#F0F7E0] border border-[#D6DFBD] rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Lock className="w-6 h-6 text-[#587B18]" />
                   </div>
-                  <button 
-                    onClick={() => window.location.href = '/login'}
-                    className="px-6 py-3 bg-pink-600 text-white rounded-lg hover:bg-pink-700 font-semibold transition"
+                  <h3 className="text-lg font-bold text-[#1A1F1A] mb-1.5">
+                    Keranjang Belanja
+                  </h3>
+                  <p className="text-[#4A5A4A] text-sm mb-2">
+                    Silakan login untuk melihat keranjang Anda.
+                  </p>
+                  <p className="text-xs text-[#4A5A4A] mb-6">
+                    Status: <span className="text-red-600 font-semibold">Belum Login</span>
+                  </p>
+                  <button
+                    onClick={() => (window.location.href = '/login')}
+                    className="px-6 py-2.5 bg-[#587B18] text-white rounded-full hover:bg-[#1A4602] font-semibold text-sm transition-colors cursor-pointer"
                   >
                     Login Sekarang
                   </button>
                 </div>
               ) : items.length === 0 ? (
-                <div className="py-10 text-center text-gray-600">
-                  Belum ada kursus dalam keranjang belanja anda
+                <div className="p-10 text-center">
+                  <div className="w-14 h-14 bg-[#F0F7E0] border border-[#D6DFBD] rounded-full flex items-center justify-center mx-auto mb-4">
+                    <ShoppingBag className="w-6 h-6 text-[#587B18]" />
+                  </div>
+                  <p className="text-[#4A5A4A] text-sm sm:text-base mb-5">
+                    Belum ada kursus dalam keranjang belanja anda
+                  </p>
+                  <Link
+                    to="/courses"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#587B18] text-white rounded-full hover:bg-[#1A4602] font-semibold text-sm transition-colors"
+                  >
+                    Jelajahi Kursus
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
               ) : (
-                items.map((it) => (
-                  <CartItem
-                    key={it.id}
-                    item={it}
-                    onRemove={handleRemove}
-                    onSave={handleSave}
-                    onWishlist={handleWishlist}
-                    removing={removingItems.has(it.course_id || it.id)}
-                  />
-                ))
+                <div className="divide-y divide-[#F0F7E0]">
+                  {items.map((it) => (
+                    <CartItem
+                      key={it.id}
+                      item={it}
+                      onRemove={handleRemove}
+                      removing={removingItems.has(it.course_id || it.id)}
+                    />
+                  ))}
+                </div>
               )}
             </div>
           </div>
 
           {/* Right: Summary */}
-          <aside className="lg:sticky lg:top-24 self-start mt-6 lg:mt-8">
-            <div className="border border-gray-200 rounded-xl p-5">
-              <div className="text-gray-700 font-semibold">Total:</div>
-              <div className="text-3xl font-extrabold text-gray-900 mt-1">{fmtIDR(total)}</div>
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 self-start">
+            <div className="bg-white border border-[#DDEADD] rounded-[20px] p-6 shadow-[0_1px_3px_0_rgba(8,21,1,0.06)]">
+              <div className="text-sm font-semibold text-[#4A5A4A]">Total:</div>
+              <div className="text-3xl font-extrabold text-[#1A4602] mt-1">
+                {fmtIDR(total)}
+              </div>
 
               <button
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-pink-600 text-white font-bold hover:bg-pink-700 transition"
+                className="mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#587B18] text-white font-semibold text-sm sm:text-base hover:bg-[#1A4602] transition-colors cursor-pointer"
                 type="button"
               >
                 Lanjutkan ke Checkout
-                <span aria-hidden>→</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-              <div className="text-xs text-gray-500 mt-2">Anda belum akan dikenakan biaya</div>
+              <p className="text-xs text-[#4A5A4A] mt-3 text-center">
+                Anda belum akan dikenakan biaya
+              </p>
             </div>
           </aside>
         </div>
-      </div>
+      </main>
 
       {/* Success Modal */}
       <SuccessModal

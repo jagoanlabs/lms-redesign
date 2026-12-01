@@ -74,13 +74,13 @@ const ValidateCoupon = ({ onCouponApplied }) => {
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
             placeholder="Masukkan Kode Kupon"
-            className="flex-1 lg:max-w-[200px] border border-gray-300 rounded px-3 h-11 focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className="flex-1 min-w-0 border border-[#DDEADD] bg-[#F7FAF7] focus:bg-white rounded-xl px-3.5 h-11 text-sm text-[#1A1F1A] placeholder:text-[#4A5A4A]/65 focus:outline-none focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50"
             disabled={isValidating}
           />
           <button
             type="submit"
             disabled={isValidating}
-            className="bg-pink-600 text-white px-5 h-11 rounded hover:bg-pink-700 disabled:opacity-50 whitespace-nowrap flex items-center justify-center font-bold"
+            className="bg-[#587B18] text-white px-5 h-11 rounded-xl hover:bg-[#4A6A12] disabled:bg-[#9FB57C] whitespace-nowrap flex items-center justify-center text-sm font-semibold transition-colors cursor-pointer"
           >
             {isValidating ? 'Memvalidasi...' : 'Terapkan'}
           </button>
@@ -88,7 +88,7 @@ const ValidateCoupon = ({ onCouponApplied }) => {
       </form>
 
       {couponStatus && (
-        <div className={`mt-2 p-3 rounded ${couponStatus === 'valid' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+        <div className={`mt-2.5 p-3 rounded-xl border text-sm ${couponStatus === 'valid' ? 'bg-[#F0F7E0] border-[#D6DFBD] text-[#1A4602]' : 'bg-red-50 border-red-200 text-red-700'}`}>
           <div className="flex items-center gap-2">
             {couponStatus === 'valid' ? (
               <FaCheckCircle className="text-green-600" />

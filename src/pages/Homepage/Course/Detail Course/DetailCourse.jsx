@@ -1,16 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react'
-import { FaRegClock, FaGlobe } from 'react-icons/fa'
-import {
-  MdOutlineEmojiEvents,
-  MdGroups,
-  MdPlayCircleOutline,
-} from 'react-icons/md'
-import { LuBookOpenText } from 'react-icons/lu'
+import React, { useEffect, useState } from 'react'
+import { Clock, Globe, Users, BookOpen, Star, CheckCircle2, ChevronRight, ChevronDown, Play } from 'lucide-react'
 import CardDetailCourse, { CardDetailCourseSkeleton } from './CardDetailCourse'
-import { useInView } from 'react-intersection-observer'
-import { motion as Motion, AnimatePresence } from 'framer-motion'
 import DropdownSection from './DropdownSection'
-import { FaPlay } from 'react-icons/fa'
+import { Badge } from '../../../../components/ui/badge'
 
 import Ulasan from './Ulasan'
 import PopUpUlasan from './PopUpUlasan'
@@ -359,23 +351,11 @@ const DetailCourse = () => {
     return 'Rp' + Number(value).toLocaleString('id-ID')
   }
 
-  // Ref dan observer untuk sticky card atas
-  const stickyCardAtasRef = useRef(null)
-  const { ref: inViewRef, inView: stickyAtasInView } = useInView({
-    threshold: 0.01,
-  })
-  // Gabungkan ref agar bisa dipakai di elemen yang sama
-  function setStickyCardAtasRef(node) {
-    stickyCardAtasRef.current = node
-    inViewRef(node)
-  }
-
   // Format tanggal updated_at ke "MMMM YYYY" dalam bahasa Indonesia
   function formatUpdatedAt(dateString) {
     if (!dateString) return '-'
     try {
       const date = new Date(dateString)
-      // getMonth returns 0-based index, so add 1
       const month = date.getMonth() + 1
       const year = date.getFullYear()
       return `${month}/${year}`
@@ -384,86 +364,42 @@ const DetailCourse = () => {
     }
   }
 
-
   const [openPopUpUlasan, setOpenPopUpUlasan] = useState(false)
   const handleShowAllReviews = () => setOpenPopUpUlasan(true)
   const handleClosePopUpUlasan = () => setOpenPopUpUlasan(false)
 
-  const renderStarRating = (rating) => {
-    const fullStars = Math.floor(rating);
-    const emptyStars = 5 - fullStars;
-    
-    return (
-      <>
-        {'★'.repeat(fullStars)}
-        {'☆'.repeat(emptyStars)}
-      </>
-    );
-  };
-
   if (loading) {
     return (
-      <div>
-        <div className="w-full bg-white min-h-screen flex flex-col">
-          {/* Header skeleton */}
-          <div className="relative bg-[#101626] pt-0 pb-12 px-2 sm:px-4 mt-0 ">
-            <div className="flex flex-col lg:flex-row gap-10 items-start min-h-[200px]" style={{ overflow: 'visible' }}>
-              {/* Left content skeleton */}
-              <div className="w-full lg:w-3/5 text-white z-10 px-4 sm:px-6 lg:pl-7 pt-10 sm:pt-14 lg:pt-16 lg:ml-8">
-                <div className="animate-pulse">
-                  <div className="h-5 w-40 bg-gray-600/40 rounded mb-4" />
-                  <div className="h-10 sm:h-12 md:h-14 bg-gray-500/40 rounded mb-4 w-3/4" />
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="h-6 w-16 bg-gray-600/40 rounded" />
-                    <div className="h-6 w-24 bg-gray-600/40 rounded" />
-                  </div>
-                  <div className="flex gap-3 mb-2">
-                    <div className="h-4 w-40 bg-gray-600/40 rounded" />
-                    <div className="h-4 w-28 bg-gray-600/40 rounded" />
-                  </div>
-                </div>
-              </div>
-              {/* Right card skeleton */}
-              <div className="hidden lg:block absolute right-[-3.6rem] top-20 z-30 w-[500px]">
-                <CardDetailCourseSkeleton />
-              </div>
+      <div className="w-full bg-white min-h-screen flex flex-col">
+        {/* Banner skeleton */}
+        <div className="w-full bg-[#587B18] py-12 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-[1360px] mx-auto animate-pulse space-y-4">
+            <div className="h-4 w-48 bg-white/25 rounded" />
+            <div className="h-10 sm:h-12 bg-white/25 rounded w-3/4 max-w-2xl" />
+            <div className="flex gap-4">
+              <div className="h-5 w-28 bg-white/20 rounded" />
+              <div className="h-5 w-32 bg-white/20 rounded" />
             </div>
           </div>
+        </div>
 
-          {/* Main skeleton content */}
-          <div className="w-full flex flex-col lg:flex-row gap-6 md:gap-10 relative z-10 pl-4 sm:pl-6 lg:pl-8 pr-4 sm:pr-6 lg:pr-10 mb-0 mt-0">
-            <div className="flex-1 bg-white rounded-xl shadow p-8 mb-[96px] lg:mb-0">
-              <div className="animate-pulse space-y-6">
-                <div className="bg-gray-200 h-6 w-56 rounded" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded" />
-                </div>
-                <div className="h-6 bg-gray-200 rounded w-64" />
-                <div className="h-48 bg-gray-100 rounded" />
-                <div className="h-6 bg-gray-200 rounded w-40" />
-                <div className="space-y-2">
-                  <div className="h-4 bg-gray-200 rounded" />
-                  <div className="h-4 bg-gray-200 rounded w-5/6" />
-                  <div className="h-4 bg-gray-200 rounded w-2/3" />
-                </div>
+        {/* Main skeleton content */}
+        <div className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+          <div className="lg:col-span-8 animate-pulse space-y-6 mb-[96px] lg:mb-0">
+            <div className="bg-[#F7FAF7] border border-[#DDEADD] rounded-[20px] p-6 space-y-4">
+              <div className="h-6 bg-[#F0F7E0] w-56 rounded" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="h-4 bg-[#F0F7E0] rounded" />
+                <div className="h-4 bg-[#F0F7E0] rounded" />
+                <div className="h-4 bg-[#F0F7E0] rounded" />
+                <div className="h-4 bg-[#F0F7E0] rounded" />
               </div>
             </div>
-            <div className="hidden lg:block w-[400px] flex-shrink-0 mt-10">
-              <CardDetailCourseSkeleton />
-            </div>
+            <div className="h-6 bg-[#F0F7E0] rounded w-48" />
+            <div className="h-48 bg-[#F7FAF7] border border-[#DDEADD] rounded-[20px]" />
           </div>
-
-          {/* Mobile sticky skeleton */}
-          <div className="block lg:hidden fixed bottom-0 left-0 w-full z-40 bg-white shadow-2xl px-6 py-3">
-            <div className="animate-pulse flex justify-between items-center gap-4">
-              <div className="h-7 w-16 bg-gray-200 rounded" />
-              <div className="flex-1 max-w-[200px] h-11 bg-gray-200 rounded-lg" />
-            </div>
+          <div className="hidden lg:block lg:col-span-4">
+            <CardDetailCourseSkeleton />
           </div>
         </div>
       </div>
@@ -471,193 +407,169 @@ const DetailCourse = () => {
   }
   if (error || !course) {
     return (
-      <div className="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 text-center">
-        <p className="text-red-600">{error || 'Course tidak ditemukan.'}</p>
+      <div className="max-w-4xl mx-auto py-16 px-4 sm:px-6 lg:px-8 text-center">
+        <p className="text-red-600 font-medium">{error || 'Course tidak ditemukan.'}</p>
       </div>
     )
   }
 
   return (
-    <div>
-      <div className="w-full bg-white min-h-screen flex flex-col">
-        {/* Top section: dark background with course info */}
-        <div className="relative bg-[#101626] pt-0 pb-12 px-2 sm:px-4 mt-0 ">
-          <div
-            className="flex flex-col lg:flex-row gap-10 items-start min-h-[200px]"
-            style={{ overflow: 'visible' }}
+    <div className="w-full bg-white text-[#1A1F1A] min-h-screen flex flex-col">
+      {/* Top Page Banner (full-bleed olive green, design.md §6.3) */}
+      <section className="w-full bg-[#587B18] text-white">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-14">
+          {/* Breadcrumb */}
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-white/75 mb-4"
           >
-            {/* Main Info */}
-            <div className="w-full lg:w-3/5 text-white flex flex-col justify-center z-10 px-4 sm:px-6 lg:pl-7 pt-10 sm:pt-14 lg:pt-16 lg:ml-8">
-              {/* Breadcrumb: show route/path */}
-              <nav className="text-lg text-gray-300 flex items-center gap-2 mb-4 font-semibold">
-                <Link
-                  to="/#courses"
-                  className="hover:text-white cursor-pointer font-medium"
-                >
-                  Course
-                </Link>
-                <span className="mx-1">&gt;</span>
-                <span className="text-white font-semibold">Detail Course</span>
-              </nav>
-              <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-5xl font-bold mb-4 leading-tight pr-2 sm:pr-4 lg:pr-8">
-                {course.title}
-              </h1>
+            <Link to="/" className="hover:text-white transition-colors">
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-white/60 shrink-0" />
+            <Link to="/courses" className="hover:text-white transition-colors">
+              Kursus
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-white/60 shrink-0" />
+            <span className="font-semibold text-white line-clamp-1">
+              Detail Course
+            </span>
+          </nav>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-                <span className="text-yellow-400 font-semibold text-xl sm:text-2xl">
+          <div className="max-w-3xl">
+            <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-bold text-white leading-[1.12] tracking-[-0.02em] mb-5">
+              {course.title}
+            </h1>
+
+            {/* Rating & enrollment row */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4 text-sm sm:text-base">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
+                <Star className="w-4 h-4 text-[#C9D829] fill-[#C9D829]" />
+                <span className="font-bold text-white">
                   {course.rating?.toFixed(1) || '5.0'}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-yellow-400 text-xl sm:text-2xl">
-                    {course.rating ? renderStarRating(course.rating) : '★★★★★'}
-                  </span>
-                  <span className="text-white text-base sm:text-lg">
-                    ({course.total_reviews || 0} ulasan)
-                  </span>
-                </div>
-                <span className="text-white text-base sm:text-lg">
-                  {typeof course.total_enrollment === 'number'
-                    ? course.total_enrollment.toLocaleString('id-ID')
-                    : '0'}{' '}
-                  peserta
+                <span className="text-white/80 text-xs sm:text-sm">
+                  ({course.total_reviews || 0} ulasan)
                 </span>
               </div>
 
-              <div className="text-xl mb-2 ml-0 sm:ml-4 md:ml-0">
-                <span className="font-semibold">Dibuat Oleh:</span>{' '}
-                <Link 
+              <span className="inline-flex items-center gap-1.5 text-white/90">
+                <Users className="w-4 h-4 text-[#C9D829]" />
+                {typeof course.total_enrollment === 'number'
+                  ? course.total_enrollment.toLocaleString('id-ID')
+                  : '0'}{' '}
+                peserta
+              </span>
+            </div>
+
+            {/* Mentor & meta row */}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-white/85">
+              <div>
+                <span className="text-white/70">Dibuat oleh </span>
+                <Link
                   to={course.mentor ? `/mentor/${course.mentor.id || 'profile'}` : '#'}
                   state={{ course }}
-                  className="text-white underline"
+                  className="font-semibold text-[#C9D829] hover:underline"
                 >
                   {course.mentor?.name || course.created_by}
                 </Link>
               </div>
-              <div className="flex flex-wrap gap-3 sm:gap-4 text-base sm:text-lg mb-4 mt-2">
-                <span className="flex items-center gap-2 text-base">
-                  <FaRegClock className="inline-block h-5 w-5" />
-                  Terakhir diperbarui {formatUpdatedAt(course.updated_at)}
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-white/75" />
+                Terakhir diperbarui {formatUpdatedAt(course.updated_at)}
+              </span>
+              {course.language && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-white/75" />
+                  {course.language}
                 </span>
-                <span className="flex items-center gap-2 text-base">
-                  <FaGlobe className="inline-block h-5 w-5" />
-                  {course.language || ''}
-                </span>
-              </div>
-            </div>
-            {/* Card mengambang kanan atas header dengan animasi fade/slide out saat keluar viewport */}
-            <div
-              ref={setStickyCardAtasRef}
-              className="hidden lg:block absolute right-[-3.6rem] top-20 z-30 w-[500px]"
-            >
-              <AnimatePresence>
-                {stickyAtasInView ? (
-                  <Motion.div
-                    key="sticky-card-atas"
-                    initial={{ y: -20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: -20, opacity: 0 }}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <CardDetailCourse
-                      course={course}
-                      formatRupiah={formatRupiah}
-                      onAddedToCart={handleAddedToCart}
-                    />
-                  </Motion.div>
-                ) : null}
-              </AnimatePresence>
+              )}
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Main Content + Sticky Card as two columns */}
-        <div className="w-full flex flex-col lg:flex-row gap-6 md:gap-10 relative z-10 pl-4 sm:pl-6 lg:pl-8 pr-4 sm:pr-6 lg:pr-10 mb-0 mt-0">
-          {/* Main Content */}
-          <div className="flex-1 bg-white rounded-xl shadow p-8 mb-[96px] lg:mb-0">
+      {/* Main Content (2/3) + Sticky Sidebar (1/3) */}
+      <main className="max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left Content */}
+          <div className="lg:col-span-8 space-y-10 mb-[96px] lg:mb-0">
             {/* Yang akan Anda pelajari */}
-            <div className="mt-0 flex">
-              <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mb-6 w-full max-w-5xl mx-auto ml-0 sm:ml-4 md:ml-8">
-                <h2 className="font-bold text-xl sm:text-2xl mb-4 sm:mb-6 text-gray-900">
-                  Yang akan Anda pelajari
-                </h2>
-                {Array.isArray(course.course_objectives) &&
-                course.course_objectives.length > 0 ? (
-                  <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 mb-2">
-                      {(showAllObjectives
-                        ? course.course_objectives
-                        : course.course_objectives.slice(0, 6)
-                      ).map((obj, idx) => (
-                        <div key={idx} className="flex items-start gap-3">
-                          <span className="mt-1 text-pink-600 font-bold text-lg">
-                            ✓
-                          </span>
-                          <span className="text-base text-gray-800 leading-relaxed">
-                            {obj}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    {course.course_objectives.length > 6 && (
-                      <button
-                        className="mt-2 text-pink-700 font-bold underline flex items-center gap-1 focus:outline-none"
-                        onClick={() => setShowAllObjectives((prev) => !prev)}
-                        type="button"
-                      >
-                        {showAllObjectives
-                          ? 'Tampilkan lebih sedikit'
-                          : 'Tampilkan lebih banyak'}
-                        <svg
-                          className={`w-5 h-5 transition-transform duration-200 ${showAllObjectives ? 'rotate-180' : ''}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 9l-7 7-7-7"
-                          />
-                        </svg>
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <div className="text-gray-500 italic">
-                    Belum ada tujuan kursus.
-                  </div>
-                )}
-              </div>
-              {/* Spacer agar border kanan berhenti sebelum CardDetailCourse */}
-              <div className="w-[40px] h-full"></div>
-            </div>
-            {/* Telusuri topik terkait */}
-            <div className="mb-6">
-              <h2 className="font-bold text-2xl mb-2 text-gray-900 ml-4 sm:ml-8">
-                Telusuri topik terkait
+            <section className="bg-[#F7FAF7] rounded-[20px] border border-[#DDEADD] p-6 sm:p-8">
+              <Badge variant="eyebrow" className="mb-2">
+                MATERI PEMBELAJARAN
+              </Badge>
+              <h2 className="font-bold text-xl sm:text-2xl mb-5 text-[#1A1F1A]">
+                Yang akan Anda pelajari
               </h2>
-              <div className="flex gap-2 flex-wrap ml-0 sm:ml-4 md:ml-8">
-                {course.category && (
-                  <button className="px-4 py-1 rounded-md border border-gray-400 text-sm text-gray-900 mr-3 mb-3 font-montserrat">
-                    {course.category}
-                  </button>
-                )}
-                {course.sub_category && (
-                  <button className="px-4 py-1 rounded-md border border-gray-400 text-sm text-gray-900 mr-3 mb-3 font-montserrat">
-                    {course.sub_category}
-                  </button>
-                )}
-              </div>
-            </div>
+              {Array.isArray(course.course_objectives) &&
+              course.course_objectives.length > 0 ? (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+                    {(showAllObjectives
+                      ? course.course_objectives
+                      : course.course_objectives.slice(0, 6)
+                    ).map((obj, idx) => (
+                      <div key={idx} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-5 h-5 text-[#587B18] shrink-0 mt-0.5" />
+                        <span className="text-sm sm:text-base text-[#1A1F1A] leading-relaxed">
+                          {obj}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {course.course_objectives.length > 6 && (
+                    <button
+                      className="mt-4 text-[#587B18] hover:text-[#1A4602] font-semibold text-sm inline-flex items-center gap-1 focus:outline-none cursor-pointer"
+                      onClick={() => setShowAllObjectives((prev) => !prev)}
+                      type="button"
+                    >
+                      {showAllObjectives
+                        ? 'Tampilkan lebih sedikit'
+                        : 'Tampilkan lebih banyak'}
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          showAllObjectives ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="text-[#4A5A4A] italic text-sm">
+                  Belum ada tujuan kursus.
+                </div>
+              )}
+            </section>
+
+            {/* Telusuri topik terkait */}
+            {(course.category || course.sub_category) && (
+              <section>
+                <h2 className="font-bold text-xl sm:text-2xl mb-3 text-[#1A1F1A]">
+                  Telusuri topik terkait
+                </h2>
+                <div className="flex gap-2.5 flex-wrap">
+                  {course.category && (
+                    <Badge variant="chip" className="px-4 py-1.5 text-xs">
+                      {course.category}
+                    </Badge>
+                  )}
+                  {course.sub_category && (
+                    <Badge variant="chip" className="px-4 py-1.5 text-xs">
+                      {course.sub_category}
+                    </Badge>
+                  )}
+                </div>
+              </section>
+            )}
+
             {/* Konten kursus (Dropdown) */}
-            <div>
-              <h2 className="font-bold text-2xl mb-2 text-gray-900 ml-4 sm:ml-8">
+            <section>
+              <h2 className="font-bold text-xl sm:text-2xl mb-2 text-[#1A1F1A]">
                 Konten kursus
               </h2>
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2 ml-0 sm:ml-4 md:ml-8 gap-2">
-                <div className="text-base text-gray-700 ">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
+                <div className="text-sm sm:text-base text-[#4A5A4A]">
                   {sections && sections.length
                     ? `${sections.length} bagian`
                     : course.chapters
@@ -668,18 +580,17 @@ const DetailCourse = () => {
                     : course.chapters && course.chapters.length > 0
                     ? ` • ${course.chapters.reduce((acc, ch) => acc + (ch.sub_chapters ? ch.sub_chapters.length : 0), 0)} pelajaran`
                     : ''}
-                  {/* Durasi total jika ada */}
                   {course.duration ? ` • ${course.duration}` : ''}
                 </div>
                 <button
-                  className="text-pink-600 font-semibold text-sm hover:underline focus:outline-none font-[Montserrat]"
-                  style={{ fontFamily: 'Montserrat, sans-serif' }}
+                  type="button"
+                  className="text-[#587B18] hover:text-[#1A4602] font-semibold text-sm hover:underline focus:outline-none cursor-pointer"
                   onClick={() => setExpandAll((prev) => !prev)}
                 >
                   {expandAll ? 'Ciutkan semua bagian' : 'Perluas semua bagian'}
                 </button>
               </div>
-              <div className="border border-gray-200 rounded overflow-hidden bg-white ml-0 sm:ml-4 md:ml-8">
+              <div className="border border-[#DDEADD] rounded-[20px] overflow-hidden bg-white shadow-[0_4px_20px_rgba(26,70,2,0.05)]">
                 {sections && sections.length > 0 ? (
                   sections.map((chapter, idx) => (
                     <DropdownSection
@@ -687,7 +598,7 @@ const DetailCourse = () => {
                       section={chapter}
                       expandAll={expandAll}
                       playIcon={
-                        <FaPlay className="inline-block mr-2 text-pink-600" />
+                        <Play className="inline-block mr-2 w-4 h-4 text-[#587B18]" />
                       }
                     />
                   ))
@@ -698,47 +609,49 @@ const DetailCourse = () => {
                       section={chapter}
                       expandAll={expandAll}
                       playIcon={
-                        <FaPlay className="inline-block mr-2 text-pink-600" />
+                        <Play className="inline-block mr-2 w-4 h-4 text-[#587B18]" />
                       }
                     />
                   ))
                 ) : (
-                  <div className="p-4 text-gray-500 text-center">
+                  <div className="p-6 text-[#4A5A4A] text-center text-sm">
                     Belum ada bab pada kursus ini.
                   </div>
                 )}
               </div>
-            </div>
-            {/* Persyaratan untuk mengikuti kursus ini */}
-            <div className="mt-8">
-              <h2 className="font-bold text-2xl mb-2 text-gray-900 ml-4 sm:ml-8">
+            </section>
+            {/* Persyaratan */}
+            <section>
+              <h2 className="font-bold text-xl sm:text-2xl mb-3 text-[#1A1F1A]">
                 Persyaratan
               </h2>
               {Array.isArray(course.requirements) &&
               course.requirements.length > 0 ? (
-                <ul className="list-disc pl-4 sm:pl-6 text-gray-800 text-base mb-6 ml-0 sm:ml-4 md:ml-8">
+                <ul className="list-disc pl-5 space-y-1.5 text-[#4A5A4A] text-sm sm:text-base">
                   {course.requirements.map((req, idx) => (
                     <li key={idx}>{req}</li>
                   ))}
                 </ul>
               ) : (
-                <div className="text-gray-500 italic mb-6 ml-0 sm:ml-4 md:ml-8">
+                <div className="text-[#4A5A4A]/80 italic text-sm">
                   Tidak ada persyaratan khusus.
                 </div>
               )}
-            </div>
-            <div className="mb-8">
-              <h2 className="font-bold text-2xl mb-2 text-gray-900 ml-4 sm:ml-8">
+            </section>
+
+            {/* Deskripsi */}
+            <section>
+              <h2 className="font-bold text-xl sm:text-2xl mb-3 text-[#1A1F1A]">
                 Deskripsi
               </h2>
-              {/* Deskripsi dengan fitur tampilkan lebih banyak/lebih sedikit */}
-              <div className="relative ml-0 sm:ml-4 md:ml-8 mb-2">
+              <div className="relative">
                 <div
-                  className={`text-gray-800 text-base transition-all duration-300 ${showFullDescription ? '' : 'line-clamp-3'} pr-8`}
+                  className={`text-[#4A5A4A] text-sm sm:text-base leading-relaxed transition-all duration-300 ${
+                    showFullDescription ? '' : 'line-clamp-3'
+                  }`}
                   style={{
                     maxHeight: showFullDescription ? 'none' : '4.5em',
                     overflow: showFullDescription ? 'visible' : 'hidden',
-                    position: 'relative',
                   }}
                   dangerouslySetInnerHTML={{
                     __html: DOMPurify.sanitize(
@@ -747,22 +660,22 @@ const DetailCourse = () => {
                   }}
                 />
                 {!showFullDescription && (
-                  <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+                  <div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none" />
                 )}
                 {showFullDescription && (
-                  <div className="mt-8 mb-4">
-                    <h2 className="font-bold text-2xl mb-2 text-gray-900">
+                  <div className="mt-6">
+                    <h3 className="font-bold text-lg sm:text-xl mb-2 text-[#1A1F1A]">
                       Untuk siapa kursus ini:
-                    </h2>
+                    </h3>
                     {Array.isArray(course.requirements) &&
                     course.requirements.length > 0 ? (
-                      <ul className="list-disc pl-6 text-gray-800 text-base">
+                      <ul className="list-disc pl-5 space-y-1.5 text-[#4A5A4A] text-sm sm:text-base">
                         {course.requirements.map((req, idx) => (
                           <li key={idx}>{req}</li>
                         ))}
                       </ul>
                     ) : (
-                      <div className="text-gray-500 italic">
+                      <div className="text-[#4A5A4A]/80 italic text-sm">
                         Tidak ada keterangan khusus.
                       </div>
                     )}
@@ -770,7 +683,8 @@ const DetailCourse = () => {
                 )}
                 {course.description && course.description.length > 80 && (
                   <button
-                    className="mt-6 flex items-center gap-1 text-pink-600 bg-pink-100 hover:bg-pink-200 font-semibold rounded-lg px-4 py-2 text-sm transition-all focus:outline-none"
+                    type="button"
+                    className="mt-4 inline-flex items-center gap-1.5 text-[#1A4602] bg-[#F0F7E0] hover:bg-[#587B18] hover:text-white font-semibold rounded-full px-4 py-2 text-xs sm:text-sm transition-colors focus:outline-none cursor-pointer"
                     onClick={() => setShowFullDescription((prev) => !prev)}
                   >
                     <span>
@@ -778,171 +692,158 @@ const DetailCourse = () => {
                         ? 'Tampilkan lebih sedikit'
                         : 'Tampilkan lebih banyak'}
                     </span>
-                    <span
-                      className={`transition-transform duration-200 ${showFullDescription ? 'rotate-180' : ''}`}
-                    >
-                      <svg
-                        width="20"
-                        height="20"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M8.12 9.29L12 13.17l3.88-3.88a1 1 0 1 1 1.41 1.41l-4.59 4.59a1 1 0 0 1-1.41 0l-4.59-4.59a1 1 0 1 1 1.41-1.41z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        showFullDescription ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
                 )}
               </div>
-            </div>
+            </section>
 
             {/* Mentor/Instruktur Section */}
-            <div className="mt-8">
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Instruktur</h2>
-                <div className="flex flex-col md:flex-row gap-6">
-                  <div className="flex-shrink-0">
-                    <div className="w-24 h-24 rounded-full bg-gray-200 overflow-hidden">
-                      {course.mentor?.profile ? (
-                        <img 
-                          src={getAssetUrl(course.mentor.profile)} 
-                          alt={course.mentor.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gray-300 flex items-center justify-center text-2xl font-bold text-gray-500">
-                          {course.mentor?.name?.charAt(0) || 'M'}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <div className="mb-2">
-                      <h3 className="text-xl font-bold text-gray-900">
-                        <Link 
-                          to={`/mentor/${course.mentor?.id || 'profile'}`}
-                          state={{ course }}
-                          className="text-pink-700 hover:underline"
-                        >
-                            {course.mentor?.name || 'Nama Mentor'}
-                        </Link>
-                      </h3>
-                      <p className="text-gray-600">{course.mentor?.job_role || 'Mentor'}</p>
-                    </div>
-                    <p className="text-gray-700 mb-4">
-                      {course.mentor?.bio || 'Tidak ada deskripsi mentor.'}
-                    </p>
-                    {course.mentor?.skill?.length > 0 && (
-                      <div className="mb-4">
-                        <h4 className="font-semibold text-gray-900 mb-2">Keahlian:</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {course.mentor.skill.map((skill, index) => (
-                            <span 
-                              key={index}
-                              className="px-3 py-1 bg-gray-100 text-gray-800 text-sm rounded-full"
-                            >
-                              {skill}
-                            </span>
-                          ))}
-                        </div>
+            <section className="bg-[#F7FAF7] rounded-[20px] border border-[#DDEADD] p-6 sm:p-8">
+              <Badge variant="eyebrow" className="mb-2">
+                INSTRUKTUR
+              </Badge>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1A1F1A] mb-6">
+                Instruktur
+              </h2>
+              <div className="flex flex-col sm:flex-row gap-6 items-start">
+                <div className="flex-shrink-0">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#F0F7E0] border border-[#D6DFBD] overflow-hidden">
+                    {course.mentor?.profile ? (
+                      <img
+                        src={getAssetUrl(course.mentor.profile)}
+                        alt={course.mentor.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-[#1A4602]">
+                        {course.mentor?.name?.charAt(0) || 'M'}
                       </div>
                     )}
-                    <div className="flex flex-wrap gap-6 mt-4 text-sm text-gray-600">
-                      <div className="flex items-center gap-2">
-                        <MdGroups className="w-5 h-5 text-pink-600" />
-                        <span>{course.mentor?.total_enrollments || 0} Peserta</span>
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <div className="mb-2">
+                    <h3 className="text-lg sm:text-xl font-bold text-[#1A1F1A]">
+                      <Link
+                        to={`/mentor/${course.mentor?.id || 'profile'}`}
+                        state={{ course }}
+                        className="text-[#1A4602] hover:text-[#587B18] hover:underline"
+                      >
+                        {course.mentor?.name || 'Nama Mentor'}
+                      </Link>
+                    </h3>
+                    <p className="text-sm text-[#4A5A4A]">
+                      {course.mentor?.job_role || 'Mentor'}
+                    </p>
+                  </div>
+                  <p className="text-sm sm:text-base text-[#4A5A4A] leading-relaxed mb-4">
+                    {course.mentor?.bio || 'Tidak ada deskripsi mentor.'}
+                  </p>
+                  {course.mentor?.skill?.length > 0 && (
+                    <div className="mb-4">
+                      <h4 className="font-semibold text-sm text-[#1A1F1A] mb-2">
+                        Keahlian:
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {course.mentor.skill.map((skill, index) => (
+                          <span
+                            key={index}
+                            className="px-3 py-1 bg-white border border-[#DDEADD] text-[#1A4602] text-xs font-medium rounded-full"
+                          >
+                            {skill}
+                          </span>
+                        ))}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <LuBookOpenText className="w-5 h-5 text-pink-600" />
-                        <span>{course.mentor?.total_courses || 0} Kursus</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-pink-600" viewBox="0 0 20 20" fill="currentColor">
-                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
-                        <span>{course.mentor?.total_reviews || 0} Ulasan</span>
-                      </div>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-5 mt-4 text-xs sm:text-sm text-[#4A5A4A]">
+                    <div className="flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-[#587B18]" />
+                      <span>{course.mentor?.total_enrollments || 0} Peserta</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-[#587B18]" />
+                      <span>{course.mentor?.total_courses || 0} Kursus</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Star className="w-4 h-4 text-[#587B18] fill-[#C9D829]" />
+                      <span>{course.mentor?.total_reviews || 0} Ulasan</span>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
+
             {/* Ulasan */}
-            <div className="mt-8 pl-0 ml-0 sm:ml-6">
-              <div className="flex items-center gap-2">
-                <span className="text-yellow-500 text-3xl">★</span>
-                <span className="text-2xl font-bold text-gray-900">
-                  {course?.rating ? parseFloat(course.rating).toFixed(1) : '0.0'} Peringkat Kursus
-                </span>
+            <section>
+              <div className="flex items-center gap-2.5 mb-2">
+                <Star className="w-6 h-6 text-[#587B18] fill-[#C9D829]" />
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">
+                  {course?.rating ? parseFloat(course.rating).toFixed(1) : '0.0'}{' '}
+                  Peringkat Kursus
+                </h2>
               </div>
-            </div>
-            <div className="relative pb-5">
               <Ulasan
                 reviews={course?.reviews || []}
                 onShowAllReviews={handleShowAllReviews}
               />
-            </div>
-            <PopUpUlasan
-              reviews={course?.reviews || []}
-              open={openPopUpUlasan}
-              onClose={handleClosePopUpUlasan}
-              avgRating={course?.rating || 0}
-            />
+              <PopUpUlasan
+                reviews={course?.reviews || []}
+                open={openPopUpUlasan}
+                onClose={handleClosePopUpUlasan}
+                avgRating={course?.rating || 0}
+              />
+            </section>
           </div>
 
-          {/* Sticky Card - Hidden when popup is open */}
+          {/* Right Sticky Sidebar */}
           {!openPopUpUlasan && (
-            <div className="hidden lg:block w-[400px] flex-shrink-0 mt-10">
-              <AnimatePresence>
-                {!stickyAtasInView && (
-                  <Motion.div
-                    key="sticky-card-sidebar"
-                    initial={{ y: -20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: -20, opacity: 0 }}
-                    transition={{ duration: 0.4 }}
-                    className="sticky-custom" style={{ position: 'sticky', top: '120px', marginTop: '2rem', alignSelf: 'flex-start' }}
-                  >
-                    <CardDetailCourse
-                      course={course}
-                      formatRupiah={formatRupiah}
-                      onAddedToCart={handleAddedToCart}
-                    />
-                  </Motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24">
+              <CardDetailCourse
+                course={course}
+                formatRupiah={formatRupiah}
+                onAddedToCart={handleAddedToCart}
+              />
+            </aside>
           )}
         </div>
-        {/* Mobile/Tablet Sticky Card Harga - Hidden when popup is open */}
-        {!openPopUpUlasan && (
-          <div className="block lg:hidden fixed bottom-0 left-0 w-full z-40 bg-white shadow-2xl px-6 py-3">
-            <CardDetailCourse course={course} formatRupiah={formatRupiah} onAddedToCart={handleAddedToCart} />
-          </div>
-        )}
+      </main>
+
+      {/* Mobile/Tablet Sticky Card Harga */}
+      {!openPopUpUlasan && (
+        <div className="block lg:hidden">
+          <CardDetailCourse
+            course={course}
+            formatRupiah={formatRupiah}
+            onAddedToCart={handleAddedToCart}
+          />
+        </div>
+      )}
+
+      {/* Custom Alert Modal */}
+      <CustomAlertModal
+        isOpen={showAlert}
+        onClose={closeAlert}
+        message={alertMessage}
+        type={alertType}
+      />
         
-        {/* Custom Alert Modal */}
-        <CustomAlertModal
-          isOpen={showAlert}
-          onClose={closeAlert}
-          message={alertMessage}
-          type={alertType}
-        />
-        
-        {/* Popup Tambah Keranjang */}
-        <PopUpTambahKeranjang
-          open={openAddedPopup}
-          onClose={() => setOpenAddedPopup(false)}
-          addedItem={addedItem}
-          recommendations={recs}
-          onAddRecommendation={handleAddRecommendation}
-          onAddAll={handleAddAllRecommendations}
-          onOpenCart={handleOpenCart}
-          formatRupiah={formatRupiah}
-        />
-      </div>
+      {/* Popup Tambah Keranjang */}
+      <PopUpTambahKeranjang
+        open={openAddedPopup}
+        onClose={() => setOpenAddedPopup(false)}
+        addedItem={addedItem}
+        recommendations={recs}
+        onAddRecommendation={handleAddRecommendation}
+        onAddAll={handleAddAllRecommendations}
+        onOpenCart={handleOpenCart}
+        formatRupiah={formatRupiah}
+      />
     </div>
   )
 }

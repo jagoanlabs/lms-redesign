@@ -60,31 +60,31 @@ function ThumbButtons({ reviewId }) {
   }
 
   return (
-    <div className="flex items-center bg-gray-50 rounded-full overflow-hidden border border-gray-200">
+    <div className="flex items-center bg-[#F7FAF7] rounded-full overflow-hidden border border-[#DDEADD]">
       <button
         type="button"
         aria-label="Like"
         onClick={handleLike}
         disabled={isLoading}
         className={
-          (selected === 'up' ? 'text-blue-600 bg-blue-50 ' : 'text-gray-500 hover:text-blue-600 hover:bg-gray-100 ') +
-          'p-1 sm:p-1.5 transition-colors flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto disabled:opacity-50'
+          (selected === 'up' ? 'text-[#587B18] bg-[#F0F7E0] ' : 'text-[#4A5A4A] hover:text-[#587B18] hover:bg-[#F0F7E0]/60 ') +
+          'p-1.5 transition-colors flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto disabled:opacity-50 cursor-pointer'
         }
       >
-        <FaRegThumbsUp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+        <FaRegThumbsUp className="w-3.5 h-3.5" />
       </button>
-      <div className="w-px h-4 bg-gray-200"></div>
+      <div className="w-px h-4 bg-[#DDEADD]"></div>
       <button
         type="button"
         aria-label="Dislike"
         onClick={handleDislike}
         disabled={isLoading}
         className={
-          (selected === 'down' ? 'text-blue-600 bg-blue-50 ' : 'text-gray-500 hover:text-blue-600 hover:bg-gray-100 ') +
-          'p-1 sm:p-1.5 transition-colors flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto disabled:opacity-50'
+          (selected === 'down' ? 'text-[#587B18] bg-[#F0F7E0] ' : 'text-[#4A5A4A] hover:text-[#587B18] hover:bg-[#F0F7E0]/60 ') +
+          'p-1.5 transition-colors flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto disabled:opacity-50 cursor-pointer'
         }
       >
-        <FaRegThumbsDown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+        <FaRegThumbsDown className="w-3.5 h-3.5" />
       </button>
     </div>
   )
@@ -146,10 +146,10 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
 
   if (loading) {
     return (
-      <div className="mt-3 sm:mt-4 px-2 sm:px-4 md:px-6 pb-1">
+      <div className="mt-4 pb-1">
         <div className="text-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600 mx-auto"></div>
-          <p className="mt-2 text-gray-600">Memuat ulasan...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#587B18] mx-auto"></div>
+          <p className="mt-2 text-[#4A5A4A]">Memuat ulasan...</p>
         </div>
       </div>
     )
@@ -157,7 +157,7 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
 
   if (error) {
     return (
-      <div className="mt-3 sm:mt-4 px-2 sm:px-4 md:px-6 pb-1">
+      <div className="mt-4 pb-1">
         <div className="text-center py-8">
           <p className="text-red-600">{error}</p>
         </div>
@@ -166,25 +166,25 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
   }
 
   return (
-    <div className="mt-2 sm:mt-4 px-2 sm:px-4 md:px-6 pb-1">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-4">
+    <div className="mt-4 pb-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         {reviewsData.slice(0, 4).map((review) => (
-          <div key={review.id} className="border border-gray-200 rounded-lg p-2.5 sm:p-4 hover:shadow-md transition-shadow bg-white">
-            <div className="flex gap-2.5 w-full">
+          <div key={review.id} className="border border-[#DDEADD] rounded-[20px] p-5 shadow-[0_4px_20px_rgba(26,70,2,0.05)] hover:shadow-[0_12px_40px_rgba(26,70,2,0.08)] transition-shadow bg-white">
+            <div className="flex gap-3 w-full">
               {/* Avatar */}
               <div className="flex-shrink-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 font-medium text-sm sm:text-base">
+                <div className="w-10 h-10 rounded-full bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#1A4602] font-semibold text-sm">
                   {(review.participant || 'U')[0].toUpperCase()}
                 </div>
               </div>
               
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2">
-                  <span className="font-medium text-gray-900 text-base truncate">
+                  <span className="font-semibold text-[#1A1F1A] text-sm sm:text-base truncate">
                     {review.participant || 'Anonim'}
                   </span>
-                  <span className="text-gray-400">•</span>
-                  <span className="text-gray-500 text-sm whitespace-nowrap">
+                  <span className="text-[#4A5A4A]/50">•</span>
+                  <span className="text-[#4A5A4A] text-xs sm:text-sm whitespace-nowrap">
                     {formatDate(review.created_at)}
                   </span>
                 </div>
@@ -196,8 +196,8 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
                       key={star}
                       className={`text-sm sm:text-base ${
                         star <= (parseInt(review.rating) || 0) 
-                          ? 'text-yellow-400' 
-                          : 'text-gray-200'
+                          ? 'text-[#C9D829]' 
+                          : 'text-[#DDEADD]'
                       }`}
                     >
                       ★
@@ -206,13 +206,13 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
                 </div>
                 
                 {/* Review Text */}
-                <p className="mt-1.5 text-gray-700 text-[13px] sm:text-sm leading-relaxed break-words max-h-24 overflow-hidden sm:max-h-none">
+                <p className="mt-2 text-[#4A5A4A] text-sm leading-relaxed break-words max-h-24 overflow-hidden sm:max-h-none">
                   {review.comment}
                 </p>
                 
                 {/* Helpful Buttons */}
-                <div className="mt-2 pt-2 border-t border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                  <span className="text-gray-500 text-xs leading-tight">Apakah ini membantu?</span>
+                <div className="mt-3 pt-2.5 border-t border-[#DDEADD]/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <span className="text-[#4A5A4A] text-xs leading-tight">Apakah ini membantu?</span>
                   <div className="flex-shrink-0">
                     <ThumbButtons reviewId={review.id} />
                   </div>
@@ -224,9 +224,9 @@ const Ulasan = ({ reviews = [], onShowAllReviews, courseId }) => {
       </div>
       
       {reviewsData.length > 4 && (
-        <div className="mt-5 sm:mt-6 text-left">
+        <div className="mt-6 text-left">
           <button
-            className="px-4 py-1.5 sm:py-2 border-2 border-pink-500 text-pink-700 rounded-lg font-bold hover:bg-pink-50 transition text-[13px] sm:text-sm whitespace-nowrap"
+            className="px-5 py-2.5 border-[1.5px] border-[#587B18] text-[#587B18] rounded-full font-semibold hover:bg-[#F0F7E0] transition text-sm whitespace-nowrap cursor-pointer"
             onClick={onShowAllReviews}
           >
             Tampilkan seluruh ulasan ({reviewsData.length})
