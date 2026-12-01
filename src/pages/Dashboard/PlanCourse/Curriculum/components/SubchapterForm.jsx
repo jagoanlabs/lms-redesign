@@ -1,0 +1,510 @@
+import React, { useState, useEffect } from 'react'
+import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks } from 'react-icons/fa'
+import ReactQuill from 'react-quill'
+import 'react-quill/dist/quill.snow.css'
+
+const SUBCHAPTER_TYPES = [
+  { id: 'lecture', label: 'Lecture', icon: FaChalkboardTeacher, description: 'Video, text, presentation content or audio', available: true },
+  { id: 'quiz', label: 'Quiz', icon: FaQuestionCircle, description: 'Interactive quiz questions', available: false },
+  { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Assignment or project tasks', available: false }
+]
+
+const CONTENT_TYPES = [
+    { id: 'video', label: 'Video', icon: FaVideo, description: 'YouTube Link' },
+  { id: 'text', label: 'Text Article', icon: FaFileAlt, description: 'Rich text content with formatting' },
+  { id: 'slide', label: 'PDF Slide', icon: FaFilePdf, description: 'Upload PDF presentation files' },
+  { id: 'google_slide', label: 'Google Slide', icon: FaImages, description: 'Google Slides presentation links' },
+  { id: 'audio', label: 'Audio', icon: FaFileAudio, description: 'Upload audio files (MP3.)' }
+]
+
+// React Quill configuration
+const quillModules = {
+  toolbar: [
+    [{ 'header': [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+    [{ 'indent': '-1'}, { 'indent': '+1' }],
+    ['link'],
+    ['clean']
+  ],
+}
+
+const quillFormats = [
+  'header', 'bold', 'italic', 'underline', 'strike',
+  'list', 'bullet', 'indent', 'link'
+]
+
+const SubchapterForm = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialData = null,
+  chapterId,
+  showError
+}) => {
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    subchapter_type: 'lecture',
+    content_type: '',
+    content_link: '',
+    content_text: '',
+    content_file: null
+  })
+  const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialData) {
+        setFormData({
+          title: initialData.title || '',
+          description: initialData.description || '',
+          subchapter_type: initialData.subchapter_type || 'lecture',
+          content_type: initialData.content_type || '',
+          content_link: initialData.content_link || '',
+          content_text: initialData.content_text || '',
+          content_file: initialData.content_file || null
+        })
+      } else {
+        setFormData({
+          title: '',
+          description: '',
+          subchapter_type: 'lecture',
+          content_type: '',
+          content_link: '',
+          content_text: '',
+          content_file: null
+        })
+      }
+      setErrors({})
+    }
+  }, [isOpen, initialData])
+
+  const validateForm = () => {
+    const newErrors = {}
+
+    if (!formData.title.trim()) {
+      newErrors.title = 'Title is required'
+    }
+
+    if (!formData.subchapter_type) {
+      newErrors.subchapter_type = 'Please select a subchapter type'
+    }
+
+    if (!formData.content_type) {
+      newErrors.content_type = 'Please select a content type'
+    }
+
+    if (formData.content_type === 'video' && !formData.content_link.trim()) {
+      newErrors.content_link = 'Video URL is required'
+    }
+
+    if (formData.content_type === 'text' && !formData.content_text.trim()) {
+      newErrors.content_text = 'Text content is required'
+    }
+
+    if (formData.content_type === 'slide' && !formData.content_file) {
+      newErrors.content_file = 'PDF file is required'
+    }
+
+    if (formData.content_type === 'google_slide' && !formData.content_link.trim()) {
+      newErrors.content_link = 'Google Slide URL is required'
+    }
+
+    if (formData.content_type === 'audio' && !formData.content_file) {
+      newErrors.content_file = 'Audio file is required'
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    
+    if (!validateForm()) {
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const submitData = {
+        ...formData,
+        chapter_id: chapterId
+      }
+      console.log('📝 Submitting subchapter data:', submitData)
+      console.log('📝 Description in submit data:', submitData.description)
+      
+      await onSubmit(submitData)
+      onClose()
+    } catch (error) {
+      console.error('Error submitting subchapter:', error)
+      alert(`Gagal menyimpan subchapter: ${error.message || 'Terjadi kesalahan'}`)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleContentTypeChange = (contentType) => {
+    setFormData(prev => ({
+      ...prev,
+      content_type: contentType,
+      content_link: '',
+      content_text: '',
+      content_file: null
+    }))
+    setErrors(prev => ({
+      ...prev,
+      content_link: '',
+      content_text: '',
+      content_file: ''
+    }))
+  }
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      // Validate file based on content type
+      if (formData.content_type === 'slide') {
+        // Check PDF file type
+        if (file.type !== 'application/pdf') {
+          setErrors(prev => ({
+            ...prev,
+            content_file: 'Hanya file PDF yang diperbolehkan untuk slide.'
+          }))
+          return
+        }
+        
+        // Check PDF file size (max 5MB - lebih konservatif)
+        const maxSize = 5 * 1024 * 1024 // 5MB
+        if (file.size > maxSize) {
+          setErrors(prev => ({
+            ...prev,
+            content_file: 'File terlalu besar. Maksimal 5MB untuk PDF.'
+          }))
+          return
+        }
+        
+        // Check for very small files
+        if (file.size < 1024) { // Less than 1KB
+          setErrors(prev => ({
+            ...prev,
+            content_file: 'File terlalu kecil. Pastikan file PDF valid.'
+          }))
+          return
+        }
+        
+        console.log('📄 PDF File Selected:', {
+          name: file.name,
+          size: (file.size / 1024).toFixed(2) + ' KB',
+          type: file.type
+        })
+      } else if (formData.content_type === 'audio') {
+        // Check Audio file type
+        const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/m4a', 'audio/aac']
+        if (!allowedTypes.includes(file.type)) {
+          setErrors(prev => ({
+            ...prev,
+            content_file: 'Hanya file MP3, WAV, OGG, M4A, AAC yang diperbolehkan untuk audio.'
+          }))
+          return
+        }
+        
+        // Check Audio file size (max 50MB)
+        const maxSize = 50 * 1024 * 1024 // 50MB
+        if (file.size > maxSize) {
+          setErrors(prev => ({
+            ...prev,
+            content_file: 'File terlalu besar. Maksimal 50MB untuk Audio.'
+          }))
+          return
+        }
+        
+        console.log('🎵 Audio File Selected:', {
+          name: file.name,
+          size: (file.size / 1024).toFixed(2) + ' KB',
+          type: file.type
+        })
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        content_file: file
+      }))
+      setErrors(prev => ({
+        ...prev,
+        content_file: ''
+      }))
+    }
+  }
+
+  const handleSubchapterTypeChange = (typeId) => {
+    const subchapterType = SUBCHAPTER_TYPES.find(type => type.id === typeId)
+    
+    if (!subchapterType.available) {
+      // Show coming soon notification
+      showError?.('Fitur ini akan segera hadir! Coming soon...')
+      return
+    }
+    
+    setFormData(prev => ({
+      ...prev,
+      subchapter_type: typeId
+    }))
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-base font-semibold text-gray-900">
+              {initialData ? 'Edit Subchapter' : 'Add New Subchapter'}
+            </h2>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <FaTimes className="w-5 h-5 text-gray-500" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Subchapter Title *
+              </label>
+              <input
+                type="text"
+                value={formData.title}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                  errors.title ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Enter subchapter title"
+              />
+              {errors.title && <p className="text-red-500 text-sm mt-1">{errors.title}</p>}
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Description
+              </label>
+              <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-pink-500">
+                <ReactQuill
+                  value={formData.description}
+                  onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
+                  modules={quillModules}
+                  formats={quillFormats}
+                  placeholder="Enter subchapter description..."
+                  style={{ 
+                    minHeight: '120px',
+                    backgroundColor: 'white'
+                  }}
+                  className="quill-editor"
+                />
+              </div>
+            </div>
+
+            {/* Subchapter Type Selection */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Subchapter Type *
+              </label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {SUBCHAPTER_TYPES.map((type) => {
+                  const Icon = type.icon
+                  return (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => handleSubchapterTypeChange(type.id)}
+                      className={`p-4 border-2 rounded-lg text-left transition-all duration-200 ${
+                        formData.subchapter_type === type.id
+                          ? 'border-pink-500 bg-pink-50 text-pink-700'
+                          : type.available
+                          ? 'border-gray-200 hover:border-pink-300 hover:bg-pink-50'
+                          : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-60'
+                      }`}
+                      disabled={!type.available}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <Icon className={`w-6 h-6 ${type.available ? 'text-pink-600' : 'text-gray-400'}`} />
+                        <div>
+                          <div className="font-medium">{type.label}</div>
+                          <div className="text-sm text-gray-500">{type.description}</div>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Content Type Selection */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Content Type *
+              </label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {CONTENT_TYPES.map((type) => {
+                  const Icon = type.icon
+                  return (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => handleContentTypeChange(type.id)}
+                      className={`p-4 border rounded-lg text-left transition-colors ${
+                        formData.content_type === type.id
+                          ? 'border-pink-500 bg-pink-50'
+                          : 'border-gray-300 hover:border-gray-400'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <Icon className="w-6 h-6 text-gray-600" />
+                        <div>
+                          <div className="font-medium text-gray-900">{type.label}</div>
+                          <div className="text-sm text-gray-500">{type.description}</div>
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+              {errors.content_type && <p className="text-red-500 text-sm mt-1">{errors.content_type}</p>}
+            </div>
+
+            {/* Content Input Based on Type */}
+            {formData.content_type === 'video' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Video URL *
+                </label>
+                <input
+                  type="url"
+                  value={formData.content_link}
+                  onChange={(e) => setFormData(prev => ({ ...prev, content_link: e.target.value }))}
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                    errors.content_link ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                />
+                {errors.content_link && <p className="text-red-500 text-sm mt-1">{errors.content_link}</p>}
+              </div>
+            )}
+
+            {formData.content_type === 'text' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Text Content *
+                </label>
+                <div className={`border rounded focus-within:ring-2 focus-within:ring-pink-500 ${
+                  errors.content_text ? 'border-red-500' : 'border-gray-300'
+                }`}>
+                  <ReactQuill
+                    value={formData.content_text}
+                    onChange={(value) => setFormData(prev => ({ ...prev, content_text: value }))}
+                    modules={quillModules}
+                    formats={quillFormats}
+                    placeholder="Enter your text content here..."
+                    style={{ 
+                      minHeight: '200px',
+                      backgroundColor: 'white'
+                    }}
+                    className="quill-editor"
+                  />
+                </div>
+                {errors.content_text && <p className="text-red-500 text-sm mt-1">{errors.content_text}</p>}
+              </div>
+            )}
+
+            {formData.content_type === 'slide' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  PDF File *
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileChange}
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                    errors.content_file ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.content_file && <p className="text-red-500 text-sm mt-1">{errors.content_file}</p>}
+              </div>
+            )}
+
+            {formData.content_type === 'google_slide' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Google Slide URL *
+                </label>
+                <input
+                  type="url"
+                  value={formData.content_link}
+                  onChange={(e) => setFormData(prev => ({ ...prev, content_link: e.target.value }))}
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                    errors.content_link ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="https://docs.google.com/presentation/d/..."
+                />
+                {errors.content_link && <p className="text-red-500 text-sm mt-1">{errors.content_link}</p>}
+              </div>
+            )}
+
+            {formData.content_type === 'audio' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Audio File *
+                </label>
+                <input
+                  type="file"
+                  accept=".mp3,.wav,.ogg,.m4a"
+                  onChange={handleFileChange}
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                    errors.content_file ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.content_file && <p className="text-red-500 text-sm mt-1">{errors.content_file}</p>}
+              </div>
+            )}
+
+
+            {/* Submit Buttons */}
+            <div className="flex justify-end space-x-3 pt-4 border-t">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-gray-700 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Creating...
+                  </>
+                ) : (
+                  initialData ? 'Update' : 'Create'
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default SubchapterForm

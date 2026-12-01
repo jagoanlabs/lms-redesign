@@ -1,0 +1,38 @@
+services:
+  react-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Build-time environment variables
+        - VITE_BACKEND_URL=${VITE_BACKEND_URL:-https://lms.alanwari.ponpes.id}
+        - NODE_ENV=production
+    container_name: react-frontend
+    ports:
+      - "3010:80"
+    networks:
+      - dokploy-network
+    labels:
+      - "traefik.enable=true"
+      # FIX: Domain tanpa https:// dan trailing slash
+      - "traefik.http.routers.react-frontend.rule=Host(`${DOMAIN:-jagoanacademy.com}`)"
+      - "traefik.http.routers.react-frontend.entrypoints=websecure"
+      - "traefik.http.routers.react-frontend.tls.certResolver=letsencrypt"
+      - "traefik.http.services.react-frontend.loadbalancer.server.port=80"
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.react-frontend-http.rule=Host(`${DOMAIN:-jagoanacademy.com}`)"
+      - "traefik.http.routers.react-frontend-http.entrypoints=web"
+      - "traefik.http.routers.react-frontend-http.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+    restart: unless-stopped
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  dokploy-network:
+    external: true
