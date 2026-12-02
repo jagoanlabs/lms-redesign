@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FaInstagram, FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa'
 import useScroll from '../context/useScroll'
-import logoFooter from '../assets/logo/logo jagoan footer.png'
+import logoFooter from '../assets/logo/agtech-white.png'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 const Footer = () => {
@@ -57,8 +57,8 @@ const Footer = () => {
             <h2 className="text-white font-extrabold text-xl sm:text-2xl mb-3">
               <img
                 src={logoFooter}
-                alt="Jagoan Academy"
-                className="h-10 sm:h-12 w-auto mb-1"
+                alt="Digital Agtech Indonesia"
+                className="h-10 sm:h-12 w-auto object-contain mb-1"
               />
             </h2>
             <p className="text-white/75 mb-5 text-sm sm:text-[15px] leading-relaxed">
@@ -205,7 +205,7 @@ const Footer = () => {
           </div>
         </div>
         <div className="py-6 sm:py-7 text-center sm:text-left text-white/60 text-xs sm:text-sm">
-          &copy; 2025 Jagoan Academy. All rights reserved.
+          &copy; 2026 Digital Agtech Indonesia. All rights reserved.
         </div>
       </div>
       {/* Scroll Up Button - Hidden on mobile, shown on md screens and up */}

@@ -33,7 +33,7 @@ const CardCourseStudent = ({
   // Enhanced data mapping
   const thumbnail = getImageUrl(course.thumbnail)
   const instructor =
-    course.instructor || course.created_by || 'Instruktur Jagoan Academy'
+    course.instructor || course.created_by || 'Instruktur Digital Agtech Indonesia'
   const level = course.level || 'Beginner'
   const free = isFreeCourse(course)
 

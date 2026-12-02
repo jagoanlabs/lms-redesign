@@ -61,7 +61,7 @@ const getFallbackTestimonials = () => [
   {
     rating: '5',
     comment:
-      'Learning at Jagoan Academy has been a game-changer for my career. The courses are well-structured and the instructors are incredibly knowledgeable.',
+      'Learning at Digital Agtech Indonesia has been a game-changer for my career. The courses are well-structured and the instructors are incredibly knowledgeable.',
     course_id: 'fallback-1',
     participant: 'Sarah Johnson',
     profile: 'https://randomuser.me/api/portraits/women/44.jpg',

@@ -8,7 +8,7 @@ import { getAllCategories } from '../utils/api/content/categoryApi'
 import { getAllSubcategories } from '../utils/api/content/subCategoryApi'
 import { getAllCourses } from '../utils/api/courses/courseApi'
 
-import logoNavbar from '../assets/logo/logo jagoan navbar.png'
+import logoNavbar from '../assets/logo/agtech-black.png'
 
 // Utility: smooth scroll to in-page section
 const scrollToSection = (sectionId) => {
@@ -392,13 +392,13 @@ const Navbar = () => {
             <Link
               to="/"
               className="font-extrabold text-xl sm:text-2xl select-none focus:outline-none"
-              aria-label="Jagoan Academy - Home"
+              aria-label="Digital Agtech Indonesia - Home"
             >
               <img
                 src={logoNavbar}
-                alt="Jagoan Academy"
+                alt="Digital Agtech Indonesia"
                 className={[
-                  'w-auto transition-all duration-300',
+                  'w-auto object-contain transition-all duration-300',
                   scrolled ? 'h-8 scale-[0.98]' : 'h-8 sm:h-10',
                 ].join(' ')}
               />

@@ -108,7 +108,7 @@ const CardRecommendation = ({
   viewMode = 'grid',
 }) => {
   const thumbnail = getImageUrl(course.thumbnail)
-  const instructor = course.created_by || course.instructor || 'Instruktur Jagoan Academy'
+  const instructor = course.created_by || course.instructor || 'Instruktur Digital Agtech Indonesia'
   const level = course.level || 'beginner'
   const free = typeof course.price === 'string'
     ? course.price === 'Free'

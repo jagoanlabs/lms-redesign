@@ -37,7 +37,7 @@ const NavbarCourse = ({
   const handleShare = async () => {
     const shareData = {
       title: title,
-      text: `Saya sedang mengikuti kursus "${title}" di Jagoan Academy. Progress saya sudah ${percent}%!`,
+      text: `Saya sedang mengikuti kursus "${title}" di Digital Agtech Indonesia. Progress saya sudah ${percent}%!`,
       url: window.location.href,
     }
 

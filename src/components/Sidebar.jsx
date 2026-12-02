@@ -14,7 +14,7 @@ import {
   FiCreditCard,
 } from 'react-icons/fi'
 import { FaBars, FaTimes } from 'react-icons/fa'
-import logoSidebar from '../assets/logo/logo jagoan academy - white.png'
+import logoSidebar from '../assets/logo/agtech-white.png'
 import { useSidebar } from '../hooks/useSidebar'
 import { useMentorsPendingCount } from '../hooks/useMentorsPendingCount'
 
@@ -145,19 +145,19 @@ const Sidebar = ({ isCollapsed }) => {
                 {/* Hanya inisial tanpa logo */}
                 <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center mb-2">
                   <div className="text-white text-xl font-bold tracking-wider">
-                    JA
+                    DA
                   </div>
                 </div>
                 {/* Nama singkat */}
                 <div className="text-white text-[9px] font-semibold tracking-wider text-center leading-tight">
-                  JAGOAN
+                  AGTECH
                 </div>
               </div>
             ) : (
               <img
                 src={logoSidebar}
-                alt="Jagoan Academy"
-                className="h-10 sm:h-12 w-auto"
+                alt="Digital Agtech Indonesia"
+                className="h-10 sm:h-12 w-auto object-contain"
               />
             )}
           </div>

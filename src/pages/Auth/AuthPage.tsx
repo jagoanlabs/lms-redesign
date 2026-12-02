@@ -1,0 +1,356 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Home } from 'lucide-react'
+import { getMe, clearUserData } from '../../utils/api/auth'
+import { API_BASE_URL } from '../../utils/api/config/baseApi'
+import { persistAuthSession } from './utils/authStorage'
+import LoginForm from './components/LoginForm'
+import RegisterForm from './components/RegisterForm'
+import RoleSelectionModal from './components/RoleSelectionModal'
+
+const AUTH_HERO_IMAGE =
+  'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80'
+
+interface AuthPageProps {
+  initialMode?: 'login' | 'register'
+}
+
+const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
+  const [heroImgError, setHeroImgError] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [loginErrors, setLoginErrors] = useState({ email: '', password: '' })
+  const [regRole, setRegRole] = useState<'participant' | 'mentor'>('participant')
+  const [showRoleModal, setShowRoleModal] = useState(false)
+
+  useEffect(() => {
+    setMode(initialMode)
+  }, [initialMode])
+
+  useEffect(() => {
+    const selectedRole = localStorage.getItem('selectedRole')
+    if (selectedRole === 'participant' || selectedRole === 'mentor') {
+      setRegRole(selectedRole)
+      localStorage.removeItem('selectedRole')
+    }
+  }, [])
+
+  const switchMode = (nextMode: 'login' | 'register') => {
+    setMode(nextMode)
+    navigate(nextMode === 'login' ? '/login' : '/register', { replace: true })
+  }
+
+  // Hide global Navbar & Footer on Auth page
+  useEffect(() => {
+    const navbar = document.querySelector(
+      'header, .navbar, #navbar, nav, [role="navigation"]',
+    ) as HTMLElement | null
+    const footer = document.querySelector('footer, .footer, #footer') as HTMLElement | null
+
+    const hideElement = (el: HTMLElement | null) => {
+      if (el) {
+        el.dataset.originalDisplay = el.style.display || ''
+        el.style.display = 'none'
+      }
+    }
+
+    const restoreElement = (el: HTMLElement | null) => {
+      if (el) {
+        el.style.display = el.dataset.originalDisplay || ''
+      }
+    }
+
+    hideElement(navbar)
+    hideElement(footer)
+
+    return () => {
+      restoreElement(navbar)
+      restoreElement(footer)
+    }
+  }, [])
+
+  const searchParams = new URLSearchParams(location.search)
+  const redirectUrl = searchParams.get('redirect') || '/dashboard'
+
+  const handleGoogleAuth = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    setGoogleLoading(true)
+
+    try {
+      const existingToken =
+        localStorage.getItem('token') || sessionStorage.getItem('token')
+
+      if (existingToken) {
+        navigate(mode === 'login' ? redirectUrl : '/dashboard')
+        return
+      }
+
+      let googleUrl = `${API_BASE_URL}/auth/google`
+      if (mode === 'register') {
+        googleUrl =
+          regRole === 'mentor'
+            ? `${API_BASE_URL}/auth/google/register/mentor`
+            : `${API_BASE_URL}/auth/google/register/participant`
+      }
+
+      const res = await fetch(googleUrl)
+      if (!res.ok) throw new Error(`Server error: ${res.status}`)
+
+      const json = await res.json()
+      if (json.data?.url) {
+        localStorage.setItem('googleAuthUrl', json.data.url)
+        window.location.href = json.data.url
+      } else {
+        throw new Error('Gagal mendapatkan link Google Auth')
+      }
+    } catch {
+      setGoogleLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    const handleGoogleCallback = async () => {
+      const urlParams = new URLSearchParams(window.location.search)
+      const googleToken = urlParams.get('token')
+      const googleRole = urlParams.get('role')
+      const googleName = urlParams.get('name')
+      const googleEmail = urlParams.get('email')
+      const error = urlParams.get('error')
+      const registrationSuccess = urlParams.get('registration_success')
+      const mentorUnapproved = urlParams.get('mentor_unapproved')
+
+      if (registrationSuccess === 'true' && googleRole === 'mentor') {
+        setLoginErrors({
+          email:
+            'Pendaftaran berhasil! Akun mentor Anda sedang menunggu persetujuan admin. Silakan cek email Anda untuk informasi lebih lanjut.',
+          password: '',
+        })
+        window.history.replaceState({}, document.title, window.location.pathname)
+        return
+      }
+
+      if (mentorUnapproved === 'true' && googleRole === 'mentor') {
+        setLoginErrors({
+          email:
+            'Akun mentor Anda belum disetujui oleh admin. Silakan menunggu persetujuan atau hubungi admin untuk informasi lebih lanjut.',
+          password: '',
+        })
+        window.history.replaceState({}, document.title, window.location.pathname)
+        return
+      }
+
+      if (error) {
+        window.history.replaceState({}, document.title, window.location.pathname)
+        return
+      }
+
+      if (!googleToken) return
+
+      setGoogleLoading(true)
+      try {
+        let finalRole = 'participant'
+        if (googleRole) {
+          const validRoles = ['participant', 'mentor', 'admin']
+          finalRole = validRoles.includes(googleRole.toLowerCase())
+            ? googleRole.toLowerCase()
+            : googleEmail?.includes('mentor')
+            ? 'mentor'
+            : 'participant'
+        } else if (
+          googleEmail &&
+          (googleEmail.includes('mentor') || googleEmail.includes('admin'))
+        ) {
+          finalRole = 'mentor'
+        }
+
+        persistAuthSession({
+          id: null,
+          name: googleName || '',
+          email: googleEmail || '',
+          role: finalRole,
+          token: googleToken,
+        })
+
+        try {
+          const me = await getMe()
+          const userData = me?.data || me
+
+          if (userData) {
+            const urlIsApproved = urlParams.get('is_approved')
+            let isApprovedVal =
+              userData?.is_approved ??
+              userData?.data?.is_approved ??
+              userData?.user?.is_approved ??
+              userData?.data?.user?.is_approved ??
+              null
+
+            if (isApprovedVal == null && urlIsApproved !== null) {
+              isApprovedVal = urlIsApproved
+            }
+
+            const isExplicitlyApproved =
+              isApprovedVal === true ||
+              isApprovedVal === 1 ||
+              isApprovedVal === '1' ||
+              isApprovedVal === 'true'
+
+            const userRole = (userData.role || finalRole).toLowerCase()
+
+            if (mode === 'login' && userRole === 'mentor' && !isExplicitlyApproved) {
+              clearUserData()
+              localStorage.removeItem('token')
+              sessionStorage.removeItem('token')
+              setLoginErrors({
+                email:
+                  'Akun mentor Anda belum disetujui oleh admin. Silakan cek email anda untuk informasi lebih lanjut.',
+                password: '',
+              })
+              window.history.replaceState({}, document.title, window.location.pathname)
+              return
+            }
+
+            persistAuthSession({
+              id: userData.id || null,
+              name: userData.name || googleName || '',
+              email: userData.email || googleEmail || '',
+              role: userData.role || finalRole,
+              token: googleToken,
+            })
+          } else if (mode === 'login' && finalRole === 'mentor') {
+            clearUserData()
+            localStorage.removeItem('token')
+            sessionStorage.removeItem('token')
+            setLoginErrors({
+              email: 'Gagal memverifikasi status approval mentor. Silakan coba lagi.',
+              password: '',
+            })
+            window.history.replaceState({}, document.title, window.location.pathname)
+            return
+          }
+        } catch {
+          if (mode === 'login' && finalRole === 'mentor') {
+            clearUserData()
+            localStorage.removeItem('token')
+            sessionStorage.removeItem('token')
+            setLoginErrors({
+              email: 'Gagal memverifikasi status approval mentor. Silakan coba lagi.',
+              password: '',
+            })
+            window.history.replaceState({}, document.title, window.location.pathname)
+            return
+          }
+        }
+
+        window.history.replaceState({}, document.title, window.location.pathname)
+        setTimeout(() => {
+          window.location.href = mode === 'login' ? redirectUrl : '/dashboard'
+        }, 100)
+      } catch {
+        window.history.replaceState({}, document.title, window.location.pathname)
+      } finally {
+        setGoogleLoading(false)
+      }
+    }
+
+    handleGoogleCallback()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-white text-[#1A1F1A] flex flex-col lg:flex-row">
+      {/* Left Side: Full-Height Fixed Visual Banner */}
+      <div className="hidden lg:flex lg:w-1/2 lg:h-full relative overflow-hidden bg-gradient-to-br from-[#1A4602] via-[#587B18] to-[#081501] shrink-0">
+        {!heroImgError && (
+          <img
+            src={AUTH_HERO_IMAGE}
+            alt="Belajar bersama di Digital Agtech Indonesia"
+            onError={() => setHeroImgError(true)}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#081501]/90 via-[#1A4602]/45 to-[#081501]/20" />
+
+        <div className="relative z-10 mt-auto p-10 xl:p-12 text-white">
+          <h2 className="text-4xl xl:text-5xl font-bold tracking-tight leading-tight">
+            Build. <span className="text-[#C9D829]">Learn.</span> Grow.
+          </h2>
+          <p className="text-white/85 text-base xl:text-lg max-w-md mt-3 leading-relaxed">
+            Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.
+          </p>
+        </div>
+      </div>
+
+      {/* Right Side: Scrollable Unified Auth Form */}
+      <div className="w-full lg:w-1/2 lg:h-full lg:overflow-y-auto flex flex-col items-center py-8 px-4 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[440px] my-auto">
+          <div className="flex items-center justify-between border-b border-[#DDEADD] mb-7">
+            <div className="flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
+                  mode === 'login'
+                    ? 'border-[#587B18] text-[#1A1F1A]'
+                    : 'border-transparent text-[#8E9B8E] hover:text-[#4A5A4A]'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('register')}
+                className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
+                  mode === 'register'
+                    ? 'border-[#587B18] text-[#1A1F1A]'
+                    : 'border-transparent text-[#8E9B8E] hover:text-[#4A5A4A]'
+                }`}
+              >
+                Register
+              </button>
+            </div>
+
+            <Link
+              to="/"
+              aria-label="Kembali ke Beranda"
+              title="Kembali ke Beranda"
+              className="p-2 -mr-2 mb-1 rounded-full text-[#587B18] hover:bg-[#F0F7E0] transition-colors"
+            >
+              <Home className="w-5 h-5" />
+            </Link>
+          </div>
+
+          {mode === 'login' ? (
+            <LoginForm
+              redirectUrl={redirectUrl}
+              googleLoading={googleLoading}
+              onGoogleAuth={handleGoogleAuth}
+              onSwitchToRegister={() => switchMode('register')}
+              externalErrors={loginErrors}
+              setExternalErrors={setLoginErrors}
+            />
+          ) : (
+            <RegisterForm
+              role={regRole}
+              onOpenRoleModal={() => setShowRoleModal(true)}
+              googleLoading={googleLoading}
+              onGoogleAuth={handleGoogleAuth}
+              onSwitchToLogin={() => switchMode('login')}
+            />
+          )}
+        </div>
+      </div>
+
+      <RoleSelectionModal
+        isOpen={showRoleModal}
+        selectedRole={regRole}
+        onSelectRole={setRegRole}
+        onClose={() => setShowRoleModal(false)}
+      />
+    </div>
+  )
+}
+
+export default AuthPage
