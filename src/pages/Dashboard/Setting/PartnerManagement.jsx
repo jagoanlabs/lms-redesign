@@ -31,6 +31,7 @@ const PartnerManagement = () => {
   })
   const [editPartnerLoading, setEditPartnerLoading] = useState(false)
   const [editPartnerError, setEditPartnerError] = useState(null)
+  const [logoVersion, setLogoVersion] = useState(() => Date.now())
 
   // Fetch Partner
   useEffect(() => {
@@ -137,6 +138,7 @@ const PartnerManagement = () => {
       }
 
       await updatePartner(editPartner.id, formData)
+      setLogoVersion(Date.now())
       closeEditPartner()
       fetchPartners()
       toast.success('Partner berhasil diupdate!')
@@ -149,11 +151,12 @@ const PartnerManagement = () => {
   }
 
   const getLogoUrl = (logo) => {
-    if (logo && logo.startsWith('http')) {
-      return logo
-    }
-    // Gunakan API_BASE_URL dari config
-    return logo ? `${API_BASE_URL.replace('/api', '')}/${logo}` : null
+    if (!logo) return null
+    const base = logo.startsWith('http')
+      ? logo
+      : `${API_BASE_URL.replace('/api', '')}/${logo}`
+    const sep = base.includes('?') ? '&' : '?'
+    return `${base}${sep}v=${logoVersion}`
   }
 
   return (

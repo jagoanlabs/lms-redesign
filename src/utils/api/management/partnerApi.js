@@ -123,7 +123,7 @@ export async function updatePartner(id, data) {
     }
 
     const headers = getHeaders(false) // false untuk FormData
-    const response = await axios.put(`${API_BASE_URL}/partners/${id}`, data, {
+    const response = await axios.post(`${API_BASE_URL}/partners/${id}`, data, {
       headers,
     })
 

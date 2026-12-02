@@ -575,7 +575,10 @@ export async function updateSubChapter(id, data) {
     let headers, requestData
 
     if (data instanceof FormData) {
-      // Jika FormData, gunakan PUT method
+      // PHP/Laravel ignores $_FILES on PUT multipart requests; spoof PUT over POST
+      if (!data.get('_method')) {
+        data.append('_method', 'PUT')
+      }
       headers = { ...getHeaders(false) } // Tanpa Content-Type untuk FormData
       requestData = data
       
@@ -584,7 +587,7 @@ export async function updateSubChapter(id, data) {
         formDataEntries: Array.from(data.entries())
       })
       
-      const response = await axios.put(
+      const response = await axios.post(
         `${API_BASE_URL}/sub-chapters/${id}`,
         requestData,
         { headers },
