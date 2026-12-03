@@ -79,7 +79,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
       className="relative w-full bg-white overflow-hidden"
       aria-label="Bagian Hero Digital Agtech Indonesia"
     >
-      <div className="relative max-w-[1440px] mx-auto min-h-[480px] sm:min-h-[540px] lg:min-h-[600px] flex items-center">
+      <div className="relative w-full min-h-[calc(100svh-72px)] sm:min-h-[calc(100svh-80px)] flex items-center">
         {/* Background Carousel Slides */}
         {slides.map((src, index) => {
           const isActive = index === activeIndex
@@ -115,7 +115,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
         />
 
         {/* Konten kiri */}
-        <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+        <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl text-left">
             <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1A1F1A] leading-[1.08] tracking-[-0.02em] mb-5">
               <span className="block">{title}</span>
