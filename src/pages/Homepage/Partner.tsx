@@ -67,8 +67,8 @@ const Partner: React.FC = () => {
       id="partner"
       className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-white"
     >
-      <div className="max-w-[1360px] mx-auto">
-        <div className="text-left max-w-2xl mb-8 sm:mb-10">
+      <div className="max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div className="text-left lg:col-span-4">
           <Badge variant="eyebrow" className="mb-2">
             MITRA KAMI
           </Badge>
@@ -80,21 +80,59 @@ const Partner: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-8 sm:gap-x-12 lg:gap-x-14 gap-y-6 sm:gap-y-8">
-          {partners.map((item, idx) => (
-            <div key={item.id || idx} className="flex items-center justify-start">
-              <img
-                src={
-                  item.logo && item.logo.startsWith('http')
-                    ? item.logo
-                    : getAssetUrl(item.logo)
-                }
-                alt={item.name || 'Partner'}
-                className="h-9 sm:h-11 w-auto max-w-[160px] object-contain grayscale opacity-75 hover:grayscale-0 hover:opacity-100 transition duration-200"
-              />
-            </div>
-          ))}
-        </div>
+        {partners.length > 0 && (
+          <div className="lg:col-span-8 min-w-0 space-y-6 sm:space-y-8 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            {[
+              {
+                items:
+                  partners.length > 1
+                    ? partners.filter((_, i) => i % 2 === 0)
+                    : partners,
+                direction: 'left',
+              },
+              ...(partners.length > 1
+                ? [
+                    {
+                      items: partners.filter((_, i) => i % 2 === 1),
+                      direction: 'right',
+                    },
+                  ]
+                : []),
+            ].map((row, rowIdx) => {
+              const repeatCount = Math.max(2, Math.ceil(6 / row.items.length))
+              const halfTrack = Array.from({ length: repeatCount }, () => row.items).flat()
+              const fullTrack = [...halfTrack, ...halfTrack]
+              return (
+                <div key={rowIdx} className="overflow-hidden">
+                  <div
+                    className={`flex w-max items-center hover:[animation-play-state:paused] ${
+                      row.direction === 'left'
+                        ? 'animate-marquee-left'
+                        : 'animate-marquee-right'
+                    }`}
+                  >
+                    {fullTrack.map((item, idx) => (
+                      <div
+                        key={`${rowIdx}-${item.id || 'p'}-${idx}`}
+                        className="px-6 sm:px-8 shrink-0 flex items-center justify-center"
+                      >
+                        <img
+                          src={
+                            item.logo && item.logo.startsWith('http')
+                              ? item.logo
+                              : getAssetUrl(item.logo)
+                          }
+                          alt={item.name || 'Partner'}
+                          className="h-12 sm:h-16 w-auto object-contain"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )
