@@ -1,7 +1,0 @@
-export { default as ProfileHeader } from './ProfileHeader'
-export { default as ProfileForm } from './ProfileForm'
-export { default as ProfileLoading } from './ProfileLoading'
-export { default as ProfileError } from './ProfileError'
-export { default as ProfileCancelModal } from './ProfileCancelModal'
-export { default as ErrorModal } from './ErrorModal'
-export { default as NotificationModal } from './NotificationModal'
