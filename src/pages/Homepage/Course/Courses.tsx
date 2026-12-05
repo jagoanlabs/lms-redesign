@@ -52,15 +52,48 @@ const mapCourses = (data: any[]): Course[] =>
         : null,
   }))
 
-const Courses: React.FC = () => {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
+interface HomeCoursesProps {
+  initialCourses?: any[]
+  initialCategories?: any[]
+}
+
+const normalizeCategories = (cats: any[]): CategoryOption[] => {
+  const normalized: CategoryOption[] = (cats || [])
+    .map((c: any) => ({
+      id: c.id || c._id || c.value || c.slug || c.key || c.uuid || c.code,
+      name: c.name || c.title || c.label || c.slug || 'Kategori',
+      raw: c,
+    }))
+    .filter((c: CategoryOption) => Boolean(c.id))
+  const isItProgramming = (name?: string) => {
+    if (!name) return false
+    const n = String(name).toLowerCase().replace(/\s*&\s*/g, '&').trim()
+    return n === 'it&programming' || n === 'it & programming'
+  }
+  return [
+    ...normalized.filter((c) => isItProgramming(c.name)),
+    ...normalized.filter((c) => !isItProgramming(c.name)),
+  ]
+}
+
+const Courses: React.FC<HomeCoursesProps> = ({
+  initialCourses,
+  initialCategories,
+}) => {
+  const hasPreloadedCourses = initialCourses !== undefined
+  const hasPreloadedCategories = initialCategories !== undefined
+  const [courses, setCourses] = useState<Course[]>(() =>
+    hasPreloadedCourses ? sortCoursesNewest(mapCourses(initialCourses)) : [],
+  )
+  const [loading, setLoading] = useState(!hasPreloadedCourses)
   const [error, setError] = useState<string | null>(null)
   const [showAll] = useState(false)
   const [slide, setSlide] = useState(0)
   const [animating, setAnimating] = useState(false)
   const [slideDir, setSlideDir] = useState<-1 | 0 | 1>(0)
-  const [categories, setCategories] = useState<CategoryOption[]>([])
+  const [categories, setCategories] = useState<CategoryOption[]>(() =>
+    hasPreloadedCategories ? normalizeCategories(initialCategories) : [],
+  )
   const [selectedCategory, setSelectedCategory] = useState<string | number | null>(null)
   const [isFiltering, setIsFiltering] = useState(false)
   const [filterError, setFilterError] = useState<string | null>(null)
@@ -94,23 +127,7 @@ const Courses: React.FC = () => {
   const fetchCategories = useCallback(async () => {
     try {
       const cats = await getCourseCategories()
-      const normalized: CategoryOption[] = (cats || [])
-        .map((c: any) => ({
-          id: c.id || c._id || c.value || c.slug || c.key || c.uuid || c.code,
-          name: c.name || c.title || c.label || c.slug || 'Kategori',
-          raw: c,
-        }))
-        .filter((c: CategoryOption) => Boolean(c.id))
-      const isItProgramming = (name?: string) => {
-        if (!name) return false
-        const n = String(name).toLowerCase().replace(/\s*&\s*/g, '&').trim()
-        return n === 'it&programming' || n === 'it & programming'
-      }
-      const prioritized = [
-        ...normalized.filter((c) => isItProgramming(c.name)),
-        ...normalized.filter((c) => !isItProgramming(c.name)),
-      ]
-      setCategories(prioritized)
+      setCategories(normalizeCategories(cats || []))
     } catch {
       setCategories([])
     }
@@ -127,9 +144,9 @@ const Courses: React.FC = () => {
   }
 
   useEffect(() => {
-    fetchCourses()
-    fetchCategories()
-  }, [fetchCourses, fetchCategories])
+    if (!hasPreloadedCourses) fetchCourses()
+    if (!hasPreloadedCategories) fetchCategories()
+  }, [hasPreloadedCourses, hasPreloadedCategories, fetchCourses, fetchCategories])
 
   useEffect(() => {
     const updateItemsPerSlide = () => {

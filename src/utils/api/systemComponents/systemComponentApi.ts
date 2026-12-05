@@ -9,6 +9,7 @@ export interface SystemComponentItem {
   key: string | null
   title: string | null
   subtitle: string | null
+  description: string | null
   value: string | null
   icon: string | null
   order: number
@@ -38,15 +39,29 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return e?.response?.data?.message || e?.message || fallback
 }
 
+let publicComponentsCachePromise: Promise<SystemComponentItem[]> | null = null
+
+export function invalidateSystemComponentsCache(): void {
+  publicComponentsCachePromise = null
+}
+
 export async function getPublicSystemComponents(
   type?: SystemComponentType,
 ): Promise<SystemComponentItem[]> {
   try {
-    const res = await axios.get(`${API_BASE_URL}/system-components`, {
-      params: type ? { type } : undefined,
-      headers: { Accept: 'application/json' },
-    })
-    return Array.isArray(res.data?.data) ? res.data.data : []
+    if (!publicComponentsCachePromise) {
+      publicComponentsCachePromise = axios
+        .get(`${API_BASE_URL}/system-components`, {
+          headers: { Accept: 'application/json' },
+        })
+        .then((res) => (Array.isArray(res.data?.data) ? res.data.data : []))
+        .catch(() => {
+          publicComponentsCachePromise = null
+          return []
+        })
+    }
+    const all = await publicComponentsCachePromise
+    return type ? all.filter((item) => item.type === type) : all
   } catch {
     return []
   }
@@ -84,6 +99,7 @@ export async function createSystemComponent(
     const res = await axios.post(`${API_BASE_URL}/system-components`, formData, {
       headers: getHeaders(false),
     })
+    invalidateSystemComponentsCache()
     return res.data?.data
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Gagal menambahkan komponen sistem'))
@@ -98,6 +114,7 @@ export async function updateSystemComponent(
     const res = await axios.post(`${API_BASE_URL}/system-components/${id}`, formData, {
       headers: getHeaders(false),
     })
+    invalidateSystemComponentsCache()
     return res.data?.data
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Gagal memperbarui komponen sistem'))
@@ -109,6 +126,7 @@ export async function deleteSystemComponent(id: string): Promise<void> {
     await axios.delete(`${API_BASE_URL}/system-components/${id}`, {
       headers: getHeaders(true),
     })
+    invalidateSystemComponentsCache()
   } catch (err) {
     throw new Error(extractErrorMessage(err, 'Gagal menghapus komponen sistem'))
   }

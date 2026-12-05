@@ -83,9 +83,28 @@ const getFallbackTestimonials = (): TestimonialItem[] => [
   },
 ]
 
-const Testimonial: React.FC = () => {
-  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([])
-  const [loading, setLoading] = useState(true)
+interface TestimonialProps {
+  initialTestimonials?: any[]
+}
+
+const mapTestimonialItems = (apiItems: any[]): TestimonialItem[] => {
+  const transformed: TestimonialItem[] = apiItems.map((item: any) => ({
+    text: item.comment || '',
+    name: item.participant || 'Student',
+    role: item.organization || 'Student',
+    avatar: item.profile && typeof item.profile === 'string' ? getAssetUrl(item.profile) : '',
+    rating: String(item.rating ?? ''),
+    courseId: item.course_id,
+  }))
+  return transformed.length > 0 ? transformed : getFallbackTestimonials()
+}
+
+const Testimonial: React.FC<TestimonialProps> = ({ initialTestimonials }) => {
+  const hasPreloaded = initialTestimonials !== undefined
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(() =>
+    hasPreloaded ? mapTestimonialItems(Array.isArray(initialTestimonials) ? initialTestimonials : []) : [],
+  )
+  const [loading, setLoading] = useState(!hasPreloaded)
   const [error, setError] = useState<string | null>(null)
   const [api, setApi] = useState<CarouselApiLike | null>(null)
   const [current, setCurrent] = useState(0)
@@ -95,24 +114,7 @@ const Testimonial: React.FC = () => {
       setLoading(true)
       const response = await getAllTestimonials()
       const apiItems = Array.isArray(response?.data) ? response.data : []
-
-      const toAbsoluteAvatar = (path?: string): string => {
-        if (!path || typeof path !== 'string') return ''
-        return getAssetUrl(path)
-      }
-
-      const transformed: TestimonialItem[] = apiItems.map((item: any) => ({
-        text: item.comment || '',
-        name: item.participant || 'Student',
-        role: item.organization || 'Student',
-        avatar: toAbsoluteAvatar(item.profile),
-        rating: String(item.rating ?? ''),
-        courseId: item.course_id,
-      }))
-
-      setTestimonials(
-        transformed.length > 0 ? transformed : getFallbackTestimonials(),
-      )
+      setTestimonials(mapTestimonialItems(apiItems))
     } catch {
       setError('Gagal memuat testimoni')
       setTestimonials(getFallbackTestimonials())
@@ -122,8 +124,8 @@ const Testimonial: React.FC = () => {
   }, [])
 
   useEffect(() => {
-    fetchTestimonials()
-  }, [fetchTestimonials])
+    if (!hasPreloaded) fetchTestimonials()
+  }, [hasPreloaded, fetchTestimonials])
 
   useEffect(() => {
     if (!api) return

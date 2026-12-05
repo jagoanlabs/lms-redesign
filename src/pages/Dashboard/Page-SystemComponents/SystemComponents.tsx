@@ -21,6 +21,7 @@ import {
   SystemComponentType,
   updateSystemComponent,
 } from '../../../utils/api/systemComponents/systemComponentApi'
+import { renderSocialIcon, SOCIAL_ICON_OPTIONS } from '../../../utils/socialIcons'
 
 const TABS: Array<{
   key: SystemComponentType
@@ -61,14 +62,14 @@ const SystemComponents: React.FC = () => {
 
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
+  const [description, setDescription] = useState('')
   const [keyName, setKeyName] = useState('')
   const [valueUrl, setValueUrl] = useState('')
   const [order, setOrder] = useState('0')
   const [isActive, setIsActive] = useState(true)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [iconFile, setIconFile] = useState<File | null>(null)
-  const [iconPreview, setIconPreview] = useState<string | null>(null)
+  const [selectedIcon, setSelectedIcon] = useState<string>('FaInstagram')
 
   const fetchItems = useCallback(async () => {
     try {
@@ -90,14 +91,14 @@ const SystemComponents: React.FC = () => {
     setEditingItem(null)
     setTitle('')
     setSubtitle('')
+    setDescription('')
     setKeyName('')
     setValueUrl('')
     setOrder('0')
     setIsActive(true)
     setImageFile(null)
     setImagePreview(null)
-    setIconFile(null)
-    setIconPreview(null)
+    setSelectedIcon('FaInstagram')
   }
 
   const openCreateModal = () => {
@@ -110,14 +111,14 @@ const SystemComponents: React.FC = () => {
     setEditingItem(item)
     setTitle(item.title || '')
     setSubtitle(item.subtitle || '')
+    setDescription(item.description || '')
     setKeyName(item.key || '')
     setValueUrl(item.value || '')
     setOrder(String(item.order ?? 0))
     setIsActive(Boolean(item.is_active))
     setImageFile(null)
     setImagePreview(item.type !== 'social_link' ? resolveSystemAssetUrl(item.value) : null)
-    setIconFile(null)
-    setIconPreview(item.icon ? resolveSystemAssetUrl(item.icon) : null)
+    setSelectedIcon(item.icon || 'FaInstagram')
     setModalOpen(true)
   }
 
@@ -130,17 +131,6 @@ const SystemComponents: React.FC = () => {
     }
     setImageFile(file)
     setImagePreview(URL.createObjectURL(file))
-  }
-
-  const handleIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 1024 * 1024) {
-      toast.error('Ukuran ikon maksimal 1MB')
-      return
-    }
-    setIconFile(file)
-    setIconPreview(URL.createObjectURL(file))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -163,11 +153,14 @@ const SystemComponents: React.FC = () => {
     if (activeTab === 'social_link') {
       fd.append('key', keyName.trim())
       fd.append('value', valueUrl.trim())
-      if (iconFile) fd.append('icon', iconFile)
-    } else {
+      if (selectedIcon) fd.append('icon', selectedIcon)
+    } else if (activeTab === 'hero_image') {
       if (imageFile) fd.append('image', imageFile)
       if (title.trim()) fd.append('title', title.trim())
       if (subtitle.trim()) fd.append('subtitle', subtitle.trim())
+      if (description.trim()) fd.append('description', description.trim())
+    } else {
+      if (imageFile) fd.append('image', imageFile)
     }
 
     try {
@@ -311,16 +304,8 @@ const SystemComponents: React.FC = () => {
                 className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#F0F7E0] border border-[#DDEADD] flex items-center justify-center shrink-0 overflow-hidden">
-                    {item.icon ? (
-                      <img
-                        src={resolveSystemAssetUrl(item.icon)}
-                        alt={item.key || 'icon'}
-                        className="w-6 h-6 object-contain"
-                      />
-                    ) : (
-                      <FiLink className="w-4 h-4 text-[#587B18]" />
-                    )}
+                  <div className="w-10 h-10 rounded-lg bg-[#F0F7E0] border border-[#DDEADD] text-[#1A4602] flex items-center justify-center shrink-0">
+                    {renderSocialIcon(item.icon, item.key, 'w-5 h-5')}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -487,29 +472,30 @@ const SystemComponents: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Custom Icon (opsional, JPG/PNG/WEBP/SVG maks. 1MB)
+                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1.5">
+                    Pilih Ikon (react-icons)
                   </label>
-                  <label className="flex items-center gap-3 p-3 rounded-lg border border-dashed border-[#DDEADD] bg-[#F7FAF7] cursor-pointer hover:border-[#587B18]">
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
-                      onChange={handleIconChange}
-                      className="hidden"
-                    />
-                    {iconPreview ? (
-                      <img
-                        src={iconPreview}
-                        alt="Icon preview"
-                        className="w-8 h-8 object-contain rounded"
-                      />
-                    ) : (
-                      <FiUpload className="w-5 h-5 text-[#587B18]" />
-                    )}
-                    <span className="text-xs text-[#4A5A4A]">
-                      {iconFile ? iconFile.name : 'Pilih file ikon custom'}
-                    </span>
-                  </label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {SOCIAL_ICON_OPTIONS.map(({ name, label, Icon }) => {
+                      const active = selectedIcon === name
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => setSelectedIcon(name)}
+                          title={label}
+                          className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-lg border text-[11px] transition-colors ${
+                            active
+                              ? 'bg-[#F0F7E0] border-[#587B18] text-[#1A4602] font-semibold'
+                              : 'bg-white border-[#DDEADD] text-[#4A5A4A] hover:bg-[#F7FAF7]'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span className="truncate w-full text-center">{label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </>
             ) : (
@@ -539,30 +525,46 @@ const SystemComponents: React.FC = () => {
                     )}
                   </label>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Judul (title)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Temukan Potensi Anda"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Subjudul (subtitle)
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Contoh: di Digital Agtech Indonesia"
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
+                {activeTab === 'hero_image' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                        Judul (title)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: Temukan Potensi Anda"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                        Subjudul (subtitle)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: di Digital Agtech Indonesia"
+                        value={subtitle}
+                        onChange={(e) => setSubtitle(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                        Deskripsi (description)
+                      </label>
+                      <textarea
+                        rows={3}
+                        placeholder="Deskripsi lengkap hero section..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                      />
+                    </div>
+                  </>
+                )}
               </>
             )}
 

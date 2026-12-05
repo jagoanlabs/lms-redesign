@@ -425,11 +425,11 @@
 }
 
 .animate-marquee-left {
-  animation: marquee-left 28s linear infinite;
+  animation: marquee-left 110s linear infinite;
 }
 
 .animate-marquee-right {
-  animation: marquee-right 28s linear infinite;
+  animation: marquee-right 110s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

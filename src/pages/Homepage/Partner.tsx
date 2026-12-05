@@ -10,12 +10,20 @@ interface PartnerItem {
   logo?: string
 }
 
-const Partner: React.FC = () => {
-  const [partners, setPartners] = useState<PartnerItem[]>([])
-  const [loading, setLoading] = useState(true)
+interface PartnerProps {
+  initialPartners?: PartnerItem[]
+}
+
+const Partner: React.FC<PartnerProps> = ({ initialPartners }) => {
+  const hasPreloaded = initialPartners !== undefined
+  const [partners, setPartners] = useState<PartnerItem[]>(() =>
+    hasPreloaded && Array.isArray(initialPartners) ? initialPartners : [],
+  )
+  const [loading, setLoading] = useState(!hasPreloaded)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (hasPreloaded) return
     const fetchPartners = async () => {
       try {
         setLoading(true)
@@ -30,7 +38,7 @@ const Partner: React.FC = () => {
     }
 
     fetchPartners()
-  }, [])
+  }, [hasPreloaded])
 
   if (loading) {
     return (

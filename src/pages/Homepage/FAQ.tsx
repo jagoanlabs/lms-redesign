@@ -15,12 +15,20 @@ interface FaqItem {
   answer: string
 }
 
-const FAQ: React.FC = () => {
-  const [faqData, setFaqData] = useState<FaqItem[]>([])
-  const [loading, setLoading] = useState(true)
+interface FAQProps {
+  initialFaqs?: FaqItem[]
+}
+
+const FAQ: React.FC<FAQProps> = ({ initialFaqs }) => {
+  const hasPreloaded = initialFaqs !== undefined
+  const [faqData, setFaqData] = useState<FaqItem[]>(() =>
+    hasPreloaded && Array.isArray(initialFaqs) ? initialFaqs : [],
+  )
+  const [loading, setLoading] = useState(!hasPreloaded)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (hasPreloaded) return
     const fetchFAQ = async () => {
       try {
         setLoading(true)
@@ -35,7 +43,7 @@ const FAQ: React.FC = () => {
     }
 
     fetchFAQ()
-  }, [])
+  }, [hasPreloaded])
 
   if (loading) {
     return (

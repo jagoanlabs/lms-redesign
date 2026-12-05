@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import { FiArrowRight, FiBookOpen, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/button'
@@ -13,6 +14,13 @@ const HERO_BG_URLS = [
   'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1920&q=80',
 ]
 
+export interface HeroSlideItem {
+  src: string
+  title?: string | null
+  subtitle?: string | null
+  description?: string | null
+}
+
 interface HeroSectionProps {
   title?: string
   subtitle?: string
@@ -21,6 +29,7 @@ interface HeroSectionProps {
   secondaryLabel?: string
   backgroundImage?: string
   backgroundImages?: string[]
+  initialSlides?: HeroSlideItem[]
   autoPlayMs?: number
 }
 
@@ -32,14 +41,17 @@ const HeroSection: React.FC<HeroSectionProps> = ({
   secondaryLabel = 'Lihat Kursus',
   backgroundImage,
   backgroundImages = HERO_BG_URLS,
+  initialSlides,
   autoPlayMs = 5000,
 }) => {
   const navigate = useNavigate()
-  const [remoteSlides, setRemoteSlides] = useState<
-    Array<{ src: string; title?: string | null; subtitle?: string | null }>
-  >([])
+  const hasPreloaded = initialSlides !== undefined
+  const [remoteSlides, setRemoteSlides] = useState<HeroSlideItem[]>(
+    () => (hasPreloaded ? initialSlides : []),
+  )
 
   useEffect(() => {
+    if (hasPreloaded) return
     let active = true
     getPublicSystemComponents('hero_image').then((list) => {
       if (!active) return
@@ -50,6 +62,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
           src: resolveSystemAssetUrl(item.value),
           title: item.title,
           subtitle: item.subtitle,
+          description: item.description,
         }))
         .filter((s) => Boolean(s.src))
       setRemoteSlides(activeSlides)
@@ -57,7 +70,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
     return () => {
       active = false
     }
-  }, [])
+  }, [hasPreloaded])
 
   const fallbackUrls =
     backgroundImage && !backgroundImages.includes(backgroundImage)
@@ -69,7 +82,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
   const slides =
     remoteSlides.length > 0
       ? remoteSlides
-      : fallbackUrls.map((src) => ({ src, title: null, subtitle: null }))
+      : fallbackUrls.map((src) => ({ src, title: null, subtitle: null, description: null }))
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({})
@@ -77,6 +90,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
   const currentSlide = slides[activeIndex] || slides[0]
   const displayTitle = currentSlide?.title || title
   const displaySubtitle = currentSlide?.subtitle || subtitle
+  const displayDescription = currentSlide?.description || description
 
   useEffect(() => {
     if (slides.length <= 1) return
@@ -154,17 +168,32 @@ const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Konten kiri */}
         <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl text-left">
-            <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1A1F1A] leading-[1.08] tracking-[-0.02em] mb-5">
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1A1F1A] leading-[1.08] tracking-[-0.02em] mb-5"
+            >
               <span className="block">{displayTitle}</span>
               <span className="block text-[#587B18] mt-1">{displaySubtitle}</span>
-            </h1>
+            </motion.h1>
             <h2 className="sr-only">Platform Kursus Online Terbaik Indonesia</h2>
 
-            <p className="text-sm sm:text-base lg:text-[17px] text-[#4A5A4A] leading-[1.65] mb-8">
-              {description}
-            </p>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="text-sm sm:text-base lg:text-[17px] text-[#4A5A4A] leading-[1.65] mb-8"
+            >
+              {displayDescription}
+            </motion.p>
 
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-stretch sm:items-center"
+            >
               <Button
                 variant="primary"
                 size="lg"
@@ -186,7 +215,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
                 {secondaryLabel}
                 <FiArrowRight className="w-4 h-4" />
               </Button>
-            </div>
+            </motion.div>
           </div>
         </div>
 

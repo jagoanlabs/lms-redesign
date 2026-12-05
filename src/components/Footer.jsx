@@ -1,21 +1,9 @@
 import React, { useState, useEffect } from 'react'
-import { FaInstagram, FaGithub, FaLinkedin, FaEnvelope, FaGlobe } from 'react-icons/fa'
 import useScroll from '../context/useScroll'
 import logoFooter from '../assets/logo/agtech-white.png'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  getPublicSystemComponents,
-  resolveSystemAssetUrl,
-} from '../utils/api/systemComponents/systemComponentApi'
-
-const renderFallbackSocialIcon = (key = '') => {
-  const k = key.toLowerCase()
-  if (k.includes('instagram')) return <FaInstagram />
-  if (k.includes('linkedin')) return <FaLinkedin />
-  if (k.includes('github')) return <FaGithub />
-  if (k.includes('mail') || k.includes('email')) return <FaEnvelope />
-  return <FaGlobe />
-}
+import { getPublicSystemComponents } from '../utils/api/systemComponents/systemComponentApi'
+import { renderSocialIcon } from '../utils/socialIcons'
 
 const Footer = () => {
   const [showScroll, setShowScroll] = useState(false)
@@ -92,57 +80,22 @@ const Footer = () => {
             <p className="text-white/75 mb-5 text-sm sm:text-[15px] leading-relaxed">
               Tingkatkan skill Anda ke level berikutnya.
             </p>
-            <div className="flex gap-2.5 text-base">
-              {socialLinks.length > 0 ? (
-                socialLinks.map((item) => (
+            {socialLinks.length > 0 && (
+              <div className="flex flex-wrap gap-2.5 text-base">
+                {socialLinks.map((item) => (
                   <a
                     key={item.id}
                     href={item.value}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={item.key || 'Social link'}
-                    className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center hover:bg-[#D4DC0A] transition-colors duration-200 overflow-hidden"
-                  >
-                    {item.icon ? (
-                      <img
-                        src={resolveSystemAssetUrl(item.icon)}
-                        alt={item.key || 'Social'}
-                        className="w-4 h-4 object-contain"
-                      />
-                    ) : (
-                      renderFallbackSocialIcon(item.key || '')
-                    )}
-                  </a>
-                ))
-              ) : (
-                <>
-                  <a
-                    href="https://www.instagram.com/jagoanindonesia.id?igsh=dGRqaGdoaTNzd2Jj"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram Jagoan Indonesia"
                     className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center hover:bg-[#D4DC0A] transition-colors duration-200"
                   >
-                    <FaInstagram />
+                    {renderSocialIcon(item.icon, item.key, 'w-4 h-4')}
                   </a>
-                  <span className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center cursor-default select-none">
-                    <FaGithub />
-                  </span>
-                  <a
-                    href="https://www.linkedin.com/company/jagoan-indonesia/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="LinkedIn Jagoan Indonesia"
-                    className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center hover:bg-[#D4DC0A] transition-colors duration-200"
-                  >
-                    <FaLinkedin />
-                  </a>
-                  <span className="w-9 h-9 rounded-[8px] bg-[#C9D829] text-[#1A4602] flex items-center justify-center cursor-default select-none">
-                    <FaEnvelope />
-                  </span>
-                </>
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
           {/* Jelajahi */}
           <div>
