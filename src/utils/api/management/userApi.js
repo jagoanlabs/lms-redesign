@@ -247,22 +247,16 @@ export async function getMentorsPending() {
   }
 }
 
-// Approve mentor berdasarkan ID
-export async function approveMentor(id) {
+// Update status mentor (approved / rejected) berdasarkan ID
+export async function updateMentorStatus(id, status) {
   try {
     const headers = getHeaders()
-    const response = await axios.put(`${API_BASE_URL}/mentors/${id}/approve`, {}, { headers })
-    
-    // Backend response: { message: "Mentor berhasil di-approve" }
-    if (response.data.message && response.data.message.includes('berhasil')) {
-      return response.data
-    }
-    
-    if (response.data.message && !response.data.data) {
-      throw new Error(response.data.message)
-    }
-    
-    return response.data.data || response.data
+    const response = await axios.patch(
+      `${API_BASE_URL}/mentors/${id}/status`,
+      { status },
+      { headers },
+    )
+    return response.data?.data || response.data
   } catch (error) {
     if (error.response && error.response.data && error.response.data.message) {
       throw new Error(error.response.data.message)
@@ -271,26 +265,8 @@ export async function approveMentor(id) {
   }
 }
 
+// Approve mentor berdasarkan ID
+export const approveMentor = (id) => updateMentorStatus(id, 'approved')
+
 // Reject mentor berdasarkan ID
-export async function rejectMentor(id) {
-  try {
-    const headers = getHeaders()
-    const response = await axios.put(`${API_BASE_URL}/mentors/${id}/reject`, {}, { headers })
-    
-    // Backend response: { message: "Mentor berhasil di-reject" }
-    if (response.data.message && response.data.message.includes('berhasil')) {
-      return response.data
-    }
-    
-    if (response.data.message && !response.data.data) {
-      throw new Error(response.data.message)
-    }
-    
-    return response.data.data || response.data
-  } catch (error) {
-    if (error.response && error.response.data && error.response.data.message) {
-      throw new Error(error.response.data.message)
-    }
-    throw error
-  }
-}
+export const rejectMentor = (id) => updateMentorStatus(id, 'rejected')

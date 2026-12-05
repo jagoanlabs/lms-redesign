@@ -14,6 +14,7 @@ import {
   ClipboardList,
   User,
   Settings,
+  SlidersHorizontal,
   Home,
   Menu,
   X,
@@ -86,6 +87,12 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             to: '/user-management',
             icon: UserCog,
             badge: mentorsPendingCount > 0 ? mentorsPendingCount : undefined,
+          },
+          {
+            key: 'system-components',
+            label: 'System Components',
+            to: '/system-components',
+            icon: SlidersHorizontal,
           },
         ]
       : []),

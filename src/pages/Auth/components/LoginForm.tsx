@@ -111,12 +111,6 @@ const LoginForm: React.FC<LoginFormProps> = ({
       const mentor_id = res.id || res.data?.id || res.data?.user?.id || null
       const is_approved = res.is_approved ?? res.data?.is_approved ?? true
 
-      if (role === 'mentor' && is_approved === false) {
-        throw new Error(
-          'Akun mentor Anda belum disetujui oleh admin. Silakan cek email anda untuk informasi lebih lanjut.',
-        )
-      }
-
       if (!token) {
         throw new Error('Token tidak ditemukan dari response login')
       }
@@ -172,6 +166,10 @@ const LoginForm: React.FC<LoginFormProps> = ({
       if (err?.response?.status === 401) {
         errorMessage =
           'Email atau kata sandi yang Anda masukkan tidak sesuai. Silakan periksa kembali.'
+      } else if (err?.response?.status === 403) {
+        errorMessage =
+          err?.response?.data?.message ||
+          'Akun Anda tidak diizinkan untuk login (status ditolak). Silakan hubungi admin.'
       } else if (err?.response?.status === 422) {
         if (err?.response?.data?.errors) {
           const fieldErrors = err.response.data.errors

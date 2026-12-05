@@ -4,6 +4,10 @@ import { Home } from 'lucide-react'
 import { getMe, clearUserData } from '../../utils/api/auth'
 import { API_BASE_URL } from '../../utils/api/config/baseApi'
 import { persistAuthSession } from './utils/authStorage'
+import {
+  getPublicSystemComponents,
+  resolveSystemAssetUrl,
+} from '../../utils/api/systemComponents/systemComponentApi'
 import LoginForm from './components/LoginForm'
 import RegisterForm from './components/RegisterForm'
 import RoleSelectionModal from './components/RoleSelectionModal'
@@ -21,6 +25,10 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [heroImgError, setHeroImgError] = useState(false)
+  const [loginHeroUrl, setLoginHeroUrl] = useState<string>(AUTH_HERO_IMAGE)
+  const [loginHeroSubtitle, setLoginHeroSubtitle] = useState<string>(
+    'Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.',
+  )
   const [googleLoading, setGoogleLoading] = useState(false)
   const [loginErrors, setLoginErrors] = useState({ email: '', password: '' })
   const [regRole, setRegRole] = useState<'participant' | 'mentor'>('participant')
@@ -29,6 +37,24 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   useEffect(() => {
     setMode(initialMode)
   }, [initialMode])
+
+  useEffect(() => {
+    let active = true
+    getPublicSystemComponents('login_image').then((list) => {
+      if (!active) return
+      const item = list.find((i) => i.is_active && i.value)
+      if (item?.value) {
+        setLoginHeroUrl(resolveSystemAssetUrl(item.value))
+        setHeroImgError(false)
+      }
+      if (item?.subtitle) {
+        setLoginHeroSubtitle(item.subtitle)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     const selectedRole = localStorage.getItem('selectedRole')
@@ -179,33 +205,21 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
           const userData = me?.data || me
 
           if (userData) {
-            const urlIsApproved = urlParams.get('is_approved')
-            let isApprovedVal =
-              userData?.is_approved ??
-              userData?.data?.is_approved ??
-              userData?.user?.is_approved ??
-              userData?.data?.user?.is_approved ??
-              null
-
-            if (isApprovedVal == null && urlIsApproved !== null) {
-              isApprovedVal = urlIsApproved
-            }
-
-            const isExplicitlyApproved =
-              isApprovedVal === true ||
-              isApprovedVal === 1 ||
-              isApprovedVal === '1' ||
-              isApprovedVal === 'true'
-
+            const mentorStatus = String(
+              userData?.status ??
+                userData?.data?.status ??
+                userData?.user?.status ??
+                '',
+            ).toLowerCase()
             const userRole = (userData.role || finalRole).toLowerCase()
 
-            if (mode === 'login' && userRole === 'mentor' && !isExplicitlyApproved) {
+            if (mode === 'login' && userRole === 'mentor' && mentorStatus === 'rejected') {
               clearUserData()
               localStorage.removeItem('token')
               sessionStorage.removeItem('token')
               setLoginErrors({
                 email:
-                  'Akun mentor Anda belum disetujui oleh admin. Silakan cek email anda untuk informasi lebih lanjut.',
+                  'Akun mentor Anda ditolak oleh admin. Silakan hubungi admin untuk informasi lebih lanjut.',
                 password: '',
               })
               window.history.replaceState({}, document.title, window.location.pathname)
@@ -265,7 +279,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
       <div className="hidden lg:flex lg:w-1/2 lg:h-full relative overflow-hidden bg-gradient-to-br from-[#1A4602] via-[#587B18] to-[#081501] shrink-0">
         {!heroImgError && (
           <img
-            src={AUTH_HERO_IMAGE}
+            src={loginHeroUrl}
             alt="Belajar bersama di Digital Agtech Indonesia"
             onError={() => setHeroImgError(true)}
             className="absolute inset-0 w-full h-full object-cover"
@@ -278,7 +292,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
             Build. <span className="text-[#C9D829]">Learn.</span> Grow.
           </h2>
           <p className="text-white/85 text-base xl:text-lg max-w-md mt-3 leading-relaxed">
-            Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.
+            {loginHeroSubtitle}
           </p>
         </div>
       </div>

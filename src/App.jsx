@@ -38,6 +38,7 @@ const Reviews = lazy(() => import('./pages/Dashboard/PlanCourse/Reviews'))
 const Curriculum = lazy(() => import('./pages/Dashboard/PlanCourse/Curriculum/Curriculum'))
 const IntendedLearners = lazy(() => import('./pages/Dashboard/PlanCourse/IntendedLearners'))
 const Enrollment = lazy(() => import('./pages/Dashboard/Page-Enrollment'))
+const SystemComponents = lazy(() => import('./pages/Dashboard/Page-SystemComponents/SystemComponents'))
 
 // Student Management Components (lazy)
 const PageStudentForMentor = lazy(() => import('./pages/Dashboard/PageStudentForMentor'))
@@ -105,6 +106,7 @@ const ROUTES = {
   RESOURCES: '/resources',
   SETTINGS: '/settings',
   ENROLLMENT_DASHBOARD: '/enrollment-dashboard',
+  SYSTEM_COMPONENTS: '/system-components',
 
   // Plan Course routes
   PLAN_COURSE: '/plan-course',
@@ -144,6 +146,7 @@ const HIDE_NAV_FOOTER_PATHS = [
   '/user-management',
   '/resources',
   '/settings',
+  '/system-components',
   '/courses-dashboard',
   '/dashboard/courses/add',
   '/plan-course',
@@ -296,6 +299,7 @@ const createRouteGroups = () => ({
     { path: ROUTES.RESOURCES, element: <Resources /> },
     { path: ROUTES.SETTINGS, element: <Setting /> },
     { path: ROUTES.ENROLLMENT_DASHBOARD, element: <Enrollment /> },
+    { path: ROUTES.SYSTEM_COMPONENTS, element: <SystemComponents /> },
   ],
 
   // Plan Course routes

@@ -157,6 +157,7 @@ export const useUserManagement = () => {
       await approveMentor(id)
       setSuccessMsg('Mentor berhasil di-approve!')
       fetchMentorsPending() // Refresh list
+      fetchUsers() // Sync user table status
       
       // Dispatch event untuk update count di sidebar
       window.dispatchEvent(new CustomEvent('mentorApproved'))
@@ -179,6 +180,7 @@ export const useUserManagement = () => {
       await rejectMentor(id)
       setSuccessMsg('Mentor berhasil di-reject!')
       fetchMentorsPending() // Refresh list
+      fetchUsers() // Sync user table status
       
       // Dispatch event untuk update count di sidebar
       window.dispatchEvent(new CustomEvent('mentorRejected'))

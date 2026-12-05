@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react'
 import { FiArrowRight, FiBookOpen, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/button'
+import {
+  getPublicSystemComponents,
+  resolveSystemAssetUrl,
+} from '../../utils/api/systemComponents/systemComponentApi'
 
 const HERO_BG_URLS = [
   'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80',
@@ -31,15 +35,48 @@ const HeroSection: React.FC<HeroSectionProps> = ({
   autoPlayMs = 5000,
 }) => {
   const navigate = useNavigate()
-  const slides =
+  const [remoteSlides, setRemoteSlides] = useState<
+    Array<{ src: string; title?: string | null; subtitle?: string | null }>
+  >([])
+
+  useEffect(() => {
+    let active = true
+    getPublicSystemComponents('hero_image').then((list) => {
+      if (!active) return
+      const activeSlides = list
+        .filter((item) => item.is_active && item.value)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((item) => ({
+          src: resolveSystemAssetUrl(item.value),
+          title: item.title,
+          subtitle: item.subtitle,
+        }))
+        .filter((s) => Boolean(s.src))
+      setRemoteSlides(activeSlides)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const fallbackUrls =
     backgroundImage && !backgroundImages.includes(backgroundImage)
       ? [backgroundImage, ...backgroundImages]
       : backgroundImages.length > 0
       ? backgroundImages
       : HERO_BG_URLS
 
+  const slides =
+    remoteSlides.length > 0
+      ? remoteSlides
+      : fallbackUrls.map((src) => ({ src, title: null, subtitle: null }))
+
   const [activeIndex, setActiveIndex] = useState(0)
   const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({})
+
+  const currentSlide = slides[activeIndex] || slides[0]
+  const displayTitle = currentSlide?.title || title
+  const displaySubtitle = currentSlide?.subtitle || subtitle
 
   useEffect(() => {
     if (slides.length <= 1) return
@@ -81,12 +118,12 @@ const HeroSection: React.FC<HeroSectionProps> = ({
     >
       <div className="relative w-full min-h-[calc(100svh-72px)] sm:min-h-[calc(100svh-80px)] flex items-center">
         {/* Background Carousel Slides */}
-        {slides.map((src, index) => {
+        {slides.map((slide, index) => {
           const isActive = index === activeIndex
           const hasError = failedSlides[index]
           return (
             <div
-              key={`${src}-${index}`}
+              key={`${slide.src}-${index}`}
               aria-hidden="true"
               className={`pointer-events-none select-none absolute inset-0 transition-opacity duration-700 ease-in-out ${
                 isActive ? 'opacity-100' : 'opacity-0'
@@ -94,7 +131,7 @@ const HeroSection: React.FC<HeroSectionProps> = ({
             >
               {!hasError ? (
                 <img
-                  src={src}
+                  src={slide.src}
                   alt=""
                   onError={() =>
                     setFailedSlides((prev) => ({ ...prev, [index]: true }))
@@ -118,8 +155,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl text-left">
             <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1A1F1A] leading-[1.08] tracking-[-0.02em] mb-5">
-              <span className="block">{title}</span>
-              <span className="block text-[#587B18] mt-1">{subtitle}</span>
+              <span className="block">{displayTitle}</span>
+              <span className="block text-[#587B18] mt-1">{displaySubtitle}</span>
             </h1>
             <h2 className="sr-only">Platform Kursus Online Terbaik Indonesia</h2>
 

@@ -72,63 +72,28 @@ const GoogleAuthCallback = () => {
         ''
       ).toLowerCase();
       
-      // Extract is_approved from multiple possible locations
-      let isApprovedVal = 
-        userData?.is_approved ?? 
-        userData?.data?.is_approved ?? 
-        userData?.user?.is_approved ??
-        userData?.data?.user?.is_approved ??
-        null;
+      const mentorStatus = String(
+        userData?.status ??
+          userData?.data?.status ??
+          userData?.user?.status ??
+          '',
+      ).toLowerCase();
 
-      // Fallback: Check URL parameters if not found in user data
-      if (isApprovedVal === null || isApprovedVal === undefined) {
-        const urlIsApproved = searchParams.get('is_approved');
-        if (urlIsApproved !== null && urlIsApproved !== undefined) {
-          isApprovedVal = urlIsApproved;
-        }
-      }
-      
-      // STRICT CHECK: Only these values are considered "approved"
-      const isExplicitlyApproved = 
-        isApprovedVal === true || 
-        isApprovedVal === 1 || 
-        isApprovedVal === '1' || 
-        isApprovedVal === 'true';
-      
-      // Check if this is a mentor (by role OR email)
-      const isMentor = 
-        confirmedRole === 'mentor' || 
+      const isMentor =
+        confirmedRole === 'mentor' ||
         confirmedEmail.includes('mentor');
-      
-      // BLOCK ALL MENTORS who are not explicitly approved
-      if (isMentor && !isExplicitlyApproved) {
-        // Determine if new registration or existing login
-        const isNewRegistration = isApprovedVal === null || isApprovedVal === undefined;
-        
-        if (isNewRegistration) {
-          // NEW REGISTRATION
-          setStatus('success');
-          setMessage('Pendaftaran berhasil! Akun mentor Anda sedang menunggu persetujuan admin.');
-          toast.success('Pendaftaran mentor berhasil!');
-        } else {
-          // EXISTING MENTOR - NOT APPROVED
-          setStatus('error');
-          setMessage('Akun mentor Anda belum disetujui oleh admin. Silakan menunggu persetujuan.');
-          toast.warning('Akun belum disetujui');
-        }
-        
-        // Clear all auth data
+
+      // Block only rejected mentors (pending mentors are allowed to log in)
+      if (isMentor && mentorStatus === 'rejected') {
+        setStatus('error');
+        setMessage('Akun mentor Anda ditolak oleh admin. Silakan hubungi admin.');
+        toast.error('Akun mentor ditolak');
         clearAuthData();
-        
+
         const params = new URLSearchParams(searchParams);
-        if (!params.get('role')) params.set('role', 'mentor');
-        
-        if (isNewRegistration) {
-          params.set('registration_success', 'true');
-        } else {
-          params.set('mentor_unapproved', 'true');
-        }
-        
+        params.set('role', 'mentor');
+        params.set('mentor_unapproved', 'true');
+
         setTimeout(() => {
           window.location.href = `/login?${params.toString()}`;
         }, 3000);
