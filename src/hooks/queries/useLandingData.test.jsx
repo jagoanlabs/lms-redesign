@@ -59,7 +59,7 @@ beforeEach(() => {
     { is_active: false, value: 'x.jpg', order: 0, title: 'Nonaktif' },
     { is_active: true, value: 'a.jpg', order: 1, title: 'A' },
   ])
-  api.courses.getAllCourses.mockResolvedValue({ data: [{ id: 1 }] })
+  api.courses.getAllCourses.mockResolvedValue([{ id: 1 }])
   api.categories.getCourseCategories.mockResolvedValue([{ id: 'c' }])
   api.management.getAllFAQ.mockResolvedValue([{ id: 'f' }])
   api.management.getAllPartners.mockResolvedValue([{ id: 'p' }])

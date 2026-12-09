@@ -10,8 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import HeroViewAll from './HeroViewAll'
-import { getAllCourses } from '../../../../utils/api/courses/courseApi'
-import { getCourseCategories } from '../../../../utils/api/courses/categoryCourseApi'
+import { useCourseCategories, useCourses } from '../../../../hooks/queries/courses'
 import { Button } from '../../../../components/ui/button'
 import CourseCard from '../../../../components/common/CourseCard'
 import { sortCoursesNewest } from '../../../../utils/courseHelpers'
@@ -21,42 +20,6 @@ interface CategoryOption {
   id: string | number
   name: string
 }
-
-const fallbackCourseData: Course[] = [
-  {
-    id: 1,
-    title: 'Pengantar Pemrograman',
-    author: 'Tim Digital Agtech Indonesia',
-    price: 0,
-    image_url: '',
-    reviews: [],
-    rating: 5.0,
-    label: 'Gratis',
-    category: 'IT & Programming',
-  },
-  {
-    id: 2,
-    title: 'Dasar Mobile App',
-    author: 'Tim Digital Agtech Indonesia',
-    price: 150000,
-    image_url: '',
-    reviews: [],
-    rating: 5.0,
-    label: 'Berbayar',
-    category: 'IT & Programming',
-  },
-  {
-    id: 3,
-    title: 'UI/UX Design Pemula',
-    author: 'Tim Digital Agtech Indonesia',
-    price: 200000,
-    image_url: '',
-    reviews: [],
-    rating: 4.8,
-    label: 'Populer',
-    category: 'Design',
-  },
-]
 
 const getCategoryNameAndId = (cat: Course['category']) => {
   if (cat && typeof cat === 'object') {
@@ -85,10 +48,22 @@ const getSubcategoryNameAndId = (c: any) => {
 }
 
 const ViewAllCourse: React.FC = () => {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [categories, setCategories] = useState<CategoryOption[]>([])
+  // Data dari TanStack Query: dari homepage ke halaman ini langsung memakai cache
+  const coursesQuery = useCourses()
+  const categoriesQuery = useCourseCategories()
+  const courses: Course[] = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data])
+  const loading = coursesQuery.isPending
+  const error = coursesQuery.isError ? 'Gagal memuat kursus. Silakan coba lagi.' : null
+  const categories = useMemo<CategoryOption[]>(
+    () =>
+      (categoriesQuery.data ?? [])
+        .map((c: any) => ({
+          id: c.id || c._id || c.value || c.slug || c.key || c.uuid || c.code,
+          name: c.name || c.title || c.label || c.slug || 'Kategori',
+        }))
+        .filter((c: CategoryOption) => Boolean(c.name)),
+    [categoriesQuery.data],
+  )
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
@@ -126,45 +101,8 @@ const ViewAllCourse: React.FC = () => {
     }
   }
 
-  const fetchCourses = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const list = await getAllCourses()
-      setCourses(Array.isArray(list) ? list : fallbackCourseData)
-    } catch {
-      setError('Gagal memuat kursus. Silakan coba lagi.')
-      setCourses(fallbackCourseData)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
     window.scrollTo(0, 0)
-    fetchCourses()
-  }, [])
-
-  useEffect(() => {
-    let mounted = true
-    ;(async () => {
-      try {
-        const cats = await getCourseCategories()
-        if (!mounted) return
-        const normalized: CategoryOption[] = (cats || [])
-          .map((c: any) => ({
-            id: c.id || c._id || c.value || c.slug || c.key || c.uuid || c.code,
-            name: c.name || c.title || c.label || c.slug || 'Kategori',
-          }))
-          .filter((c: CategoryOption) => Boolean(c.name))
-        setCategories(normalized)
-      } catch {
-        setCategories([])
-      }
-    })()
-    return () => {
-      mounted = false
-    }
   }, [])
 
   const subcategoryOptions = useMemo(() => {
@@ -316,7 +254,7 @@ const ViewAllCourse: React.FC = () => {
               <AlertCircle className="w-14 h-14 mb-3 stroke-[1.5]" />
               <p className="text-lg sm:text-xl font-semibold">{error}</p>
             </div>
-            <Button variant="primary" size="lg" onClick={fetchCourses}>
+            <Button variant="primary" size="lg" onClick={() => coursesQuery.refetch()}>
               Coba Lagi
             </Button>
           </div>
