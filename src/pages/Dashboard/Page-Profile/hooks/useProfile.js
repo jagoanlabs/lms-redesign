@@ -4,6 +4,7 @@ import {
   updateProfileParticipant,
   updateProfileMentor,
 } from '../../../../utils/api/auth'
+import { BASE_URL } from '../../../../utils/api/config/baseApi'
 
 export const useProfile = () => {
   const [profile, setProfile] = useState(null)
@@ -705,8 +706,7 @@ export const useProfile = () => {
         if (profileUrl && typeof profileUrl === 'string') {
           if (!profileUrl.startsWith('http')) {
             // Convert path to full URL
-            const baseUrl = import.meta.env.VITE_BACKEND_URL || 'https://api.jagoanacademy.com'
-            profileUrl = `${baseUrl}/storage/${profileUrl.replace(/^\//, '')}`
+            profileUrl = `${BASE_URL}/storage/${profileUrl.replace(/^\//, '')}`
           }
         }
         
