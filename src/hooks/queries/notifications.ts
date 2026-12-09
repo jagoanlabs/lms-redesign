@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { getAllNotifications } from '../../utils/api/content/Notification'
 import { getMentorsPending } from '../../utils/api/management/userApi'
 
@@ -80,15 +80,21 @@ export function useNotifications(viewer: Viewer, { enabled = true }: { enabled?:
   })
 }
 
-/** Jumlah mentor menunggu persetujuan (badge sidebar admin). */
+/** Daftar mentor menunggu persetujuan; dipakai bersama halaman Manage Users dan badge sidebar. */
+export const mentorsPendingQuery = queryOptions({
+  queryKey: notificationKeys.mentorsPending,
+  queryFn: async () => {
+    const mentors = await getMentorsPending()
+    return (Array.isArray(mentors) ? mentors : []) as Record<string, any>[]
+  },
+})
+
+/** Jumlah mentor menunggu persetujuan (badge sidebar admin), diperbarui tiap 30 detik. */
 export function useMentorsPendingQuery({ enabled }: { enabled: boolean }) {
   return useQuery({
-    queryKey: notificationKeys.mentorsPending,
-    queryFn: async () => {
-      const mentors = await getMentorsPending()
-      return Array.isArray(mentors) ? mentors.length : 0
-    },
+    ...mentorsPendingQuery,
     enabled,
     refetchInterval: NOTIFICATION_POLL_MS,
+    select: (list) => list.length,
   })
 }

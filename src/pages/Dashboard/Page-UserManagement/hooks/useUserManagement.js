@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { mentorsPendingQuery } from '../../../../hooks/queries/notifications'
 import { toast } from 'react-toastify'
 import {
   getAllUsers,
@@ -8,16 +10,22 @@ import {
   deleteUser,
   deleteUsersBulk,
   changeUserRole,
-  getMentorsPending,
   approveMentor,
   rejectMentor,
 } from '../../../../utils/api/management/userApi'
 
+// Array kosong tetap agar dependensi hook tidak berubah di setiap render
+const NO_USERS = []
+
 export const useUserManagement = () => {
   // State utama
-  const [users, setUsers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  // Daftar user dari TanStack Query; filter role, pencarian, dan urutan dihitung dari state
+  const usersQuery = useQuery({ queryKey: ['users'], queryFn: () => getAllUsers() })
+  const [searchQuery, setSearchQuery] = useState('')
+  // Error dari aksi (hapus, ubah role, dll.) disimpan terpisah dari error memuat daftar
+  const [actionError, setError] = useState(null)
+  const loading = usersQuery.isPending
+  const error = actionError || (usersQuery.isError ? usersQuery.error?.message : null)
   const [selectedIds, setSelectedIds] = useState([])
   const [sortKey, setSortKey] = useState('name')
   const [sortDir, setSortDir] = useState('asc')
@@ -28,9 +36,13 @@ export const useUserManagement = () => {
   const [successMsg, setSuccessMsg] = useState(null)
 
   // State untuk mentor pending
-  const [mentorsPending, setMentorsPending] = useState([])
-  const [pendingLoading, setPendingLoading] = useState(false)
-  const [pendingError, setPendingError] = useState(null)
+  // Mentor pending: cache bersama dengan badge sidebar (hanya dimuat untuk admin)
+  const isAdminViewer = (localStorage.getItem('role') || sessionStorage.getItem('role') || '') === 'admin'
+  const pendingQuery = useQuery({ ...mentorsPendingQuery, enabled: isAdminViewer })
+  const mentorsPending = pendingQuery.data ?? NO_USERS
+  const pendingLoading = isAdminViewer && pendingQuery.isFetching
+  const [pendingActionError, setPendingError] = useState(null)
+  const pendingError = pendingActionError || (pendingQuery.isError ? pendingQuery.error?.message : null)
   const [activeTab, setActiveTab] = useState('users') // 'users' atau 'pending'
   const [approveLoading, setApproveLoading] = useState(null) // id yang sedang di-approve
   const [rejectLoading, setRejectLoading] = useState(null) // id yang sedang di-reject
@@ -113,39 +125,37 @@ export const useUserManagement = () => {
     setNotificationModalData({ title: '', message: '', type: 'success', user: null })
   }
 
-  // Fetch users
-  const fetchUsers = () => {
-    setLoading(true)
-    setError(null)
-    getAllUsers()
-      .then((data) => {
-        // Filter out admin users
-        let filteredUsers = data.filter((user) => user.role !== 'admin')
-        if (roleFilter)
-          filteredUsers = filteredUsers.filter((u) => u.role === roleFilter)
-        filteredUsers = filteredUsers.sort((a, b) => {
-          const valA = a[sortKey]?.toLowerCase?.() || ''
-          const valB = b[sortKey]?.toLowerCase?.() || ''
-          if (valA < valB) return sortDir === 'asc' ? -1 : 1
-          if (valA > valB) return sortDir === 'asc' ? 1 : -1
-          return 0
-        })
-        setUsers(filteredUsers)
+  const rawUsers = usersQuery.data
+  const users = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    // Admin tidak ditampilkan; lalu filter role, pencarian, dan urutkan
+    return (Array.isArray(rawUsers) ? rawUsers : [])
+      .filter((user) => user.role !== 'admin')
+      .filter((u) => !roleFilter || u.role === roleFilter)
+      .filter(
+        (u) =>
+          !q ||
+          (u.name || '').toLowerCase().includes(q) ||
+          (u.email || '').toLowerCase().includes(q),
+      )
+      .sort((a, b) => {
+        const valA = a[sortKey]?.toLowerCase?.() || ''
+        const valB = b[sortKey]?.toLowerCase?.() || ''
+        if (valA < valB) return sortDir === 'asc' ? -1 : 1
+        if (valA > valB) return sortDir === 'asc' ? 1 : -1
+        return 0
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
+  }, [rawUsers, roleFilter, searchQuery, sortKey, sortDir])
+
+  // Muat ulang daftar (dipanggil setelah aksi; mutasi API juga membatalkan cache otomatis)
+  const fetchUsers = () => {
+    setError(null)
+    return usersQuery.refetch()
   }
 
-  // Fetch mentors pending
   const fetchMentorsPending = () => {
-    setPendingLoading(true)
     setPendingError(null)
-    getMentorsPending()
-      .then((data) => {
-        setMentorsPending(data || [])
-      })
-      .catch((e) => setPendingError(e.message))
-      .finally(() => setPendingLoading(false))
+    return pendingQuery.refetch()
   }
 
   // Handle approve mentor
@@ -476,62 +486,24 @@ export const useUserManagement = () => {
     }
   }
 
-  // Search handler
+  // Search handler: pencarian selalu dihitung dari daftar lengkap
   const handleSearch = (query) => {
-    const q = query.toLowerCase()
-    setUsers(
-      q
-        ? users.filter(
-            (u) =>
-              u.name.toLowerCase().includes(q) ||
-              u.email.toLowerCase().includes(q),
-          )
-        : fetchUsers(),
-    )
+    setSearchQuery(query || '')
   }
 
   // Sort handler
   const handleSort = (key) => {
+    // Urutan dihitung ulang otomatis dari sortKey/sortDir (sebelumnya selalu tertinggal satu klik)
     setSortKey(key)
     setSortDir(sortDir === 'asc' ? 'desc' : 'asc')
-    fetchUsers()
   }
 
-  // Initialize
-  useEffect(() => {
-    fetchUsers()
-  }, [roleFilter])
-
-  // Fetch mentors pending saat component mount untuk menampilkan badge count
-  useEffect(() => {
-    // Cek apakah user adalah admin
-    const role = localStorage.getItem('role') || sessionStorage.getItem('role') || ''
-    const isAdmin = role === 'admin'
-    
-    // Fetch mentors pending untuk badge count (hanya untuk admin)
-    if (isAdmin) {
-      // Fetch dengan loading state yang tidak blocking UI
-      setPendingLoading(true)
-      getMentorsPending()
-        .then((data) => {
-          setMentorsPending(data || [])
-        })
-        .catch(() => {
-          // Silent error untuk badge count
-          setMentorsPending([])
-        })
-        .finally(() => {
-          setPendingLoading(false)
-        })
-    }
-  }, []) // Fetch sekali saat mount
 
   // Fetch mentors pending when active tab is pending (untuk refresh data)
+  const { refetch: refetchPending } = pendingQuery
   useEffect(() => {
-    if (activeTab === 'pending') {
-      fetchMentorsPending()
-    }
-  }, [activeTab])
+    if (activeTab === 'pending' && isAdminViewer) refetchPending()
+  }, [activeTab, isAdminViewer, refetchPending])
 
   return {
     // State
