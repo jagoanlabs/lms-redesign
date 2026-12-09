@@ -28,9 +28,10 @@ export function useMe() {
   })
 }
 
-export function useMentorDashboard() {
+export function useMentorDashboard({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: accountKeys.mentorDashboard,
+    enabled,
     queryFn: async () => {
       const response: any = await DashboardMentorApi.getDashboardData()
       return response?.data?.data || response?.data || null
