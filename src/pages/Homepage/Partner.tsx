@@ -1,8 +1,6 @@
-import React, { useState, useEffect } from 'react'
-import { getAllPartners } from '../../utils/api/management'
+import React from 'react'
 import getAssetUrl from '../../utils/url/getAssetUrl'
 import { Badge } from '../../components/ui/badge'
-import { Button } from '../../components/ui/button'
 
 interface PartnerItem {
   id?: number | string
@@ -14,61 +12,9 @@ interface PartnerProps {
   initialPartners?: PartnerItem[]
 }
 
+// Data dimuat oleh Home lewat useLandingData (TanStack Query) dan diteruskan lewat props.
 const Partner: React.FC<PartnerProps> = ({ initialPartners }) => {
-  const hasPreloaded = initialPartners !== undefined
-  const [partners, setPartners] = useState<PartnerItem[]>(() =>
-    hasPreloaded && Array.isArray(initialPartners) ? initialPartners : [],
-  )
-  const [loading, setLoading] = useState(!hasPreloaded)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (hasPreloaded) return
-    const fetchPartners = async () => {
-      try {
-        setLoading(true)
-        const data = await getAllPartners()
-        setPartners(Array.isArray(data) ? data : [])
-        setError(null)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Gagal memuat partner')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchPartners()
-  }, [hasPreloaded])
-
-  if (loading) {
-    return (
-      <section
-        id="partner"
-        className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-white"
-      >
-        <div className="max-w-[1360px] mx-auto text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#587B18] mx-auto" />
-          <p className="mt-4 text-[#4A5A4A]">Memuat data partner...</p>
-        </div>
-      </section>
-    )
-  }
-
-  if (error) {
-    return (
-      <section
-        id="partner"
-        className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-white"
-      >
-        <div className="max-w-[1360px] mx-auto text-center">
-          <p className="text-red-600 mb-4">Error: {error}</p>
-          <Button variant="primary" onClick={() => window.location.reload()}>
-            Coba Lagi
-          </Button>
-        </div>
-      </section>
-    )
-  }
+  const partners: PartnerItem[] = Array.isArray(initialPartners) ? initialPartners : []
 
   return (
     <section

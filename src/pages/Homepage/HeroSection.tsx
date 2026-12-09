@@ -3,10 +3,6 @@ import { motion } from 'framer-motion'
 import { FiArrowRight, FiBookOpen, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui/button'
-import {
-  getPublicSystemComponents,
-  resolveSystemAssetUrl,
-} from '../../utils/api/systemComponents/systemComponentApi'
 
 const HERO_BG_URLS = [
   'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80',
@@ -45,32 +41,8 @@ const HeroSection: React.FC<HeroSectionProps> = ({
   autoPlayMs = 5000,
 }) => {
   const navigate = useNavigate()
-  const hasPreloaded = initialSlides !== undefined
-  const [remoteSlides, setRemoteSlides] = useState<HeroSlideItem[]>(
-    () => (hasPreloaded ? initialSlides : []),
-  )
-
-  useEffect(() => {
-    if (hasPreloaded) return
-    let active = true
-    getPublicSystemComponents('hero_image').then((list) => {
-      if (!active) return
-      const activeSlides = list
-        .filter((item) => item.is_active && item.value)
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .map((item) => ({
-          src: resolveSystemAssetUrl(item.value),
-          title: item.title,
-          subtitle: item.subtitle,
-          description: item.description,
-        }))
-        .filter((s) => Boolean(s.src))
-      setRemoteSlides(activeSlides)
-    })
-    return () => {
-      active = false
-    }
-  }, [hasPreloaded])
+  // Slide dimuat oleh Home lewat useLandingData (TanStack Query)
+  const remoteSlides: HeroSlideItem[] = initialSlides ?? []
 
   const fallbackUrls =
     backgroundImage && !backgroundImages.includes(backgroundImage)

@@ -1,17 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { getAllCourses } from '../../utils/api/courses/courseApi'
-import { getCourseCategories } from '../../utils/api/courses/categoryCourseApi'
-import { getAllFAQ, getAllPartners } from '../../utils/api/management'
-import { getAllTestimonials } from '../../utils/api/management/testimoni'
-import {
-  getLandingStats,
-  getPublicSystemComponents,
-  LandingStats,
-  resolveSystemAssetUrl,
-} from '../../utils/api/systemComponents/systemComponentApi'
-import HeroSection, { HeroSlideItem } from './HeroSection'
+import { useLandingData } from '../../hooks/queries/useLandingData'
+import HeroSection from './HeroSection'
 import Mengapa from './Mengapa'
 import Courses from './Course/Courses'
 import Pengalaman from './Pengalaman'
@@ -19,16 +10,6 @@ import FAQ from './FAQ'
 import Testimonial from './Testimonial'
 import Partner from './Partner'
 import Question from './Question'
-
-interface LandingData {
-  heroSlides: HeroSlideItem[]
-  courses: any[]
-  categories: any[]
-  faqs: any[]
-  testimonials: any[]
-  partners: any[]
-  landingStats: LandingStats | null
-}
 
 const RevealSection: React.FC<{
   id?: string
@@ -49,96 +30,8 @@ const RevealSection: React.FC<{
 
 export const Home: React.FC = () => {
   const location = useLocation()
-  const [loading, setLoading] = useState(true)
-  const [data, setData] = useState<LandingData>({
-    heroSlides: [],
-    courses: [],
-    categories: [],
-    faqs: [],
-    testimonials: [],
-    partners: [],
-    landingStats: null,
-  })
-
-  useEffect(() => {
-    let active = true
-    const loadLanding = async () => {
-      const [sysRes, coursesRes, catsRes, faqRes, testiRes, partnersRes, statsRes] =
-        await Promise.allSettled([
-          getPublicSystemComponents('hero_image'),
-          getAllCourses(),
-          getCourseCategories(),
-          getAllFAQ(),
-          getAllTestimonials(),
-          getAllPartners(),
-          getLandingStats(),
-        ])
-
-      if (!active) return
-
-      const heroSlides: HeroSlideItem[] =
-        sysRes.status === 'fulfilled'
-          ? sysRes.value
-              .filter((item) => item.is_active && item.value)
-              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-              .map((item) => ({
-                src: resolveSystemAssetUrl(item.value),
-                title: item.title,
-                subtitle: item.subtitle,
-                description: item.description,
-              }))
-              .filter((s) => Boolean(s.src))
-          : []
-
-      const rawCourses =
-        coursesRes.status === 'fulfilled'
-          ? Array.isArray((coursesRes.value as any)?.data)
-            ? (coursesRes.value as any).data
-            : Array.isArray(coursesRes.value)
-              ? coursesRes.value
-              : []
-          : []
-
-      const rawCategories =
-        catsRes.status === 'fulfilled' && Array.isArray(catsRes.value)
-          ? catsRes.value
-          : []
-
-      const rawFaqs =
-        faqRes.status === 'fulfilled' && Array.isArray(faqRes.value)
-          ? faqRes.value
-          : []
-
-      const rawTestimonials =
-        testiRes.status === 'fulfilled' && Array.isArray((testiRes.value as any)?.data)
-          ? (testiRes.value as any).data
-          : []
-
-      const rawPartners =
-        partnersRes.status === 'fulfilled' && Array.isArray(partnersRes.value)
-          ? partnersRes.value
-          : []
-
-      const landingStats =
-        statsRes.status === 'fulfilled' ? statsRes.value : null
-
-      setData({
-        heroSlides,
-        courses: rawCourses,
-        categories: rawCategories,
-        faqs: rawFaqs,
-        testimonials: rawTestimonials,
-        partners: rawPartners,
-        landingStats,
-      })
-      setLoading(false)
-    }
-
-    loadLanding()
-    return () => {
-      active = false
-    }
-  }, [])
+  // Data dari TanStack Query: tampil langsung dari cache saat kembali ke homepage
+  const { data, loading } = useLandingData()
 
   useEffect(() => {
     if (!loading && location.hash === '#courses') {
