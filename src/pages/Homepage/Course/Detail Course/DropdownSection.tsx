@@ -3,6 +3,7 @@ import { MdKeyboardArrowDown } from 'react-icons/md'
 import { LuMonitorPlay } from 'react-icons/lu'
 import { FaPlayCircle } from 'react-icons/fa'
 import { FiChevronDown } from 'react-icons/fi'
+import { sanitizeHtml } from '../../../../utils/sanitizeHtml'
 import Preview from './Preview'
 
 interface SubChapterItem {
@@ -146,7 +147,7 @@ const DropdownSection: React.FC<DropdownSectionProps> = ({ section, expandAll })
                     <div className="ml-7 mt-2">
                       <div
                         className="text-sm text-[#4A5A4A] leading-relaxed prose prose-sm max-w-none"
-                        dangerouslySetInnerHTML={{ __html: sub.description }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(sub.description) }}
                       />
                     </div>
                   )}

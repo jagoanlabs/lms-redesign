@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui
 import { Input } from '../../../components/ui/input'
 import { getMe } from '../../../utils/api/auth'
 import { BASE_URL } from '../../../utils/api/config/baseApi'
+import { sanitizeHtml } from '../../../utils/sanitizeHtml'
 import {
   bulkPublishCourses,
   bulkUnpublishCourses,
@@ -771,7 +772,7 @@ const CoursesDashboard: React.FC = () => {
                   <p className="text-xs font-semibold text-[#1A1F1A] mb-2">Deskripsi</p>
                   <div
                     className="prose prose-sm max-w-none text-xs text-[#4A5A4A]"
-                    dangerouslySetInnerHTML={{ __html: detailCourse.description }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(detailCourse.description) }}
                   />
                 </div>
               )}
