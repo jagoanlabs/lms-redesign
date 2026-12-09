@@ -13,8 +13,17 @@
  */
 
 import axios from 'axios'
+import { getToken } from './baseApi'
 
 export const DEFAULT_CACHE_TTL = 60 * 1000
+
+/**
+ * Kunci cache untuk data milik user yang sedang login (mis. /auth/me, notifikasi).
+ * Token ikut dalam kunci, jadi data tidak pernah terbagi antar akun/sesi yang berbeda.
+ */
+export function userCacheKey(path) {
+  return `${path}|${getToken() || 'guest'}`
+}
 
 const store = new Map()
 
