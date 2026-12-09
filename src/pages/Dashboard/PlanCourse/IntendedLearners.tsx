@@ -17,7 +17,10 @@ interface CourseRef {
 }
 
 const getStoredCourse = (stateCourse?: CourseRef): CourseRef | null => {
-  if (stateCourse?.id) return stateCourse
+  if (stateCourse?.id) {
+    localStorage.setItem('lastCourse', JSON.stringify(stateCourse))
+    return stateCourse
+  }
   const saved = localStorage.getItem('lastCourse')
   if (!saved) return null
   try {
@@ -31,22 +34,9 @@ const IntendedLearners: React.FC = () => {
   const location = useLocation()
   const course = getStoredCourse((location.state as { course?: CourseRef } | null)?.course)
 
-  const getInitialData = () => {
-    if (!course?.id) return null
-    try {
-      const dbSaved = localStorage.getItem(`intendedLearners_${course.id}_saved_to_db`)
-      if (dbSaved) return JSON.parse(dbSaved).data
-      const draft = localStorage.getItem(`intendedLearnersForm_${course.id}`)
-      if (draft) return JSON.parse(draft)
-    } catch {
-      // ignore
-    }
-    return null
-  }
-
-  const initial = getInitialData()
-  const [objectives, setObjectives] = useState<string[]>(initial?.objectives || [''])
-  const [requirements, setRequirements] = useState<string[]>(initial?.requirements || [''])
+  const [objectives, setObjectives] = useState<string[]>([''])
+  const [requirements, setRequirements] = useState<string[]>([''])
+  const [hydrated, setHydrated] = useState(false)
   const [loading, setLoading] = useState(false)
   const [isAutoSaving, setIsAutoSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,6 +44,7 @@ const IntendedLearners: React.FC = () => {
   const fetchRequirements = useCallback(async () => {
     if (!course?.id) return
     try {
+      setHydrated(false)
       setLoading(true)
       setError(null)
       const data = await getCourseRequirements(course.id)
@@ -63,6 +54,7 @@ const IntendedLearners: React.FC = () => {
       setError(err instanceof Error ? err.message : 'Gagal memuat data')
     } finally {
       setLoading(false)
+      setHydrated(true)
     }
   }, [course?.id])
 
@@ -84,7 +76,7 @@ const IntendedLearners: React.FC = () => {
   }, [objectives, requirements, course?.id])
 
   useEffect(() => {
-    if (!course?.id || (objectives.length === 0 && requirements.length === 0)) return
+    if (!hydrated || !course?.id || (objectives.length === 0 && requirements.length === 0)) return
     const timer = setTimeout(async () => {
       try {
         setIsAutoSaving(true)
@@ -101,7 +93,7 @@ const IntendedLearners: React.FC = () => {
     }, 2000)
 
     return () => clearTimeout(timer)
-  }, [objectives, requirements, course?.id])
+  }, [hydrated, objectives, requirements, course?.id])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()

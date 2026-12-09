@@ -87,11 +87,16 @@ const Tab: React.FC = () => {
   const [publishLoading, setPublishLoading] = useState(false)
   const [saveLoading, setSaveLoading] = useState(false)
   const [courseId, setCourseId] = useState<string | number | null>(null)
+  const [activeCourse, setActiveCourse] = useState<Record<string, unknown> | null>(null)
   const [isPublished, setIsPublished] = useState(false)
 
   useEffect(() => {
-    const stateCourse = (location.state as { course?: { id?: string | number; is_published?: boolean } } | null)?.course
+    const stateCourse = (
+      location.state as { course?: Record<string, unknown> & { id?: string | number; is_published?: boolean } } | null
+    )?.course
     if (stateCourse?.id) {
+      localStorage.setItem('lastCourse', JSON.stringify(stateCourse))
+      setActiveCourse(stateCourse)
       setCourseId(stateCourse.id)
       setIsPublished(Boolean(stateCourse.is_published))
       return
@@ -100,6 +105,7 @@ const Tab: React.FC = () => {
     if (lastCourse) {
       try {
         const parsed = JSON.parse(lastCourse)
+        setActiveCourse(parsed)
         setCourseId(parsed.id || null)
         setIsPublished(Boolean(parsed.is_published))
       } catch {
@@ -181,6 +187,7 @@ const Tab: React.FC = () => {
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    state={activeCourse ? { course: activeCourse } : undefined}
                     onClick={onNav}
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>

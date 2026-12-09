@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { 
   addChapter, 
   updateChapter, 
@@ -14,27 +15,34 @@ import {
 import { addResource, deleteResource } from '../../../../../utils/api/content/resourceApi'
 
 export const useCurriculumManager = () => {
+  const location = useLocation()
   const [chapters, setChapters] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [expandedChapters, setExpandedChapters] = useState(new Set())
 
-  // Get course from localStorage
-  const course = JSON.parse(localStorage.getItem('lastCourse') || 'null')
-  
-  console.log('📋 Course from localStorage:', course)
+  const course = (() => {
+    const stateCourse = location.state?.course
+    if (stateCourse?.id) {
+      localStorage.setItem('lastCourse', JSON.stringify(stateCourse))
+      return stateCourse
+    }
+    try {
+      return JSON.parse(localStorage.getItem('lastCourse') || 'null')
+    } catch {
+      return null
+    }
+  })()
 
   // Fetch chapters from API
   const fetchChapters = useCallback(async () => {
     if (!course?.id) return
 
-    console.log('🔄 Fetching chapters from server...')
     setLoading(true)
     setError(null)
     try {
       const response = await getChaptersByCourseId(course.id)
       // Simplified logging for better performance
-      console.log('📥 Fetched chapters from server')
       
       // Try different ways to access the data
       let chaptersData = []
@@ -45,7 +53,6 @@ export const useCurriculumManager = () => {
       } else if (Array.isArray(response)) {
         chaptersData = response
       } else {
-        console.log('⚠️ Unexpected response structure:', response)
         chaptersData = []
       }
       
@@ -87,8 +94,10 @@ export const useCurriculumManager = () => {
     }
   }, [course?.id])
 
-  // Load chapters on mount
+  // Load chapters on mount or when active course changes
   useEffect(() => {
+    setChapters([])
+    setError(null)
     fetchChapters()
   }, [fetchChapters])
 
@@ -104,8 +113,14 @@ export const useCurriculumManager = () => {
         description: description.trim()
       })
 
+      const createdId = response?.data?.id || response?.id
+      if (!createdId) {
+        await fetchChapters()
+        return { title: title.trim(), description: description.trim() }
+      }
+
       const newChapter = {
-        id: response.data?.id || response.id,
+        id: createdId,
         title: title.trim(),
         description: description.trim(),
         order: chapters.length,
@@ -118,7 +133,7 @@ export const useCurriculumManager = () => {
       setError(err.message)
       throw err
     }
-  }, [course?.id, chapters.length])
+  }, [course?.id, chapters.length, fetchChapters])
 
   const updateChapterData = useCallback(async (chapterId, data) => {
     try {
@@ -148,8 +163,6 @@ export const useCurriculumManager = () => {
   // Subchapter Management
   const createSubchapter = useCallback(async (chapterId, data) => {
     try {
-      console.log('📝 Creating subchapter with data:', data)
-      console.log('📝 Description value:', data.description)
       
       const formData = new FormData()
       formData.append('chapter_id', chapterId)
@@ -160,7 +173,6 @@ export const useCurriculumManager = () => {
       formData.append('order', data.order || 0)
       
       // Debug FormData (simplified logging)
-      console.log('📝 Submitting subchapter with content_type:', data.content_type)
 
       // Add content based on type
       if (data.content_type === 'video' && data.content_link) {
@@ -171,14 +183,8 @@ export const useCurriculumManager = () => {
         // Convert google_slide to slide for backend compatibility
         formData.set('content_type', 'slide')
         formData.append('content_link', data.content_link)
-        console.log('🔄 Converted google_slide to slide for backend')
       } else if (data.content_type === 'slide' && data.content_file) {
         // Debug PDF file upload
-        console.log('📄 PDF File Upload Debug:')
-        console.log('  - File name:', data.content_file.name)
-        console.log('  - File size:', (data.content_file.size / 1024).toFixed(2) + ' KB')
-        console.log('  - File type:', data.content_file.type)
-        console.log('  - File lastModified:', new Date(data.content_file.lastModified))
         
         // Validate file size (max 5MB for PDF - lebih konservatif)
         const maxSize = 5 * 1024 * 1024 // 5MB
@@ -198,14 +204,8 @@ export const useCurriculumManager = () => {
         }
         
         formData.append('content_file', data.content_file, data.content_file.name)
-        console.log('✅ PDF file added to FormData')
       } else if (data.content_type === 'audio' && data.content_file) {
         // Debug Audio file upload
-        console.log('🎵 Audio File Upload Debug:')
-        console.log('  - File name:', data.content_file.name)
-        console.log('  - File size:', (data.content_file.size / 1024).toFixed(2) + ' KB')
-        console.log('  - File type:', data.content_file.type)
-        console.log('  - File lastModified:', new Date(data.content_file.lastModified))
         
         // Validate file size (max 50MB for Audio)
         const maxSize = 50 * 1024 * 1024 // 50MB
@@ -220,7 +220,6 @@ export const useCurriculumManager = () => {
         }
         
         formData.append('content_file', data.content_file, data.content_file.name)
-        console.log('✅ Audio file added to FormData')
       }
 
       // Add retry mechanism for server errors
@@ -230,9 +229,7 @@ export const useCurriculumManager = () => {
       
       while (retryCount <= maxRetries) {
         try {
-          console.log(`🔄 Attempt ${retryCount + 1}/${maxRetries + 1} - Creating subchapter...`)
           response = await addSubChapter(formData)
-          console.log('✅ Subchapter created successfully')
           break
         } catch (error) {
           console.error(`❌ Attempt ${retryCount + 1} failed:`, error.message)
@@ -255,14 +252,12 @@ export const useCurriculumManager = () => {
           if (isRetryableError && retryCount < maxRetries) {
             retryCount++
             const waitTime = 3000 * retryCount // 3s, 6s, 9s
-            console.log(`⏳ Waiting ${waitTime}ms before retry...`)
             await new Promise(resolve => setTimeout(resolve, waitTime))
             continue
           }
           
           // If it's a file upload error, try without file first
           if ((error.message.includes('file') || error.message.includes('Upload gagal') || error.code === 'ERR_FAILED') && data.content_file && retryCount < maxRetries) {
-            console.log('🔄 File upload failed, trying without file...')
             retryCount++
             
             // Create new FormData without file
@@ -277,7 +272,6 @@ export const useCurriculumManager = () => {
             
             try {
               response = await addSubChapter(fallbackFormData)
-              console.log('✅ Subchapter created without file, file can be added later')
               break
             } catch (fallbackError) {
               console.error('❌ Fallback also failed:', fallbackError.message)
@@ -305,10 +299,10 @@ export const useCurriculumManager = () => {
         subchapterId = response.sub_chapter.id
       }
       
-      // If no ID found, create a temporary ID for immediate UI update
+      // Backend POST /sub-chapters returns message without data.id; re-fetch to get real UUID
       if (!subchapterId) {
-        console.warn('No ID found in response, creating temporary ID for immediate UI update')
-        subchapterId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        await fetchChapters()
+        return { title: data.title }
       }
       
       const newSubchapter = {
@@ -323,37 +317,28 @@ export const useCurriculumManager = () => {
         order: data.order || 0,
         resources: []
       }
-      
-      console.log('Created new subchapter:', newSubchapter)
 
-      // Only add to state if we have a valid ID
-      if (newSubchapter.id) {
-        setChapters(prev => prev.map(chapter => 
-          chapter.id === chapterId 
-            ? { ...chapter, subchapters: [...chapter.subchapters, newSubchapter] }
-            : chapter
-        ))
-      } else {
-        console.error('Cannot add subchapter without valid ID:', newSubchapter)
-        throw new Error('Failed to create subchapter: Invalid ID')
-      }
+      setChapters(prev => prev.map(chapter => 
+        chapter.id === chapterId 
+          ? { ...chapter, subchapters: [...chapter.subchapters, newSubchapter] }
+          : chapter
+      ))
 
       return newSubchapter
     } catch (err) {
       setError(err.message)
       throw err
     }
-  }, [])
+  }, [fetchChapters])
 
   const updateSubchapterData = useCallback(async (subchapterId, data) => {
     try {
-      console.log('🔄 Starting updateSubchapterData:', {
-        subchapterId,
-        data
-      })
-      
       if (!subchapterId) {
         throw new Error('Subchapter ID is required for update')
+      }
+      if (String(subchapterId).startsWith('temp_')) {
+        await fetchChapters()
+        throw new Error('Data subchapter baru selesai disinkronkan. Silakan coba simpan kembali.')
       }
       
       if (!data) {
@@ -374,19 +359,7 @@ export const useCurriculumManager = () => {
         id: subchapterId
       }
       
-      // Log conversion if needed
-      if (data.content_type === 'google_slide') {
-        console.log('🔄 Converted google_slide to slide for update')
-      }
-
-      console.log('📤 JSON data to send:', updateData)
-      console.log('📤 Title:', updateData.title)
-      console.log('📤 Description:', updateData.description)
-      
-      const response = await updateSubChapter(subchapterId, updateData)
-      console.log('✅ Update API response:', response)
-      console.log('✅ Update API response message:', response?.message)
-      console.log('✅ Update API response data:', response?.data)
+      await updateSubChapter(subchapterId, updateData)
 
       setChapters(prev => prev.map(chapter => ({
         ...chapter,
@@ -402,10 +375,14 @@ export const useCurriculumManager = () => {
       console.error('Error updating subchapter:', err)
       throw new Error(errorMessage)
     }
-  }, [])
+  }, [fetchChapters])
 
   const removeSubchapter = useCallback(async (subchapterId) => {
     try {
+      if (String(subchapterId).startsWith('temp_')) {
+        await fetchChapters()
+        return
+      }
       await deleteSubChapter(subchapterId)
       
       setChapters(prev => prev.map(chapter => ({
@@ -416,7 +393,7 @@ export const useCurriculumManager = () => {
       setError(err.message)
       throw err
     }
-  }, [])
+  }, [fetchChapters])
 
   const toggleSubchapterPreview = useCallback(async (subchapterId, isPreview) => {
     try {
@@ -460,30 +437,23 @@ export const useCurriculumManager = () => {
 
       const response = await addResource(formData)
       
-      console.log('🔍 ADD RESOURCE RESPONSE:', response)
-      console.log('🔍 RESPONSE DATA:', response.data)
-      console.log('🔍 RESPONSE STATUS:', response.status)
       
       let resourceId = response.data?.id || response.id
       
       // If no ID in response, try to get it from the response headers or data structure
       if (!resourceId) {
-        console.log('🔍 No ID in response, checking alternative locations...')
         
         // Check if ID is in response.data.data
         if (response.data?.data?.id) {
           resourceId = response.data.data.id
-          console.log('🔍 Found ID in response.data.data:', resourceId)
         }
         // Check if ID is in response.data.resource
         else if (response.data?.resource?.id) {
           resourceId = response.data.resource.id
-          console.log('🔍 Found ID in response.data.resource:', resourceId)
         }
         // Check if ID is in response.data.resource_id
         else if (response.data?.resource_id) {
           resourceId = response.data.resource_id
-          console.log('🔍 Found ID in response.data.resource_id:', resourceId)
         }
         // Check if ID is in response headers
         else if (response.headers?.location) {
@@ -491,25 +461,14 @@ export const useCurriculumManager = () => {
           const idFromLocation = locationHeader.split('/').pop()
           if (idFromLocation && idFromLocation !== 'undefined') {
             resourceId = idFromLocation
-            console.log('🔍 Found ID in location header:', resourceId)
           }
         }
       }
       
-      // If still no ID, generate a temporary one and fetch chapters to get real ID
+      // Re-fetch from server if response did not include real UUID
       if (!resourceId) {
-        console.log('🔍 No ID found, generating temporary ID and refreshing data...')
-        resourceId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-        
-        // Refresh chapters to get the real resource ID
-        setTimeout(async () => {
-          try {
-            await fetchChapters()
-            console.log('🔄 Refreshed chapters after resource creation')
-          } catch (err) {
-            console.error('Error refreshing chapters:', err)
-          }
-        }, 1000)
+        await fetchChapters()
+        return
       }
       
       // Update the subchapter with the new resource
@@ -533,7 +492,7 @@ export const useCurriculumManager = () => {
       setError(err.message)
       throw err
     }
-  }, [])
+  }, [fetchChapters])
 
   const removeResourceFromSubchapter = useCallback(async (resourceId) => {
     try {
@@ -572,7 +531,6 @@ export const useCurriculumManager = () => {
   // Delete resource from subchapter
   const deleteResourceFromSubchapter = useCallback(async (resourceId) => {
     try {
-      console.log('🗑️ Deleting resource:', resourceId)
       await deleteResource(resourceId)
       
       // Update local state
@@ -584,7 +542,6 @@ export const useCurriculumManager = () => {
         }))
       })))
       
-      console.log('✅ Resource deleted successfully')
     } catch (err) {
       console.error('❌ Error deleting resource:', err)
       setError(err.message)
@@ -595,7 +552,6 @@ export const useCurriculumManager = () => {
   // Reorder chapters
   const reorderChapters = useCallback(async (newOrder) => {
     try {
-      console.log('🔄 Reordering chapters:', newOrder)
       
       // Prepare order payload
       const orderPayload = newOrder.map((chapter, index) => ({
@@ -608,7 +564,6 @@ export const useCurriculumManager = () => {
       // Update local state
       setChapters(newOrder)
       
-      console.log('✅ Chapters reordered successfully')
     } catch (err) {
       console.error('❌ Error reordering chapters:', err)
       setError(err.message)
@@ -619,7 +574,6 @@ export const useCurriculumManager = () => {
   // Reorder subchapters within a chapter
   const reorderSubchapters = useCallback(async (chapterId, newOrder) => {
     try {
-      console.log('🔄 Reordering subchapters for chapter:', chapterId, newOrder)
       
       // Prepare order payload
       const orderPayload = newOrder.map((subchapter, index) => ({
@@ -636,7 +590,6 @@ export const useCurriculumManager = () => {
           : chapter
       ))
       
-      console.log('✅ Subchapters reordered successfully')
     } catch (err) {
       console.error('❌ Error reordering subchapters:', err)
       setError(err.message)

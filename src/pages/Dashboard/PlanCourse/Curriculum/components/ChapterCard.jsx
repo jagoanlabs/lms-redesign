@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react'
+import React, { useState } from 'react'
 import { FaChevronDown, FaChevronRight, FaEdit, FaTrash, FaPlus, FaChevronUp, FaChevronDown as FaChevronDownIcon } from 'react-icons/fa'
 
 const ChapterCard = ({
@@ -18,7 +18,6 @@ const ChapterCard = ({
   const [editTitle, setEditTitle] = useState(chapter.title)
 
   // Debug logging
-  console.log('ChapterCard - Chapter:', chapter.title, 'isExpanded:', isExpanded, 'onToggleExpand:', typeof onToggleExpand)
 
 
 
@@ -55,7 +54,6 @@ const ChapterCard = ({
             <button
               onClick={(e) => {
                 e.stopPropagation()
-                console.log('ChapterCard - Toggle button clicked for:', chapter.title, 'onToggleExpand:', typeof onToggleExpand)
                 if (onToggleExpand) {
                   onToggleExpand()
                 } else {
@@ -99,7 +97,7 @@ const ChapterCard = ({
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
-                      onMoveUp && onMoveUp(chapter.id)
+                      onMoveUp?.(chapter.id)
                     }}
                     disabled={isFirst}
                     className={`p-1 rounded transition-colors ${
@@ -114,7 +112,7 @@ const ChapterCard = ({
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
-                      onMoveDown && onMoveDown(chapter.id)
+                      onMoveDown?.(chapter.id)
                     }}
                     disabled={isLast}
                     className={`p-1 rounded transition-colors ${

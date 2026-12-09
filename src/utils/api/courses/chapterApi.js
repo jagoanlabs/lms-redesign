@@ -347,56 +347,38 @@ export async function updateSubChapterOrder(orderPayload) {
 // Ambil semua chapter berdasarkan courseId
 export async function getChaptersByCourseId(courseId) {
   try {
-    console.log('🔄 Fetching chapters for course:', courseId)
     const headers = getHeaders()
     
     // Try the original endpoint that was working before
-    console.log('🔄 Calling endpoint:', `${API_BASE_URL}/chapters/${courseId}/courses`)
     const response = await axios.get(
       `${API_BASE_URL}/chapters/${courseId}/courses`,
       { headers },
     )
     
-    console.log('📥 Response status:', response.status)
-    console.log('📥 Response data structure:', {
-      hasData: !!response.data,
-      hasMessage: !!response.data?.message,
-      dataType: typeof response.data?.data,
-      dataIsArray: Array.isArray(response.data?.data),
-      dataLength: response.data?.data?.length
-    })
 
-    console.log('📥 Raw response from getChaptersByCourseId:', response.data)
-    console.log('📥 Response status:', response.status)
-    console.log('📥 Response headers:', response.headers)
 
     const resJson = response.data
-    console.log('📥 Returning data:', resJson)
     return resJson
   } catch (error) {
     console.error('❌ Error fetching chapters by course:', error)
     
     // If the first endpoint fails, try alternative endpoints
     if (error.response && error.response.status === 404) {
-      console.log('🔄 Trying alternative endpoint: /chapters?course_id={courseId}')
       try {
         const altResponse = await axios.get(
           `${API_BASE_URL}/chapters?course_id=${courseId}`,
           { headers: getHeaders() },
         )
-        console.log('📥 Alternative endpoint response:', altResponse.data)
         return altResponse.data
       } catch (altError) {
         console.error('❌ Alternative endpoint also failed:', altError)
         
         // Try another alternative: /courses/{courseId}/chapters
-        console.log('🔄 Trying third endpoint: /courses/{courseId}/chapters')
         try {
           const thirdResponse = await axios.get(
             `${API_BASE_URL}/courses/${courseId}/chapters`,
             { headers: getHeaders() },
           )
-          console.log('📥 Third endpoint response:', thirdResponse.data)
           return thirdResponse.data
         } catch (thirdError) {
           console.error('❌ Third endpoint also failed:', thirdError)
@@ -464,37 +446,20 @@ export async function addSubChapter(data) {
       }
     }
     
-    // Debug FormData before sending
-    console.log('📤 Sending FormData to backend:')
-    for (let [key, value] of data.entries()) {
-      console.log(`  ${key}: ${value}`)
-    }
-    
     const headers = { ...getHeaders(false) } // Tanpa Content-Type untuk FormData
 
     // Check if it's a PDF file upload for longer timeout
     const isPdfUpload = data.has('content_file') && data.get('content_type') === 'slide'
     const timeoutDuration = isPdfUpload ? 60000 : 30000 // 60 detik untuk PDF, 30 detik untuk lainnya
     
-    console.log(`⏱️ Setting timeout: ${timeoutDuration}ms for ${isPdfUpload ? 'PDF upload' : 'regular upload'}`)
     
     const response = await axios.post(`${API_BASE_URL}/sub-chapters`, data, {
       headers,
       timeout: timeoutDuration,
       maxContentLength: Infinity,
       maxBodyLength: Infinity,
-      onUploadProgress: (progressEvent) => {
-        const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        console.log(`📤 Upload progress: ${percentCompleted}%`)
-      }
     })
 
-    console.log('✅ Backend response received:', {
-      status: response.status,
-      statusText: response.statusText,
-      dataKeys: Object.keys(response.data || {}),
-      responseTime: Date.now()
-    })
     
     return response.data
   } catch (error) {
@@ -582,34 +547,24 @@ export async function updateSubChapter(id, data) {
       headers = { ...getHeaders(false) } // Tanpa Content-Type untuk FormData
       requestData = data
       
-      console.log('📤 MENGIRIM FORMDATA KE BACKEND:', {
-        id,
-        formDataEntries: Array.from(data.entries())
-      })
       
       const response = await axios.post(
         `${API_BASE_URL}/sub-chapters/${id}`,
         requestData,
         { headers },
       )
-      console.log('📤 RESPONSE DARI BACKEND (FormData):', response.data)
       return response.data
     } else {
       // Jika JSON, gunakan PUT method
       headers = getHeaders()
       requestData = data
       
-      console.log('📤 MENGIRIM JSON KE BACKEND:', {
-        id,
-        data: requestData
-      })
       
       const response = await axios.put(
         `${API_BASE_URL}/sub-chapters/${id}`,
         requestData,
         { headers },
       )
-      console.log('📤 RESPONSE DARI BACKEND (JSON):', response.data)
       return response.data
     }
   } catch (error) {
@@ -655,11 +610,6 @@ export async function updateSubChapterPreview(id, isPreview) {
 
     const headers = getHeaders() // Gunakan headers JSON
 
-    console.log('📤 MENGIRIM PREVIEW UPDATE KE BACKEND:', {
-      id,
-      isPreview,
-      requestData
-    })
 
     const response = await axios.put(
       `${API_BASE_URL}/sub-chapters/${id}`,
@@ -667,7 +617,6 @@ export async function updateSubChapterPreview(id, isPreview) {
       { headers },
     )
 
-    console.log('📤 RESPONSE PREVIEW DARI BACKEND:', response.data)
     return response.data
   } catch (error) {
     if (error.response) {

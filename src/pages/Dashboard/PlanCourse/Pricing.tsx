@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Coins, Save } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { toast } from 'react-toastify'
@@ -6,7 +6,7 @@ import PlanCourseLayout from '../../../components/PlanCourseLayout'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
-import { updateCourse } from '../../../utils/api/courses/courseApi'
+import { getCourseById, updateCourse } from '../../../utils/api/courses/courseApi'
 
 interface CourseData {
   id: string | number
@@ -26,7 +26,10 @@ const Pricing: React.FC = () => {
   const location = useLocation()
   const course: CourseData | null = (() => {
     const fromState = (location.state as { course?: CourseData } | null)?.course
-    if (fromState?.id) return fromState
+    if (fromState?.id) {
+      localStorage.setItem('lastCourse', JSON.stringify(fromState))
+      return fromState
+    }
     try {
       const saved = localStorage.getItem('lastCourse')
       return saved ? JSON.parse(saved) : null
@@ -35,31 +38,45 @@ const Pricing: React.FC = () => {
     }
   })()
 
-  const savedPricing = (() => {
-    if (!course?.id) return null
-    try {
-      const raw = localStorage.getItem(`pricingForm_${course.id}`)
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
   const initialIsFree = (() => {
-    if (savedPricing?.priceType) return savedPricing.priceType === 'free'
     const num = Number(course?.price || 0)
     return Number.isNaN(num) || num <= 0
   })()
 
+  const [liveCourse, setLiveCourse] = useState<CourseData | null>(course)
   const [priceType, setPriceType] = useState<'free' | 'paid'>(initialIsFree ? 'free' : 'paid')
   const [price, setPrice] = useState<string>(
-    savedPricing?.price ??
-      (initialIsFree ? '' : String(course?.original_price || course?.price || '')),
+    initialIsFree ? '' : String(course?.original_price || course?.price || ''),
   )
   const [discount, setDiscount] = useState<string>(
-    savedPricing?.discount ?? (course?.discount ? String(course.discount) : ''),
+    course?.discount ? String(course.discount) : '',
   )
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!course?.id) return
+    let active = true
+    getCourseById(course.id)
+      .then((res) => {
+        if (!active || !res) return
+        const fresh: CourseData =
+          typeof res === 'object' && 'data' in res && res.data ? res.data : res
+        if (!fresh?.id) return
+        const merged = { ...course, ...fresh }
+        setLiveCourse(merged)
+        const num = Number(merged.price || 0)
+        const isFree = Number.isNaN(num) || num <= 0
+        setPriceType(isFree ? 'free' : 'paid')
+        setPrice(isFree ? '' : String(merged.original_price || merged.price || ''))
+        setDiscount(merged.discount ? String(merged.discount) : '')
+        localStorage.setItem('lastCourse', JSON.stringify(merged))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course?.id])
 
   const numericOriginal = priceType === 'free' ? 0 : Math.max(0, Number(price) || 0)
   const numericDiscount =
@@ -82,7 +99,8 @@ const Pricing: React.FC = () => {
 
     setLoading(true)
     try {
-      const levelRaw = (course.level || '').toLowerCase()
+      const base = liveCourse || course
+      const levelRaw = (base.level || '').toLowerCase()
       const normalizedLevel = levelRaw.includes('menengah') || levelRaw === 'intermediate'
         ? 'intermediate'
         : levelRaw.includes('lanjut') || levelRaw === 'advanced'

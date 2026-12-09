@@ -48,7 +48,6 @@ export async function getAllResources() {
 // Tambah resource baru
 export async function addResource(formData) {
   try {
-    console.log('➕ MENAMBAH RESOURCE:', formData)
     
     // PERBAIKAN: Validasi data input sesuai backend
     if (!formData || !(formData instanceof FormData)) {
@@ -93,7 +92,6 @@ export async function addResource(formData) {
       },
     )
     
-    console.log('✅ RESPONSE ADD RESOURCE:', response.data)
 
     // Jika response status 200-299, berarti sukses
     if (response.status >= 200 && response.status < 300) {
@@ -122,7 +120,6 @@ export async function addResource(formData) {
 // Hapus resource
 export async function deleteResource(id) {
   try {
-    console.log('🗑️ MENGHAPUS RESOURCE:', id)
     const headers = getHeaders()
 
     const response = await axios.delete(
@@ -132,7 +129,6 @@ export async function deleteResource(id) {
       },
     )
     
-    console.log('✅ RESPONSE DELETE RESOURCE:', response.data)
 
     // Jika response status 200-299, berarti sukses
     // Message "Resource berhasil dihapus" adalah pesan sukses, bukan error

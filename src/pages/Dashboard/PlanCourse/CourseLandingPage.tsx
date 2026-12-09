@@ -11,7 +11,7 @@ import { Input } from '../../../components/ui/input'
 import { BASE_URL } from '../../../utils/api/config/baseApi'
 import { getAllCategories, getSubcategoriesByCategory } from '../../../utils/api/content'
 import { getAllLanguages } from '../../../utils/api/content/languageApi'
-import { updateCourse } from '../../../utils/api/courses'
+import { getCourseById, updateCourse } from '../../../utils/api/courses'
 
 interface CourseData {
   id: string | number
@@ -19,10 +19,21 @@ interface CourseData {
   description?: string
   language?: string
   level?: string
-  category?: string
-  sub_category?: string
+  category?: string | { id?: string | number; name?: string }
+  category_id?: string | number
+  sub_category?: string | { id?: string | number; name?: string }
+  sub_category_id?: string | number
   topic?: string
   thumbnail?: string
+}
+
+const extractLabel = (
+  val?: string | { id?: string | number; name?: string } | null,
+  fallbackId?: string | number,
+) => {
+  if (!val) return fallbackId ? String(fallbackId) : ''
+  if (typeof val === 'string') return val
+  return val.name || (val.id ? String(val.id) : '')
 }
 
 interface OptionItem {
@@ -78,36 +89,20 @@ const CourseLandingPage: React.FC = () => {
     }
   })()
 
-  const savedForm = (() => {
-    if (!course?.id) return null
-    try {
-      const raw =
-        localStorage.getItem(`landingPageForm_${course.id}_saved`) ||
-        localStorage.getItem(`landingPageForm_${course.id}`)
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
-  const [title, setTitle] = useState<string>(savedForm?.title || course?.title || '')
-  const [description, setDescription] = useState<string>(
-    savedForm?.description || course?.description || '',
+  const [title, setTitle] = useState<string>(course?.title || '')
+  const [description, setDescription] = useState<string>(course?.description || '')
+  const [language, setLanguage] = useState<string>(course?.language || 'Indonesia')
+  const [level, setLevel] = useState<string>(normalizeLevel(course?.level))
+  const [category, setCategory] = useState<string>(
+    extractLabel(course?.category, course?.category_id),
   )
-  const [language, setLanguage] = useState<string>(
-    savedForm?.language || course?.language || 'Indonesia',
-  )
-  const [level, setLevel] = useState<string>(
-    normalizeLevel(savedForm?.level || course?.level),
-  )
-  const [category, setCategory] = useState<string>(savedForm?.category || course?.category || '')
   const [subcategory, setSubcategory] = useState<string>(
-    savedForm?.subcategory || course?.sub_category || '',
+    extractLabel(course?.sub_category, course?.sub_category_id),
   )
-  const [topic, setTopic] = useState<string>(savedForm?.topic || course?.topic || '')
+  const [topic, setTopic] = useState<string>(course?.topic || '')
   const [thumbnail, setThumbnail] = useState<File | null>(null)
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
-    savedForm?.thumbnailPreview || resolveThumbUrl(course?.thumbnail),
+    resolveThumbUrl(course?.thumbnail),
   )
 
   const [categories, setCategories] = useState<OptionItem[]>([])
@@ -123,6 +118,33 @@ const CourseLandingPage: React.FC = () => {
       .then((res) => setLanguages(Array.isArray(res) ? res : []))
       .catch(() => {})
   }, [])
+
+  // Always hydrate latest course fields from backend so edit form is never empty/stale
+  useEffect(() => {
+    if (!course?.id) return
+    let active = true
+    getCourseById(course.id)
+      .then((res) => {
+        if (!active || !res) return
+        const fresh: CourseData =
+          typeof res === 'object' && 'data' in res && res.data ? res.data : res
+        if (!fresh?.id) return
+        setTitle(fresh.title || '')
+        setDescription(fresh.description || '')
+        setLanguage(fresh.language || 'Indonesia')
+        setLevel(normalizeLevel(fresh.level))
+        setCategory(extractLabel(fresh.category, fresh.category_id))
+        setSubcategory(extractLabel(fresh.sub_category, fresh.sub_category_id))
+        setTopic(fresh.topic || '')
+        setThumbnailPreview(resolveThumbUrl(fresh.thumbnail))
+        localStorage.setItem('lastCourse', JSON.stringify({ ...course, ...fresh }))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course?.id])
 
   useEffect(() => {
     if (!category || categories.length === 0) {

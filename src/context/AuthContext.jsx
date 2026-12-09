@@ -38,7 +38,6 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (['token', 'name', 'role'].includes(e.key)) {
-        console.log('AuthContext: User data changed, checking auth status')
         checkAuthStatus()
       }
     }

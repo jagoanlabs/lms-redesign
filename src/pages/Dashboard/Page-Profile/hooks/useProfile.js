@@ -348,14 +348,12 @@ export const useProfile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    console.log('🚀 Starting profile update...')
     setUpdateLoading(true)
     setUpdateError(null)
     setUpdateSuccess(null)
 
     // Fallback timeout untuk memastikan loading state tidak stuck
     const loadingTimeout = setTimeout(() => {
-      console.log('⏰ Loading timeout reached, forcing reset')
       setUpdateLoading(false)
     }, 120000) // 2 menit timeout
 
@@ -627,20 +625,15 @@ export const useProfile = () => {
 
       // Call appropriate API based on role
       let result
-      console.log('📡 Calling API for role:', userRole)
-      console.log('📡 Update data:', updateData)
 
       try {
         if (userRole === 'mentor') {
-          console.log('📡 Calling updateProfileMentor...')
           result = await updateProfileMentor(updateData)
-          console.log('✅ updateProfileMentor success:', result)
         } else {
           // Untuk participant dan admin, gunakan updateProfileParticipant
           
           // Jika ada file profile, buat FormData
           if (updateData.profile instanceof File) {
-            console.log('📡 Creating FormData for file upload...')
             const formData = new FormData()
             
             // Tambahkan semua field ke FormData
@@ -655,13 +648,9 @@ export const useProfile = () => {
               }
             })
 
-            console.log('📡 Calling updateProfileParticipant with FormData...')
             result = await updateProfileParticipant(formData)
-            console.log('✅ updateProfileParticipant (FormData) success:', result)
           } else {
-            console.log('📡 Calling updateProfileParticipant with JSON data...')
             result = await updateProfileParticipant(updateData)
-            console.log('✅ updateProfileParticipant (JSON) success:', result)
           }
         }
       } catch (apiError) {
@@ -670,7 +659,6 @@ export const useProfile = () => {
       }
 
 
-      console.log('🎉 Setting success message...')
       setUpdateSuccess('Profile berhasil diperbarui!')
       if (updateData.profile instanceof File) {
         // Cek apakah API mengembalikan URL foto
@@ -831,7 +819,6 @@ export const useProfile = () => {
         setRecentUploadUrl(null)
       }, 5000)
 
-      console.log('🔄 Setting editMode to false...')
       setEditMode(false)
 
       // Highlight success
@@ -868,14 +855,12 @@ export const useProfile = () => {
       setTimeout(() => setUpdateError(null), 5000)
       
       // Pastikan loading state di-reset segera saat error
-      console.log('🔄 Resetting updateLoading to false due to error')
       setUpdateLoading(false)
     } finally {
       // Clear timeout
       clearTimeout(loadingTimeout)
       
       // Pastikan loading state selalu di-reset (backup)
-      console.log('🔄 Finally block: Resetting updateLoading to false')
       setUpdateLoading(false)
       
       // Dispatch custom event untuk mengupdate navbar dengan data yang sudah dibersihkan

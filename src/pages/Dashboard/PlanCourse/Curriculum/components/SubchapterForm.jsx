@@ -133,8 +133,6 @@ const SubchapterForm = ({
         ...formData,
         chapter_id: chapterId
       }
-      console.log('ðŸ“ Submitting subchapter data:', submitData)
-      console.log('ðŸ“ Description in submit data:', submitData.description)
       
       await onSubmit(submitData)
       onClose()
@@ -195,11 +193,6 @@ const SubchapterForm = ({
           return
         }
         
-        console.log('ðŸ“„ PDF File Selected:', {
-          name: file.name,
-          size: (file.size / 1024).toFixed(2) + ' KB',
-          type: file.type
-        })
       } else if (formData.content_type === 'audio') {
         // Check Audio file type
         const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/m4a', 'audio/aac']
@@ -221,11 +214,6 @@ const SubchapterForm = ({
           return
         }
         
-        console.log('ðŸŽµ Audio File Selected:', {
-          name: file.name,
-          size: (file.size / 1024).toFixed(2) + ' KB',
-          type: file.type
-        })
       }
       
       setFormData(prev => ({

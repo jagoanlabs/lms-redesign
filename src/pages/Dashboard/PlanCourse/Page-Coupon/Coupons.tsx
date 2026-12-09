@@ -30,7 +30,10 @@ const Coupons: React.FC = () => {
 
   const courseId = (() => {
     const stateCourse = (location.state as { course?: { id?: string | number } } | null)?.course
-    if (stateCourse?.id) return stateCourse.id
+    if (stateCourse?.id) {
+      localStorage.setItem('lastCourse', JSON.stringify(stateCourse))
+      return stateCourse.id
+    }
     try {
       const saved = localStorage.getItem('lastCourse')
       const parsed = saved ? JSON.parse(saved) : null
@@ -38,8 +41,7 @@ const Coupons: React.FC = () => {
     } catch {
       // ignore
     }
-    const urlId = new URLSearchParams(window.location.search).get('courseId')
-    return urlId || '019878db-2fe1-73aa-8f3c-48cd722113c8'
+    return new URLSearchParams(window.location.search).get('courseId') || ''
   })()
 
   const {

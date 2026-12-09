@@ -136,12 +136,9 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
         return
       }
 
-      console.log('Adding single course to cart:', courseId)
-      console.log('Course ID type:', typeof courseId, 'Value:', courseId)
       setAddingItems(prev => new Set([...prev, courseId]))
       const result = await addItemToCart(courseId)
       
-      console.log('Single add result:', result)
       
       if (result.success) {
         // Call the original callback if provided
@@ -175,25 +172,11 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
       }
 
       // Validate recommendations data
-      console.log('Paid recommendations:', paidRecommendations)
-      console.log('Recommendations structure check:', paidRecommendations.map(rec => ({
-        hasId: 'id' in rec,
-        hasCourseId: 'course_id' in rec,
-        idValue: rec.id,
-        courseIdValue: rec.course_id,
-        title: rec.title
-      })))
       
       const courseIds = paidRecommendations
         .map(rec => {
-          console.log('Processing recommendation:', rec)
           // Try multiple possible ID fields
           const courseId = rec.id || rec.course_id || rec.courseId
-          console.log('Extracted course ID:', courseId, 'from fields:', {
-            id: rec.id,
-            course_id: rec.course_id,
-            courseId: rec.courseId
-          })
           return courseId
         })
         .filter(Boolean)
@@ -205,7 +188,6 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
           return isValid
         })
 
-      console.log('Valid course IDs to add:', courseIds)
 
       if (courseIds.length === 0) {
         showCustomAlert('Tidak ada kursus yang valid untuk ditambahkan ke keranjang.')
@@ -216,8 +198,6 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
       const alreadyInCart = getAlreadyInCart(courseIds)
       const notInCart = getNotInCart(courseIds)
 
-      console.log('Already in cart:', alreadyInCart)
-      console.log('Not in cart:', notInCart)
 
       // If all courses are already in cart
       if (alreadyInCart.length === courseIds.length) {
@@ -238,7 +218,6 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
       // Use the new addMultipleItemsToCart function with only courses not in cart
       const result = await addMultipleItemsToCart(notInCart)
       
-      console.log('Add all result:', result)
       
       if (result.success) {
         // Call the original callback if provided
@@ -257,7 +236,6 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
         showCustomAlert(result.message || 'Gagal menambahkan item ke keranjang.')
       }
       
-      console.log(`Add all operation completed: ${result.success ? 'Success' : 'Failed'}`)
     } catch {
       showCustomAlert('Terjadi kesalahan saat menambahkan item ke keranjang.')
     } finally {

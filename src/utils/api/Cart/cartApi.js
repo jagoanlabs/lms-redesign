@@ -17,50 +17,40 @@ export const getCart = async () => {
   try {
     // Check if user is authenticated before making API call
     const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-    console.log('getCart: Token check:', token ? 'Token exists' : 'No token')
     
     if (!token) {
-      console.log('getCart: No token found, returning empty cart')
       // Return immediately without making any network request
       return { data: [], message: 'User not authenticated' }
     }
 
     // Double check token validity
     if (token.trim() === '') {
-      console.log('getCart: Empty token, returning empty cart')
       return { data: [], message: 'User not authenticated' }
     }
 
-    console.log('getCart: Making API request to:', `${API_BASE_URL}/carts`)
     const response = await fetch(`${API_BASE_URL}/carts`, {
       method: 'GET',
       headers: getHeaders(),
     })
 
-    console.log('getCart: Response status:', response.status)
 
     if (!response.ok) {
       // Don't log 403 errors as they're expected for unauthenticated users
       if (response.status === 403) {
-        console.log('getCart: 403 Forbidden - user not authenticated')
         return { data: [], message: 'User not authenticated' }
       }
-      console.log('getCart: HTTP error:', response.status)
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
     const data = await response.json()
-    console.log('getCart: Success response:', data)
     return data
   } catch (error) {
-    console.log('getCart: Error caught:', error.message)
     // Only log non-403 errors
     if (!error.message.includes('403')) {
       console.error('Error fetching cart:', error)
     }
     // Return empty cart instead of throwing error for 403
     if (error.message.includes('403')) {
-      console.log('getCart: 403 error, returning empty cart')
       return { data: [], message: 'User not authenticated' }
     }
     throw error
@@ -102,13 +92,10 @@ export const addToCart = async (courseId) => {
       null // Try without body (URL parameters)
     ]
 
-    console.log('addToCart: Course ID type:', typeof courseId, 'Value:', courseId)
-    console.log('addToCart: Trying formats:', formatsToTry)
 
     // Try each format until one succeeds
     for (let i = 0; i < formatsToTry.length; i++) {
       const requestBody = formatsToTry[i]
-      console.log(`addToCart: Trying format ${i + 1}:`, requestBody)
 
       try {
         // Try different endpoints
@@ -121,13 +108,11 @@ export const addToCart = async (courseId) => {
         ]
         
         const endpoint = endpointsToTry[Math.min(i, endpointsToTry.length - 1)]
-        console.log(`Format ${i + 1} trying endpoint:`, endpoint)
         
         // Try different HTTP methods
         const methodsToTry = ['POST', 'PUT', 'PATCH']
         const method = methodsToTry[Math.min(i, methodsToTry.length - 1)]
         
-        console.log(`Format ${i + 1} trying method:`, method)
         
         // Prepare request options
         const requestOptions = {
@@ -144,15 +129,12 @@ export const addToCart = async (courseId) => {
         } else {
           // Try URL parameters instead
           const urlWithParams = `${endpoint}?course_ids[]=${encodeURIComponent(courseId.trim())}`
-          console.log(`Format ${i + 1} trying URL with params:`, urlWithParams)
           
           const response = await fetch(urlWithParams, requestOptions)
           
-          console.log(`addToCart: Format ${i + 1} response status:`, response.status)
           
           if (response.ok) {
             const data = await response.json()
-            console.log(`addToCart: Success with format ${i + 1}:`, data)
             return data
           }
           
@@ -192,11 +174,9 @@ export const addToCart = async (courseId) => {
         
         const response = await fetch(endpoint, requestOptions)
 
-        console.log(`addToCart: Format ${i + 1} response status:`, response.status)
 
         if (response.ok) {
           const data = await response.json()
-          console.log(`addToCart: Success with format ${i + 1}:`, data)
           return data
         }
 
@@ -281,13 +261,11 @@ export const removeFromCart = async (courseId) => {
       return { success: false, message: 'Invalid course ID' }
     }
 
-    console.log('removeFromCart: Attempting to remove course:', courseId)
 
     // Try different approaches to remove the item
     const approaches = [
       // Approach 1: Try to find cart ID first, then delete
       async () => {
-        console.log('removeFromCart: Approach 1 - Finding cart ID first')
         
         // Get the cart to find the correct cart ID for this course
         const cartResponse = await fetch(`${API_BASE_URL}/carts`, {
@@ -303,7 +281,6 @@ export const removeFromCart = async (courseId) => {
         }
 
         const cartData = await cartResponse.json()
-        console.log('removeFromCart: Cart data received:', cartData)
 
         // Find the cart item that matches the courseId
         let cartItemToRemove = null
@@ -316,28 +293,23 @@ export const removeFromCart = async (courseId) => {
         }
 
         if (!cartItemToRemove) {
-          console.log('removeFromCart: Course not found in cart')
           return { success: false, message: 'Item tidak ditemukan di keranjang' }
         }
 
         // Use the cart item's ID (which should be bigint) for deletion
         const cartItemId = cartItemToRemove.id
-        console.log('removeFromCart: Found cart item ID:', cartItemId, 'for course:', courseId)
 
         // Use the correct endpoint with cart item ID: DELETE /api/carts/{cartItemId}
         const endpoint = `${API_BASE_URL}/carts/${cartItemId}`
-        console.log('removeFromCart: Using endpoint:', endpoint)
 
         const response = await fetch(endpoint, {
           method: 'DELETE',
           headers: getHeaders(),
         })
 
-        console.log('removeFromCart: Response status:', response.status)
 
         if (response.ok) {
           const data = await response.json()
-          console.log('removeFromCart: Success response:', data)
           return { 
             success: true, 
             message: data.message || 'Item berhasil dihapus dari keranjang',
@@ -370,7 +342,6 @@ export const removeFromCart = async (courseId) => {
 
       // Approach 2: Try to delete using course_id directly with different endpoints
       async () => {
-        console.log('removeFromCart: Approach 2 - Trying direct course_id deletion')
         
         const endpointsToTry = [
           `${API_BASE_URL}/carts/remove/${courseId}`,
@@ -380,7 +351,6 @@ export const removeFromCart = async (courseId) => {
         ]
 
         for (const endpoint of endpointsToTry) {
-          console.log('removeFromCart: Trying endpoint:', endpoint)
           
           try {
             const response = await fetch(endpoint, {
@@ -388,11 +358,9 @@ export const removeFromCart = async (courseId) => {
               headers: getHeaders(),
             })
 
-            console.log('removeFromCart: Response status:', response.status)
 
             if (response.ok) {
               const data = await response.json()
-              console.log('removeFromCart: Success response:', data)
               return { 
                 success: true, 
                 message: data.message || 'Item berhasil dihapus dari keranjang',
@@ -405,12 +373,10 @@ export const removeFromCart = async (courseId) => {
             }
 
             if (response.status === 404) {
-              console.log('removeFromCart: 404 with endpoint, trying next')
               continue
             }
 
             // For other errors, try next endpoint
-            console.log('removeFromCart: Error with endpoint, trying next')
             continue
 
           } catch (error) {
@@ -424,7 +390,6 @@ export const removeFromCart = async (courseId) => {
 
       // Approach 3: Try POST with course_id in body
       async () => {
-        console.log('removeFromCart: Approach 3 - Trying POST with course_id in body')
         
         const endpointsToTry = [
           `${API_BASE_URL}/carts/remove`,
@@ -444,7 +409,6 @@ export const removeFromCart = async (courseId) => {
           const endpoint = endpointsToTry[i]
           const bodyFormat = bodyFormats[i % bodyFormats.length]
           
-          console.log('removeFromCart: Trying endpoint:', endpoint, 'with body:', bodyFormat)
           
           try {
             const response = await fetch(endpoint, {
@@ -456,11 +420,9 @@ export const removeFromCart = async (courseId) => {
               body: JSON.stringify(bodyFormat)
             })
 
-            console.log('removeFromCart: Response status:', response.status)
 
             if (response.ok) {
               const data = await response.json()
-              console.log('removeFromCart: Success response:', data)
               return { 
                 success: true, 
                 message: data.message || 'Item berhasil dihapus dari keranjang',
@@ -473,12 +435,10 @@ export const removeFromCart = async (courseId) => {
             }
 
             if (response.status === 404) {
-              console.log('removeFromCart: 404 with endpoint, trying next')
               continue
             }
 
             // For other errors, try next endpoint
-            console.log('removeFromCart: Error with endpoint, trying next')
             continue
 
           } catch (error) {
@@ -494,20 +454,16 @@ export const removeFromCart = async (courseId) => {
     // Try each approach until one succeeds
     for (let i = 0; i < approaches.length; i++) {
       try {
-        console.log(`removeFromCart: Trying approach ${i + 1}`)
         const result = await approaches[i]()
         
         if (result.success) {
-          console.log(`removeFromCart: Success with approach ${i + 1}`)
           return result
         }
         
         if (result.message && !result.message.includes('All endpoints failed') && !result.message.includes('All POST endpoints failed')) {
-          console.log(`removeFromCart: Approach ${i + 1} returned specific error:`, result.message)
           return result
         }
         
-        console.log(`removeFromCart: Approach ${i + 1} failed, trying next`)
         continue
         
       } catch (error) {
@@ -554,13 +510,11 @@ export const addMultipleToCart = async (courseIds) => {
       return { success: false, message: 'No valid course IDs provided' }
     }
 
-    console.log('addMultipleToCart: Adding courses:', validCourseIds)
 
     const requestBody = {
       course_ids: validCourseIds
     }
 
-    console.log('addMultipleToCart: Making request with body:', requestBody)
 
     const response = await fetch(`${API_BASE_URL}/carts`, {
       method: 'POST',
@@ -571,7 +525,6 @@ export const addMultipleToCart = async (courseIds) => {
       body: JSON.stringify(requestBody)
     })
 
-    console.log('addMultipleToCart: Response status:', response.status)
 
     if (!response.ok) {
       if (response.status === 403) {
@@ -622,7 +575,6 @@ export const addMultipleToCart = async (courseIds) => {
     }
 
     const data = await response.json()
-    console.log('addMultipleToCart: Success response:', data)
     return data
   } catch (error) {
     console.error('Error adding multiple to cart:', error)
@@ -642,7 +594,6 @@ export const clearCart = async () => {
       return { success: false, message: 'User not authenticated' }
     }
 
-    console.log('clearCart: Attempting to clear all cart items')
 
     // Try different possible endpoints for clearing cart
     const endpointsToTry = [
@@ -654,7 +605,6 @@ export const clearCart = async () => {
 
     for (let i = 0; i < endpointsToTry.length; i++) {
       const endpoint = endpointsToTry[i]
-      console.log(`clearCart: Trying endpoint ${i + 1}:`, endpoint)
 
       try {
         const response = await fetch(endpoint, {
@@ -662,11 +612,9 @@ export const clearCart = async () => {
           headers: getHeaders(),
         })
 
-        console.log(`clearCart: Response status for endpoint ${i + 1}:`, response.status)
 
         if (response.ok) {
           const data = await response.json()
-          console.log(`clearCart: Success with endpoint ${i + 1}:`, data)
           return { 
             success: true, 
             message: data.message || 'Keranjang berhasil dikosongkan',
@@ -679,7 +627,6 @@ export const clearCart = async () => {
         }
 
         if (response.status === 404) {
-          console.log(`clearCart: 404 with endpoint ${i + 1}, trying next endpoint`)
           continue
         }
 
@@ -700,7 +647,6 @@ export const clearCart = async () => {
         }
 
         // For other errors, continue to next endpoint
-        console.log(`clearCart: Error ${response.status} with endpoint ${i + 1}, trying next endpoint`)
         continue
 
       } catch (error) {

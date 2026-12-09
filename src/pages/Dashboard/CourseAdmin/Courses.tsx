@@ -7,6 +7,7 @@ import {
   Eye,
   FileEdit,
   Globe,
+  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -34,6 +35,7 @@ import {
   getAllCourses,
   getAllCoursesMentor,
   getChaptersByCourseId,
+  getCourseById,
   setCoursePublished,
 } from '../../../utils/api/courses'
 
@@ -154,6 +156,7 @@ const CoursesDashboard: React.FC = () => {
 
   const [courses, setCourses] = useState<CourseItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [editingCourseId, setEditingCourseId] = useState<string | number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [profileData, setProfileData] = useState<Record<string, unknown> | null>(null)
 
@@ -234,11 +237,38 @@ const CoursesDashboard: React.FC = () => {
   }
 
   const handleEdit = async (course: CourseItem) => {
+    if (editingCourseId !== null) return
+    setEditingCourseId(course.id)
     try {
-      const chapters = await getChaptersByCourseId(course.id)
-      navigate('/plan-course/intended-learners', { state: { course, chapters } })
-    } catch {
-      navigate('/plan-course/intended-learners', { state: { course, chapters: [] } })
+      const [detailRes, chaptersRes] = await Promise.allSettled([
+        getCourseById(course.id),
+        getChaptersByCourseId(course.id),
+      ])
+      const rawDetail =
+        detailRes.status === 'fulfilled'
+          ? (detailRes.value as { data?: CourseItem } | CourseItem | null)
+          : null
+      const detailCourse =
+        rawDetail && typeof rawDetail === 'object' && 'data' in rawDetail && rawDetail.data
+          ? rawDetail.data
+          : (rawDetail as CourseItem | null)
+      const fullCourse = detailCourse?.id ? { ...course, ...detailCourse } : course
+      const chapters = chaptersRes.status === 'fulfilled' ? chaptersRes.value : []
+
+      // Clear stale local draft keys so edit views hydrate cleanly from DB
+      const cid = fullCourse.id
+      localStorage.removeItem(`landingPageForm_${cid}`)
+      localStorage.removeItem(`landingPageForm_${cid}_saved`)
+      localStorage.removeItem(`pricingForm_${cid}`)
+      localStorage.removeItem(`intendedLearnersForm_${cid}`)
+      localStorage.removeItem(`intendedLearners_${cid}_saved_to_db`)
+      localStorage.setItem('lastCourse', JSON.stringify(fullCourse))
+
+      navigate('/plan-course/intended-learners', {
+        state: { course: fullCourse, chapters },
+      })
+    } finally {
+      setEditingCourseId(null)
     }
   }
 
@@ -357,6 +387,15 @@ const CoursesDashboard: React.FC = () => {
 
   return (
     <DashboardLayout title="Courses">
+      {editingCourseId !== null && (
+        <div
+          role="progressbar"
+          aria-label="Memuat data kursus"
+          className="fixed top-0 left-0 right-0 z-[100] h-[3px] bg-[#F0F7E0] overflow-hidden"
+        >
+          <div className="h-full bg-gradient-to-r from-[#587B18] via-[#C9D829] to-[#587B18] animate-top-progress rounded-full" />
+        </div>
+      )}
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -597,10 +636,15 @@ const CoursesDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleEdit(course)}
+                                disabled={editingCourseId !== null}
                                 title="Edit Kursus"
-                                className="p-1.5 rounded-lg text-[#587B18] hover:bg-[#F0F7E0]"
+                                className="p-1.5 rounded-lg text-[#587B18] hover:bg-[#F0F7E0] disabled:opacity-50"
                               >
-                                <Pencil className="w-4 h-4" />
+                                {editingCourseId === course.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Pencil className="w-4 h-4" />
+                                )}
                               </button>
                               <button
                                 type="button"
@@ -739,12 +783,16 @@ const CoursesDashboard: React.FC = () => {
                 <Button
                   type="button"
                   size="sm"
+                  disabled={editingCourseId !== null}
                   onClick={() => {
                     const c = detailCourse
                     setDetailCourse(null)
                     handleEdit(c)
                   }}
                 >
+                  {editingCourseId === detailCourse.id && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
                   Edit Kursus
                 </Button>
               </div>

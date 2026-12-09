@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react'
+import React, { useState } from 'react'
 import { FaEdit, FaTrash, FaEye, FaEyeSlash, FaFileAlt, FaVideo, FaFilePdf, FaFileAudio, FaImages, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaChevronDown, FaChevronRight, FaChevronUp, FaChevronDown as FaChevronDownIcon, FaEye as FaPreview } from 'react-icons/fa'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
@@ -133,14 +133,12 @@ const SubchapterCard = ({
   }
 
   const isVideoResource = (resource) => {
-    console.log('ðŸ” Checking if resource is video:', resource)
     if (resource.file_type === 'link') {
       const isVideo = resource.link && (
         resource.link.includes('youtube.com') || 
         resource.link.includes('youtu.be') ||
         resource.link.includes('vimeo.com')
       )
-      console.log('ðŸ” Is video resource:', isVideo, 'Link:', resource.link)
       return isVideo
     }
     return false
@@ -180,12 +178,6 @@ const SubchapterCard = ({
     // Clean up
     document.body.removeChild(tempDiv)
     
-    console.log('ðŸ” Description line check:', {
-      actualHeight,
-      lineHeight,
-      lineCount,
-      shouldTruncate: lineCount > 2
-    })
     
     return lineCount > 2
   }
@@ -289,7 +281,6 @@ const SubchapterCard = ({
                     {shouldTruncateDescription(subchapter.description) && (
                       <button
                         onClick={() => {
-                          console.log('ðŸ” Toggle description expanded:', !isDescriptionExpanded)
                           setIsDescriptionExpanded(!isDescriptionExpanded)
                         }}
                         className="text-[#587B18] hover:text-[#1A4602] text-xs font-medium mt-1 transition-colors"
@@ -310,7 +301,7 @@ const SubchapterCard = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation()
-                    onMoveUp && onMoveUp(subchapter.id)
+                    onMoveUp?.(subchapter.id)
                   }}
                   disabled={isFirst}
                   className={`p-1 rounded transition-colors ${
@@ -325,7 +316,7 @@ const SubchapterCard = ({
                 <button
                   onClick={(e) => {
                     e.stopPropagation()
-                    onMoveDown && onMoveDown(subchapter.id)
+                    onMoveDown?.(subchapter.id)
                   }}
                   disabled={isLast}
                   className={`p-1 rounded transition-colors ${
@@ -414,7 +405,6 @@ const SubchapterCard = ({
                       className="text-xs sm:text-sm text-[#587B18] break-all hover:text-[#1A4602] hover:underline transition-colors duration-200 cursor-pointer"
                       onClick={(e) => {
                         e.preventDefault()
-                        console.log('ðŸŽ¬ Opening YouTube video:', subchapter.content_link)
                         window.open(subchapter.content_link, '_blank')
                       }}
                     >
@@ -450,8 +440,6 @@ const SubchapterCard = ({
               <div className="text-xs sm:text-sm text-gray-500 mb-2">Resources:</div>
               <div className="space-y-1">
                 {subchapter.resources.map((resource, index) => {
-                  console.log('ðŸ” Resource data:', resource)
-                  console.log('ðŸ” Resource ID:', resource.id)
                   return (
                     <div key={index} className="flex items-center justify-between text-xs sm:text-sm text-gray-600 bg-white border border-gray-200 rounded px-2 py-1 group">
                       <span className="flex-1 truncate">{resource.title}</span>
@@ -460,7 +448,6 @@ const SubchapterCard = ({
                         {(isImageResource(resource) || isVideoResource(resource)) && (
                           <button
                             onClick={() => {
-                              console.log('ðŸ” Preview button clicked for resource:', resource)
                               handlePreviewImage(resource)
                             }}
                             className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
@@ -473,7 +460,6 @@ const SubchapterCard = ({
                         {onDeleteResource && resource.id && resource.id !== 'undefined' && !resource.id.startsWith('temp_') && (
                           <button
                             onClick={() => {
-                              console.log('ðŸ—‘ï¸ Clicking delete for resource:', resource)
                               onDeleteResource(resource.id)
                             }}
                             className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
@@ -535,7 +521,6 @@ const SubchapterCard = ({
               {/* Check if it's a YouTube video */}
               {(() => {
                 const isYouTube = previewImage.url && (previewImage.url.includes('youtube.com') || previewImage.url.includes('youtu.be'))
-                console.log('ðŸ” Preview modal - isYouTube:', isYouTube, 'URL:', previewImage.url)
                 return isYouTube
               })() ? (
                 <div className="relative">
