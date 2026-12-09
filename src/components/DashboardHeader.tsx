@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Bell,
   ChevronDown,
@@ -13,7 +13,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useAuth } from '../hook/useAuth'
 import { useSidebar } from '../hooks/useSidebar'
-import { getAllNotifications } from '../utils/api/content/Notification'
+import { countUnread, useNotifications } from '../hooks/queries/notifications'
 import { getMe } from '../utils/api/auth'
 import { getProfileImageUrl, resolveProfileImage } from '../utils/profileImageHelper'
 
@@ -54,11 +54,13 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
     localStorage.getItem('role') || user?.role || 'participant',
   )
   const [profilePic, setProfilePic] = useState<string>('')
-  const [unreadCount, setUnreadCount] = useState<number>(0)
-  const [hasFetched, setHasFetched] = useState<boolean>(false)
 
-  const isAdmin = userRole === 'admin'
-  const isMentor = userRole === 'mentor'
+  // Badge lonceng: query bersama dengan halaman Notifikasi, diperbarui tiap 30 detik
+  const notificationsQuery = useNotifications(
+    { role: userRole, userId: user?.id ?? localStorage.getItem('userId') },
+    { enabled: Boolean(user) },
+  )
+  const unreadCount = countUnread(notificationsQuery.data ?? [])
 
   const userInitials = userName
     .split(' ')
@@ -76,46 +78,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
     )?.[1] ||
     'Dashboard'
 
-  const fetchNotifications = useCallback(
-    async (forceRefresh = false) => {
-      if (!user || (hasFetched && !forceRefresh)) return
-
-      try {
-        const data = await getAllNotifications()
-        let filtered = data
-
-        if (isAdmin) {
-          filtered = data.filter(
-            (n: { type?: string }) =>
-              n.type === 'App\\Notifications\\NewMentorRegister' ||
-              n.type === 'App\\Notifications\\NewEnrollment',
-          )
-        } else if (isMentor) {
-          filtered = data.filter(
-            (n: { type?: string }) => n.type === 'App\\Notifications\\NewEnrollment',
-          )
-        } else {
-          const userId = user?.id || localStorage.getItem('userId')
-          filtered = data.filter(
-            (n: { type?: string; notifiable_id?: string | number }) =>
-              n.type === 'App\\Notifications\\NewEnrollment' &&
-              n.notifiable_id === userId,
-          )
-        }
-
-        setUnreadCount(filtered.filter((n: { read_at?: string | null }) => !n.read_at).length)
-        setHasFetched(true)
-      } catch (error: unknown) {
-        const err = error as { code?: string }
-        if (err.code !== 'ERR_CONNECTION_CLOSED' && err.code !== 'ERR_NETWORK') {
-          setUnreadCount(0)
-          if (!hasFetched) toast.error('Gagal memuat notifikasi')
-        }
-      }
-    },
-    [user, isAdmin, isMentor, hasFetched],
-  )
-
   useEffect(() => {
     getProfileImageUrl(getMe)
       .then((url) => {
@@ -125,28 +87,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
   }, [])
 
   useEffect(() => {
-    if (!user) return
-
-    fetchNotifications()
-    const interval = setInterval(() => {
-      if (user && hasFetched) fetchNotifications(true)
-    }, 30000)
-
-    const handlePaymentReceived = () => {
-      if (isAdmin || isMentor) setUnreadCount((prev) => prev + 1)
-      setTimeout(() => {
-        if (user && hasFetched) fetchNotifications(true)
-      }, 1000)
-    }
-    const handlePaymentVerified = () => {
-      if (user && hasFetched) fetchNotifications(true)
-    }
-    const handleMentorRegistered = () => {
-      if (isAdmin) setUnreadCount((prev) => prev + 1)
-    }
-    const handleEnrollmentStatusUpdate = () => {
-      if (!isAdmin && !isMentor) setUnreadCount((prev) => prev + 1)
-    }
     const handleProfileUpdate = (event: Event) => {
       const detail = (event as CustomEvent).detail || {}
       if (detail.name) {
@@ -161,21 +101,9 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
       setProfilePic(picUrl || '')
     }
 
-    window.addEventListener('paymentReceived', handlePaymentReceived)
-    window.addEventListener('paymentVerified', handlePaymentVerified)
-    window.addEventListener('mentorRegistered', handleMentorRegistered)
-    window.addEventListener('enrollmentStatusUpdate', handleEnrollmentStatusUpdate)
     window.addEventListener('profileUpdated', handleProfileUpdate)
-
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('paymentReceived', handlePaymentReceived)
-      window.removeEventListener('paymentVerified', handlePaymentVerified)
-      window.removeEventListener('mentorRegistered', handleMentorRegistered)
-      window.removeEventListener('enrollmentStatusUpdate', handleEnrollmentStatusUpdate)
-      window.removeEventListener('profileUpdated', handleProfileUpdate)
-    }
-  }, [user, fetchNotifications, isAdmin, isMentor, hasFetched])
+    return () => window.removeEventListener('profileUpdated', handleProfileUpdate)
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

@@ -157,10 +157,7 @@ export const useUserManagement = () => {
       setSuccessMsg('Mentor berhasil di-approve!')
       fetchMentorsPending() // Refresh list
       fetchUsers() // Sync user table status
-      
-      // Dispatch event untuk update count di sidebar
-      window.dispatchEvent(new CustomEvent('mentorApproved'))
-      
+      // Badge sidebar ikut diperbarui otomatis: mutasi API membatalkan cache TanStack Query
       setTimeout(() => setSuccessMsg(null), 2000)
       showNotification('Berhasil!', 'Mentor berhasil di-approve!', 'success', mentor)
     } catch (err) {
@@ -180,10 +177,6 @@ export const useUserManagement = () => {
       setSuccessMsg('Mentor berhasil di-reject!')
       fetchMentorsPending() // Refresh list
       fetchUsers() // Sync user table status
-      
-      // Dispatch event untuk update count di sidebar
-      window.dispatchEvent(new CustomEvent('mentorRejected'))
-      
       setTimeout(() => setSuccessMsg(null), 2000)
       showNotification('Berhasil!', 'Mentor berhasil di-reject!', 'success', mentor)
     } catch (err) {
