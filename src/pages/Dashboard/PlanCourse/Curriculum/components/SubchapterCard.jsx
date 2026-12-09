@@ -4,6 +4,7 @@ import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 import { getYouTubeThumbnail } from '../utils/curriculumHelpers'
 import { BASE_URL } from '../../../../../utils/api/config/baseApi'
+import { sanitizeHtml } from '../../../../../utils/sanitizeHtml'
 
 const CONTENT_TYPE_ICONS = {
   video: FaVideo,
@@ -276,7 +277,7 @@ const SubchapterCard = ({
                           ? 'line-clamp-2 overflow-hidden'
                           : 'line-clamp-none'
                       }`}
-                      dangerouslySetInnerHTML={{ __html: subchapter.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(subchapter.description) }}
                     />
                     {shouldTruncateDescription(subchapter.description) && (
                       <button
@@ -414,7 +415,7 @@ const SubchapterCard = ({
                 </div>
               )}
               {subchapter.content_type === 'text' && subchapter.content_text && (
-                <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: subchapter.content_text }} />
+                <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: sanitizeHtml(subchapter.content_text) }} />
               )}
               {subchapter.content_type === 'slide' && subchapter.content_file && (
                 <div className="text-sm text-gray-700">

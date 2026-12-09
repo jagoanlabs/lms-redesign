@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import { FaPlay, FaPause, FaExpand, FaCompress, FaTimes } from 'react-icons/fa';
 import { LuPlay } from 'react-icons/lu';
 import useScroll from '../../../../context/useScroll';
+import { sanitizeHtml } from '../../../../utils/sanitizeHtml';
 
 interface PreviewProps {
   open: boolean;
@@ -344,7 +345,7 @@ const Preview: React.FC<PreviewProps> = ({ open, onClose, title, content, videoU
             <h3 className="text-lg font-semibold mb-2 text-white">Tentang Materi Ini</h3>
             <div 
               className="prose prose-sm prose-invert max-w-none text-gray-300 text-sm leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
             />
           </div>
         )}
