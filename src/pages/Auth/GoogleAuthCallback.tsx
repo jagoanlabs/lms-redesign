@@ -12,6 +12,7 @@ import {
   clearAuthData
 } from '../../utils/authHelper'
 import { getMe } from "../../utils/api/auth";
+import { googleErrorRedirect, GOOGLE_FAILED_MESSAGE } from './utils/googleAuthOutcome'
 
 const GoogleAuthCallback = () => {
   const navigate = useNavigate()
@@ -24,6 +25,14 @@ const GoogleAuthCallback = () => {
 
   const handleGoogleCallback = React.useCallback(async () => {
     try {
+      // Kegagalan yang bisa ditindaklanjuti (belum terdaftar, beda peran, batal)
+      // langsung kembali ke halaman Masuk/Daftar dengan pesan di sana
+      const followUp = googleErrorRedirect(searchParams)
+      if (followUp) {
+        navigate(followUp, { replace: true })
+        return
+      }
+
       const result = processGoogleAuthCallback(searchParams) as {
         success: boolean
         error?: string
@@ -31,13 +40,10 @@ const GoogleAuthCallback = () => {
       };
 
       if (!result.success) {
+        // Tetap di halaman ini dengan tombol kembali; tidak dialihkan otomatis agar
+        // pesan sempat dibaca
         setStatus('error');
-        setMessage(result.error || 'Autentikasi gagal');
-        toast.error(result.error || 'Autentikasi gagal');
-
-        setTimeout(() => {
-          navigate('/login');
-        }, 3000);
+        setMessage(GOOGLE_FAILED_MESSAGE);
         return;
       }
 
@@ -103,8 +109,13 @@ const GoogleAuthCallback = () => {
       }
 
       setStatus('success');
-      setMessage('Login berhasil! Mengarahkan ke dashboard...');
-      toast.success('Login dengan Google berhasil!');
+      if (isMentor && mentorStatus === 'pending') {
+        setMessage('Akun mentor Anda sedang menunggu persetujuan admin. Mengarahkan ke dashboard...');
+        toast.info('Akun mentor menunggu persetujuan admin. Anda akan diberi tahu setelah disetujui.');
+      } else {
+        setMessage('Berhasil masuk. Mengarahkan ke dashboard...');
+        toast.success('Berhasil masuk dengan Google');
+      }
 
       if (userData) {
         if (userData.name) {
@@ -136,15 +147,10 @@ const GoogleAuthCallback = () => {
     } catch (error) {
       console.error('Google Auth Callback Error:', error);
       setStatus('error');
-      setMessage('Terjadi kesalahan. Silakan coba lagi.');
-      toast.error('Terjadi kesalahan saat memproses autentikasi');
-      
+      setMessage(GOOGLE_FAILED_MESSAGE);
+
       // CRITICAL: Clear auth data if anything fails to prevent stuck state
       clearAuthData();
-
-      setTimeout(() => {
-        navigate('/login');
-      }, 3000);
     }
   }, [searchParams, navigate, redirectUrl])
 

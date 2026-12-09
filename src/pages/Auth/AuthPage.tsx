@@ -8,9 +8,11 @@ import {
   getPublicSystemComponents,
   resolveSystemAssetUrl,
 } from '../../utils/api/systemComponents/systemComponentApi'
+import { toast } from 'react-toastify'
 import LoginForm from './components/LoginForm'
 import RegisterForm from './components/RegisterForm'
-import RoleSelectionModal from './components/RoleSelectionModal'
+import { readGoogleNotice } from './utils/googleAuthOutcome'
+import logoAgtech from '../../assets/logo/agtech-black.png'
 
 const AUTH_HERO_IMAGE =
   'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80'
@@ -35,7 +37,8 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [loginErrors, setLoginErrors] = useState({ email: '', password: '' })
   const [regRole, setRegRole] = useState<'participant' | 'mentor'>('participant')
-  const [showRoleModal, setShowRoleModal] = useState(false)
+  // Pesan hasil login Google (?google_notice=...), dibaca sekali saat halaman dibuka
+  const [googleNotice, setGoogleNotice] = useState(() => readGoogleNotice(location.search))
 
   useEffect(() => {
     setMode(initialMode)
@@ -99,6 +102,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
 
   const switchMode = (nextMode: 'login' | 'register') => {
     setMode(nextMode)
+    setGoogleNotice(null)
     navigate(nextMode === 'login' ? '/login' : '/register', { replace: true })
   }
 
@@ -167,6 +171,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
       }
     } catch {
       setGoogleLoading(false)
+      toast.error('Login dengan Google sedang tidak tersedia. Silakan gunakan email dan kata sandi.')
     }
   }
 
@@ -379,40 +384,38 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
       {/* Right Side: Scrollable Unified Auth Form */}
       <div className="w-full lg:w-1/2 lg:h-full lg:overflow-y-auto flex flex-col items-center py-8 px-4 sm:px-8 lg:px-12">
         <div className="w-full max-w-[440px] my-auto">
-          <div className="flex items-center justify-between border-b border-[#DDEADD] mb-7">
-            <div className="flex items-center gap-6">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
-                  mode === 'login'
-                    ? 'border-[#587B18] text-[#1A1F1A]'
-                    : 'border-transparent text-[#8E9B8E] hover:text-[#4A5A4A]'
-                }`}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('register')}
-                className={`pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
-                  mode === 'register'
-                    ? 'border-[#587B18] text-[#1A1F1A]'
-                    : 'border-transparent text-[#8E9B8E] hover:text-[#4A5A4A]'
-                }`}
-              >
-                Register
-              </button>
-            </div>
-
+          <div className="flex items-center justify-between mb-6">
+            <Link to="/" aria-label="Digital Agtech Indonesia, kembali ke beranda">
+              <img src={logoAgtech} alt="Digital Agtech Indonesia" className="h-12 sm:h-14 w-auto object-contain" />
+            </Link>
             <Link
               to="/"
-              aria-label="Kembali ke Beranda"
-              title="Kembali ke Beranda"
-              className="p-2 -mr-2 mb-1 rounded-full text-[#587B18] hover:bg-[#F0F7E0] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#587B18] hover:bg-[#F0F7E0] transition-colors"
             >
-              <Home className="w-5 h-5" />
+              <Home className="w-4 h-4" aria-hidden="true" />
+              Beranda
             </Link>
+          </div>
+
+          <div className="flex items-center border-b border-[#DDEADD] mb-7">
+            <div className="flex items-center gap-6" role="tablist" aria-label="Masuk atau daftar">
+              {(['login', 'register'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab}
+                  onClick={() => switchMode(tab)}
+                  className={`pb-3 text-[15px] font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
+                    mode === tab
+                      ? 'border-[#587B18] text-[#1A1F1A]'
+                      : 'border-transparent text-[#6B786B] hover:text-[#1A1F1A]'
+                  }`}
+                >
+                  {tab === 'login' ? 'Masuk' : 'Daftar'}
+                </button>
+              ))}
+            </div>
           </div>
 
           {mode === 'login' ? (
@@ -423,25 +426,21 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
               onSwitchToRegister={() => switchMode('register')}
               externalErrors={loginErrors}
               setExternalErrors={setLoginErrors}
+              notice={googleNotice}
             />
           ) : (
             <RegisterForm
               role={regRole}
-              onOpenRoleModal={() => setShowRoleModal(true)}
+              onRoleChange={setRegRole}
               googleLoading={googleLoading}
               onGoogleAuth={handleGoogleAuth}
               onSwitchToLogin={() => switchMode('login')}
+              notice={googleNotice}
+              initialEmail={googleNotice?.email}
             />
           )}
         </div>
       </div>
-
-      <RoleSelectionModal
-        isOpen={showRoleModal}
-        selectedRole={regRole}
-        onSelectRole={setRegRole}
-        onClose={() => setShowRoleModal(false)}
-      />
     </div>
   )
 }
