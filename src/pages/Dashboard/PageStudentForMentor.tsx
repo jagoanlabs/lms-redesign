@@ -18,8 +18,11 @@ import { Input } from '../../components/ui/input'
 import {
   exportStudentsToExcel,
   exportStudentsToPDF,
-  getAllStudents,
 } from '../../utils/api/management/studentApi'
+import { useMentorStudents } from '../../hooks/queries/account'
+
+// Array kosong tetap agar useMemo tidak dihitung ulang setiap render selama memuat
+const NO_STUDENTS: never[] = []
 
 interface StudentRow {
   id: number | string
@@ -34,27 +37,18 @@ interface StudentRow {
 
 const PageStudentForMentor: React.FC = () => {
   const navigate = useNavigate()
-  const [students, setStudents] = useState<StudentRow[]>([])
-  const [loading, setLoading] = useState(true)
+  const studentsQuery = useMentorStudents()
+  const students = (studentsQuery.data ?? NO_STUDENTS) as StudentRow[]
+  const loading = studentsQuery.isPending
   const [searchTerm, setSearchTerm] = useState('')
   const [filterOrganization, setFilterOrganization] = useState('all')
   const [exportLoading, setExportLoading] = useState(false)
 
+  // Pesan error tetap muncul sebagai toast, sekali per kegagalan
+  const studentsError = studentsQuery.isError ? (studentsQuery.error as Error)?.message || 'Gagal memuat daftar siswa' : null
   useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        setLoading(true)
-        const data = await getAllStudents()
-        setStudents(Array.isArray(data) ? data : [])
-      } catch (err: unknown) {
-        toast.error((err as { message?: string })?.message || 'Gagal memuat daftar siswa')
-        setStudents([])
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchStudents()
-  }, [])
+    if (studentsError) toast.error(studentsError)
+  }, [studentsError])
 
   const organizations = useMemo(() => {
     const unique = new Set(
