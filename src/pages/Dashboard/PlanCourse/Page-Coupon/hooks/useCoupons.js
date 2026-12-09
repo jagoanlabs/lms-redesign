@@ -6,8 +6,8 @@ import {
   deleteCoupon,
 } from '../../../../../utils/api/management/coupon'
 import { getCourseById } from '../../../../../utils/api/courses/courseApi'
-import Swal from 'sweetalert2'
-import 'sweetalert2/dist/sweetalert2.min.css'
+import { toast } from 'react-toastify'
+import { confirmDialog } from '../../../../../components/ui/confirm-dialog'
 
 export const useCoupons = (courseId) => {
   // Validasi courseId
@@ -85,12 +85,7 @@ export const useCoupons = (courseId) => {
       // Coupons loaded
     } catch {
       // Error loading coupons
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: `Gagal memuat data kupon untuk kursus ${courseId}`,
-        customClass: { popup: 'rounded-xl' },
-      })
+      toast.error(`Gagal memuat data kupon untuk kursus ${courseId}`)
     } finally {
       setLoading(false)
     }
@@ -140,37 +135,22 @@ export const useCoupons = (courseId) => {
 
   // Handle delete coupon
   const handleDelete = async (couponId) => {
-    const result = await Swal.fire({
+    const confirmed = await confirmDialog({
       title: 'Hapus Kupon?',
       text: 'Kupon yang dihapus tidak dapat dikembalikan',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Ya, Hapus!',
-      cancelButtonText: 'Batal',
-      customClass: { popup: 'rounded-xl' },
+      confirmText: 'Ya, Hapus!',
+      cancelText: 'Batal',
     })
 
-    if (result.isConfirmed) {
+    if (confirmed) {
       try {
         setLoading(true)
         await deleteCoupon(couponId)
         await loadCoupons()
-        Swal.fire({
-          icon: 'success',
-          title: 'Berhasil!',
-          text: 'Kupon berhasil dihapus',
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.success('Kupon berhasil dihapus')
       } catch {
         // Error deleting coupon
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'Gagal menghapus kupon',
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.error('Gagal menghapus kupon')
       } finally {
         setLoading(false)
       }
@@ -184,19 +164,15 @@ export const useCoupons = (courseId) => {
     const newStatus = currentStatus ? '0' : '1'
     const statusText = newStatus === '1' ? 'mengaktifkan' : 'menonaktifkan'
 
-    const result = await Swal.fire({
+    const confirmed = await confirmDialog({
       title: `${newStatus === '1' ? 'Aktifkan' : 'Nonaktifkan'} Kupon?`,
       text: `Apakah Anda yakin ingin ${statusText} kupon "${coupon.code}"?`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: newStatus === '1' ? '#28a745' : '#ffc107',
-      cancelButtonColor: '#6c757d',
-      confirmButtonText: 'Ya, Lanjutkan!',
-      cancelButtonText: 'Batal',
-      customClass: { popup: 'rounded-xl' },
+      confirmText: 'Ya, Lanjutkan!',
+      cancelText: 'Batal',
+      variant: 'primary',
     })
 
-    if (result.isConfirmed) {
+    if (confirmed) {
       try {
         setLoading(true)
 
@@ -215,20 +191,10 @@ export const useCoupons = (courseId) => {
 
         await updateCoupon(coupon.id, couponData)
         await loadCoupons()
-        Swal.fire({
-          icon: 'success',
-          title: 'Berhasil!',
-          text: `Kupon berhasil ${statusText}`,
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.success(`Kupon berhasil ${newStatus === '1' ? 'diaktifkan' : 'dinonaktifkan'}`)
       } catch {
         // Error toggling coupon status
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: `Gagal ${statusText} kupon`,
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.error(`Gagal ${statusText} kupon`)
       } finally {
         setLoading(false)
       }
@@ -266,21 +232,11 @@ export const useCoupons = (courseId) => {
       if (isEditing) {
         // Updating coupon
         await updateCoupon(editingCouponId, couponData)
-        Swal.fire({
-          icon: 'success',
-          title: 'Berhasil!',
-          text: 'Kupon berhasil diperbarui',
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.success('Kupon berhasil diperbarui')
       } else {
         // Creating new coupon
         await createCoupon(couponData)
-        Swal.fire({
-          icon: 'success',
-          title: 'Berhasil!',
-          text: 'Kupon berhasil dibuat',
-          customClass: { popup: 'rounded-xl' },
-        })
+        toast.success('Kupon berhasil dibuat')
       }
 
       // Reset form dan reload data
@@ -289,12 +245,7 @@ export const useCoupons = (courseId) => {
       return true // Indicate success
     } catch {
       // Error saving coupon
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: isEditing ? 'Gagal memperbarui kupon' : 'Gagal membuat kupon',
-        customClass: { popup: 'rounded-xl' },
-      })
+      toast.error(isEditing ? 'Gagal memperbarui kupon' : 'Gagal membuat kupon')
       return false // Indicate failure
     } finally {
       setLoading(false)

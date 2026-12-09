@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'react-toastify'
-import Swal from 'sweetalert2'
 import {
   getAllUsers,
   getUserDetail,
@@ -366,42 +365,17 @@ export const useUserManagement = () => {
     setDeleteUserId(null)
   }
 
+  // Dipanggil dari modal konfirmasi halaman; sukses/gagal ditampilkan sebagai toast lewat successMsg/error
   const handleDelete = async () => {
-    const result = await Swal.fire({
-      title: 'Are you sure?',
-      text: 'Delete this user?',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: '#e11d48',
-      cancelButtonColor: '#aaa',
-      confirmButtonText: 'Yes',
-      customClass: { popup: 'rounded-xl' },
-    })
-    if (!result.isConfirmed) return
     setDeleteLoading(true)
     try {
       await deleteUser(deleteUserId)
       setSuccessMsg('User deleted!')
-      await Swal.fire({
-        icon: 'success',
-        title: 'User deleted!',
-        showConfirmButton: false,
-        timer: 1200,
-        customClass: { popup: 'rounded-xl' },
-        position: 'center',
-      })
       fetchUsers()
       setShowDelete(false)
       setTimeout(() => setSuccessMsg(null), 2000)
     } catch (err) {
       setError(err.message)
-      await Swal.fire({
-        icon: 'error',
-        title: 'Failed to delete user',
-        text: err.message,
-        confirmButtonColor: '#e11d48',
-        customClass: { popup: 'rounded-xl' },
-      })
     } finally {
       setDeleteLoading(false)
     }

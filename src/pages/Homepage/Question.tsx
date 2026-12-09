@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import emailjs from '@emailjs/browser'
-import { ToastContainer, toast } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
+import { toast } from 'react-toastify'
 import { FiArrowRight, FiMail, FiMessageSquare, FiUsers } from 'react-icons/fi'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -316,7 +315,6 @@ const Question: React.FC = () => {
           </div>
         </div>
 
-        <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar />
       </div>
     </section>
   )

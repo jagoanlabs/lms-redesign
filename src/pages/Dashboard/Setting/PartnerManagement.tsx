@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Building2, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'react-toastify'
-import Swal from 'sweetalert2'
+import { confirmDialog } from '../../../components/ui/confirm-dialog'
 import {
   addPartner,
   deletePartner,
@@ -115,18 +115,13 @@ const PartnerManagement: React.FC = () => {
   }
 
   const handleDelete = async (id: number | string) => {
-    const result = await Swal.fire({
+    const confirmed = await confirmDialog({
       title: 'Hapus Partner?',
       text: 'Data partner yang dihapus tidak dapat dikembalikan.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#587B18',
-      cancelButtonColor: '#9ca3af',
-      confirmButtonText: 'Ya, Hapus',
-      cancelButtonText: 'Batal',
-      customClass: { popup: 'rounded-xl' },
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
     })
-    if (!result.isConfirmed) return
+    if (!confirmed) return
 
     try {
       await deletePartner(id)
