@@ -28,7 +28,6 @@
 
 import { API_BASE_URL, getHeaders } from '../config'
 import axios from 'axios'
-import { getCouponsByCourseId } from '../management/coupon'
 
 // Test API endpoint untuk memastikan koneksi berfungsi
 export async function testApiConnection() {
@@ -646,86 +645,57 @@ export async function deleteEnrollment(id) {
   }
 }
 
-// Validate coupon before enrollment
+/**
+ * Validasi kode kupon untuk sebuah course lewat endpoint publik POST /coupons/check.
+ *
+ * Sebelumnya fungsi ini mengambil daftar kupon course (GET /coupons/course/{id}) dan
+ * mencocokkan kodenya di browser. Endpoint itu hanya boleh diakses mentor pemilik/admin,
+ * sehingga untuk peserta selalu gagal dan kode kupon tidak boleh terlihat oleh peserta.
+ *
+ * Memakai fetch (bukan axios) karena request ini hanya membaca: interceptor axios
+ * menganggap setiap POST sebagai perubahan data dan akan menyegarkan semua query.
+ *
+ * @param {string} couponCode
+ * @param {string} courseId
+ * @returns {Promise<{ success: true, data: Record<string, any>, discount_amount: number, discount_type: string, final_amount: number } | { success: false, error: string, status: number }>}
+ */
 export async function validateCoupon(couponCode, courseId) {
   try {
-    // Gunakan endpoint yang sudah ada: GET /coupons/course/{courseId}
-    const couponsResponse = await getCouponsByCourseId(courseId)
+    const response = await fetch(`${API_BASE_URL}/coupons/check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ code: couponCode.trim(), course_id: courseId }),
+    })
+    const body = await response.json().catch(() => ({}))
 
-    // Cari kupon yang sesuai dengan kode
-    const availableCoupons = couponsResponse.data || couponsResponse || []
-    const matchedCoupon = availableCoupons.find(
-      (coupon) =>
-        coupon.code === couponCode || coupon.coupon_code === couponCode,
-    )
-
-    if (!matchedCoupon) {
+    if (!response.ok) {
       return {
         success: false,
-        error: 'Kupon tidak ditemukan untuk course ini',
-        status: 404,
+        error: body?.message || body?.error || 'Kupon tidak valid',
+        status: response.status,
       }
     }
 
-    // Validasi kupon
-    if (!matchedCoupon.is_active || matchedCoupon.is_active === '0') {
-      return {
-        success: false,
-        error: 'Kupon sudah tidak aktif',
-        status: 400,
-      }
+    const coupon = body?.data
+    if (!coupon) {
+      return { success: false, error: 'Kupon tidak valid', status: response.status }
     }
 
-    // Cek tanggal expired
-    if (
-      matchedCoupon.end_date &&
-      new Date(matchedCoupon.end_date) < new Date()
-    ) {
-      return {
-        success: false,
-        error: 'Kupon sudah expired',
-        status: 400,
-      }
-    }
-
-    // Cek max usage
-    if (
-      matchedCoupon.max_usage &&
-      matchedCoupon.used_count >= matchedCoupon.max_usage
-    ) {
-      return {
-        success: false,
-        error: 'Kupon sudah mencapai limit penggunaan',
-        status: 400,
-      }
-    }
-
+    const discountAmount = Number(coupon.discount_value) || 0
+    const discountType = coupon.type || 'percentage'
     return {
       success: true,
       data: {
-        ...matchedCoupon,
-        discount_amount: matchedCoupon.discount_value || 0,
-        discount_type: matchedCoupon.type || 'percentage',
+        ...coupon,
+        discount_amount: discountAmount,
+        discount_type: discountType,
         final_amount: 0, // Akan dihitung di applyCoupon
       },
-      discount_amount: matchedCoupon.discount_value || 0,
-      discount_type: matchedCoupon.type || 'percentage',
+      discount_amount: discountAmount,
+      discount_type: discountType,
       final_amount: 0,
     }
-  } catch (error) {
-    if (error.response) {
-      const errorMessage =
-        error.response.data.message ||
-        error.response.data.error ||
-        'Kupon tidak valid'
-
-      return {
-        success: false,
-        error: errorMessage,
-        status: error.response.status,
-      }
-    }
-
+  } catch {
     return {
       success: false,
       error: 'Gagal memvalidasi kupon. Periksa koneksi internet Anda.',
@@ -734,7 +704,6 @@ export async function validateCoupon(couponCode, courseId) {
   }
 }
 
-// Apply coupon and calculate discount
 export async function applyCoupon(couponCode, courseId, originalAmount) {
   try {
     const validationResult = await validateCoupon(couponCode, courseId)

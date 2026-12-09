@@ -175,7 +175,7 @@ const DashboardMentor: React.FC = () => {
               <span>{error || completenessError}</span>
             </div>
             {error && (
-              <Button type="button" variant="outline" size="sm" onClick={fetchDashboardData}>
+              <Button type="button" variant="outline" size="sm" onClick={() => fetchDashboardData()}>
                 Coba Lagi
               </Button>
             )}

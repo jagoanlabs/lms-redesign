@@ -34,6 +34,9 @@ const quillFormats = [
   'list', 'bullet', 'indent', 'link'
 ]
 
+/**
+ * @param {{ isOpen: boolean, onClose: () => void, onSubmit: Function, initialData?: any, chapterId?: any, showError?: Function }} props
+ */
 const SubchapterForm = ({
   isOpen,
   onClose,

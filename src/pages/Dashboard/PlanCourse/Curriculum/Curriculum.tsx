@@ -46,7 +46,7 @@ const Curriculum: React.FC = () => {
     isChapterExpanded,
     fetchChapters,
     setError,
-  } = useCurriculumManager() as {
+  } = useCurriculumManager() as unknown as {
     chapters: ChapterItem[]
     loading: boolean
     error: string | null
@@ -289,11 +289,6 @@ const Curriculum: React.FC = () => {
                         <SubchapterCard
                           key={subchapter.id}
                           subchapter={subchapter}
-                          onEdit={(sub: SubchapterItem) => {
-                            setEditingSubchapter(sub)
-                            setSelectedChapterId(null)
-                            setShowSubchapterForm(true)
-                          }}
                           onInlineEdit={handleInlineEdit}
                           onDelete={handleDeleteSubchapter}
                           onTogglePreview={handleTogglePreview}

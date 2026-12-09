@@ -21,12 +21,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": [
-    "src/vite-env.d.ts",
-    "src/types/**/*",
-    "src/utils/formatters.ts",
-    "src/components/common/**/*",
-    "src/pages/Homepage/**/*",
-    "src/pages/Auth/**/*"
-  ]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*"]
 }

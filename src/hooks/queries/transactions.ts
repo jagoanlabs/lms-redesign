@@ -14,7 +14,7 @@ export function useTransactions() {
   return useQuery({
     queryKey: transactionKeys.all,
     queryFn: async () => {
-      const response = await viewTransaksi()
+      const response = (await viewTransaksi()) as { data?: unknown }
       return (Array.isArray(response?.data) ? response.data : []) as Record<string, unknown>[]
     },
   })
@@ -24,9 +24,9 @@ export function useTransactionDetail(id: string | number | undefined) {
   return useQuery({
     queryKey: transactionKeys.detail(id ?? ''),
     queryFn: async () => {
-      const response = await detailTransaksi(id)
+      const response = (await detailTransaksi(String(id))) as { data?: Record<string, any> }
       if (!response?.data) throw new Error('Data tidak ditemukan')
-      return response.data as Record<string, any>
+      return response.data
     },
     enabled: Boolean(id),
   })

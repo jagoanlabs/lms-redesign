@@ -110,11 +110,11 @@ const DetailTransaksi: React.FC = () => {
 
   const transaction = useMemo<TransactionDetailData | null>(() => {
     if (!apiData || !id) return null
-    const bankList: Record<string, unknown>[] = allBankAccounts ?? []
+    const bankList: Record<string, any>[] = allBankAccounts ?? []
     const resolveBank = (ref: unknown) => {
       if (!ref) return null
       if (typeof ref === 'object') return ref as Record<string, string>
-      return bankList.find((acc: Record<string, unknown>) => acc.id === ref) || null
+      return bankList.find((acc) => acc.id === ref) || null
     }
 
     const mentorBank = resolveBank(apiData.bank_account_mentor)
