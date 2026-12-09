@@ -78,10 +78,7 @@ export const Home: React.FC = () => {
             <Mengapa />
           </RevealSection>
           <RevealSection id="courses" className="scroll-mt-22">
-            <Courses
-              initialCourses={data.courses}
-              initialCategories={data.categories}
-            />
+            <Courses />
           </RevealSection>
           <RevealSection>
             <Pengalaman initialStats={data.landingStats} />

@@ -1,6 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { getAllCourses } from '../../utils/api/courses/courseApi'
-import { getCourseCategories } from '../../utils/api/courses/categoryCourseApi'
+import { courseCategoriesQuery, coursesQuery } from './courses'
 import { getAllFAQ, getAllPartners } from '../../utils/api/management'
 import { getAllTestimonials } from '../../utils/api/management/testimoni'
 import {
@@ -27,8 +26,6 @@ const asArray = (value: unknown): any[] => (Array.isArray(value) ? value : [])
 export const landingKeys = {
   all: ['landing'] as const,
   heroSlides: ['landing', 'hero-slides'] as const,
-  courses: ['landing', 'courses'] as const,
-  categories: ['landing', 'categories'] as const,
   faqs: ['landing', 'faqs'] as const,
   testimonials: ['landing', 'testimonials'] as const,
   partners: ['landing', 'partners'] as const,
@@ -52,14 +49,10 @@ const landingQueries = [
         }))
         .filter((slide) => Boolean(slide.src)),
   },
-  {
-    queryKey: landingKeys.courses,
-    queryFn: async () => {
-      const res: any = await getAllCourses()
-      return Array.isArray(res?.data) ? res.data : asArray(res)
-    },
-  },
-  { queryKey: landingKeys.categories, queryFn: async () => asArray(await getCourseCategories()) },
+  // Kursus & kategori memakai query bersama (courses.ts), jadi cache-nya dipakai juga
+  // oleh halaman Semua Kursus dan pencarian.
+  coursesQuery,
+  courseCategoriesQuery,
   { queryKey: landingKeys.faqs, queryFn: async () => asArray(await getAllFAQ()) },
   {
     queryKey: landingKeys.testimonials,

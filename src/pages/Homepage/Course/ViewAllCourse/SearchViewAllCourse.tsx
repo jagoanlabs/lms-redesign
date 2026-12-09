@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react'
+import React, { useMemo, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, BookOpen } from 'lucide-react'
 import Navbar from '../../../../components/Navbar'
 import Footer from '../../../../components/Footer'
-import { getAllCourses } from '../../../../utils/api/courses/courseApi'
-import { getCourseCategories } from '../../../../utils/api/courses/categoryCourseApi'
+import { useCourseCategories, useCourses } from '../../../../hooks/queries/courses'
 import CourseCard from '../../../../components/common/CourseCard'
 import PageBanner from '../../../../components/common/PageBanner'
 import type { Course } from '../../../../types/course'
@@ -21,12 +20,17 @@ const PRIORITY_LABELS = ['IT & Programming', 'Business', 'Health & Fitness', 'Mu
 const SearchViewAllCourse: React.FC = () => {
   const [params] = useSearchParams()
   const q = (params.get('q') || '').trim()
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [categories, setCategories] = useState<CategoryOption[]>([])
+  // Data dari TanStack Query, dipakai bersama homepage dan halaman Semua Kursus
+  const coursesQuery = useCourses()
+  const categoriesQuery = useCourseCategories()
+  const courses: Course[] = useMemo(() => coursesQuery.data ?? [], [coursesQuery.data])
+  const categories: CategoryOption[] = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
+  const loading = coursesQuery.isPending
+  const error = coursesQuery.isError
+    ? (coursesQuery.error as Error)?.message || 'Gagal memuat hasil pencarian'
+    : null
   const [selectedCategory, setSelectedCategory] = useState<string | CategoryOption>('Semua')
-  const [catError, setCatError] = useState<string | null>(null)
+  const catError = categoriesQuery.isError ? 'Gagal memuat kategori' : null
   const categoryBarRef = useRef<HTMLDivElement | null>(null)
 
   const orderedLabels = useMemo(() => {
@@ -51,29 +55,6 @@ const SearchViewAllCourse: React.FC = () => {
       block: 'nearest',
     })
   }
-
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    setError(null)
-    Promise.all([getAllCourses(), getCourseCategories()])
-      .then(([allCourses, cats]) => {
-        if (!active) return
-        setCourses(Array.isArray(allCourses) ? allCourses : [])
-        setCategories(Array.isArray(cats) ? cats : [])
-      })
-      .catch((e) => {
-        if (!active) return
-        setError(e?.message || 'Gagal memuat hasil pencarian')
-        setCatError('Gagal memuat kategori')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   const baseAfterKeyword = useMemo(() => {
     if (!q) return courses

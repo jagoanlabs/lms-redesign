@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { getAllCourses } from '../../../utils/api/courses/courseApi'
-import { getCourseCategories } from '../../../utils/api/courses/categoryCourseApi'
-import { getCoursesByCategory } from '../../../utils/api/courses/filterByCategoryApi'
+import { useCourseCategories, useCoursesForCategory } from '../../../hooks/queries/courses'
 import { Button } from '../../../components/ui/button'
 import { Badge } from '../../../components/ui/badge'
 import CourseCard from '../../../components/common/CourseCard'
@@ -52,10 +50,6 @@ const mapCourses = (data: any[]): Course[] =>
         : null,
   }))
 
-interface HomeCoursesProps {
-  initialCourses?: any[]
-  initialCategories?: any[]
-}
 
 const normalizeCategories = (cats: any[]): CategoryOption[] => {
   const normalized: CategoryOption[] = (cats || [])
@@ -76,28 +70,30 @@ const normalizeCategories = (cats: any[]): CategoryOption[] => {
   ]
 }
 
-const Courses: React.FC<HomeCoursesProps> = ({
-  initialCourses,
-  initialCategories,
-}) => {
-  const hasPreloadedCourses = initialCourses !== undefined
-  const hasPreloadedCategories = initialCategories !== undefined
-  const [courses, setCourses] = useState<Course[]>(() =>
-    hasPreloadedCourses ? sortCoursesNewest(mapCourses(initialCourses)) : [],
-  )
-  const [loading, setLoading] = useState(!hasPreloadedCourses)
-  const [error, setError] = useState<string | null>(null)
+const Courses: React.FC = () => {
   const [showAll] = useState(false)
   const [slide, setSlide] = useState(0)
   const [animating, setAnimating] = useState(false)
   const [slideDir, setSlideDir] = useState<-1 | 0 | 1>(0)
-  const [categories, setCategories] = useState<CategoryOption[]>(() =>
-    hasPreloadedCategories ? normalizeCategories(initialCategories) : [],
-  )
   const [selectedCategory, setSelectedCategory] = useState<string | number | null>(null)
-  const [isFiltering, setIsFiltering] = useState(false)
-  const [filterError, setFilterError] = useState<string | null>(null)
-  const [gridKey, setGridKey] = useState(0)
+
+  // Data dari TanStack Query; sudah ada di cache karena Home memuat query yang sama
+  const categoriesQuery = useCourseCategories()
+  const coursesQuery = useCoursesForCategory(selectedCategory)
+  const categories = useMemo<CategoryOption[]>(
+    () => normalizeCategories(categoriesQuery.data ?? []),
+    [categoriesQuery.data],
+  )
+  const courses = useMemo<Course[]>(
+    () => sortCoursesNewest(mapCourses(coursesQuery.data ?? [])),
+    [coursesQuery.data],
+  )
+  const loading = selectedCategory == null && coursesQuery.isPending
+  const error = selectedCategory == null && coursesQuery.isError
+  const isFiltering = selectedCategory != null && (coursesQuery.isPending || coursesQuery.isPlaceholderData)
+  const filterError =
+    selectedCategory != null && coursesQuery.isError ? 'Gagal memuat kursus untuk kategori ini.' : null
+  const gridKey = String(selectedCategory ?? 'all')
   const [itemsPerSlide, setItemsPerSlide] = useState(4)
   const catRowRef = useRef<HTMLDivElement | null>(null)
   const [catCanLeft, setCatCanLeft] = useState(false)
@@ -105,33 +101,6 @@ const Courses: React.FC<HomeCoursesProps> = ({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const navigate = useNavigate()
-
-  const fetchCourses = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const response = await getAllCourses()
-      const data = response && Array.isArray(response.data) ? response.data : response
-      const mapped = Array.isArray(data) ? mapCourses(data) : []
-      const next = mapped.length > 0 ? sortCoursesNewest(mapped) : []
-      setCourses(next)
-      setGridKey((k) => k + 1)
-    } catch {
-      setError('Gagal memuat data kursus.')
-      setCourses([])
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const fetchCategories = useCallback(async () => {
-    try {
-      const cats = await getCourseCategories()
-      setCategories(normalizeCategories(cats || []))
-    } catch {
-      setCategories([])
-    }
-  }, [])
 
   const handleViewAll = () => {
     if (selectedCategory) {
@@ -142,11 +111,6 @@ const Courses: React.FC<HomeCoursesProps> = ({
       navigate('/courses')
     }
   }
-
-  useEffect(() => {
-    if (!hasPreloadedCourses) fetchCourses()
-    if (!hasPreloadedCategories) fetchCategories()
-  }, [hasPreloadedCourses, hasPreloadedCategories, fetchCourses, fetchCategories])
 
   useEffect(() => {
     const updateItemsPerSlide = () => {
@@ -214,34 +178,15 @@ const Courses: React.FC<HomeCoursesProps> = ({
     })
   }, [categories])
 
-  const handleSelectAll = async () => {
+  const handleSelectAll = () => {
     setSelectedCategory(null)
-    setFilterError(null)
     setSlide(0)
-    setIsFiltering(true)
-    try {
-      await fetchCourses()
-    } finally {
-      setIsFiltering(false)
-    }
   }
 
-  const handleSelectCategory = async (categoryId: string | number) => {
+  const handleSelectCategory = (categoryId: string | number) => {
     if (!categoryId) return handleSelectAll()
     setSelectedCategory(categoryId)
-    setFilterError(null)
-    setIsFiltering(true)
     setSlide(0)
-    try {
-      const list = await getCoursesByCategory(categoryId)
-      const mapped = Array.isArray(list) ? mapCourses(list) : []
-      setCourses(sortCoursesNewest(mapped))
-      setGridKey((k) => k + 1)
-    } catch {
-      setFilterError('Gagal memuat kursus untuk kategori ini.')
-    } finally {
-      setIsFiltering(false)
-    }
   }
 
   const visibleCourses = showAll
