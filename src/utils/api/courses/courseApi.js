@@ -15,6 +15,7 @@
 // API untuk Course (kursus)
 import api from '../config/api'
 import { cachedRequest } from '../config/requestCache'
+import { API_BASE_URL } from '../config/baseApi'
 
 // PERBAIKAN: Konstanta untuk validasi level yang konsisten
 const VALID_LEVELS = ['beginner', 'intermediate', 'advanced']
@@ -761,6 +762,28 @@ export async function setCoursePublished(id, isPublished) {
   } catch (error) {
     throw new Error(error.response?.data?.message || error.message)
   }
+}
+
+/**
+ * Detail kursus untuk halaman publik (tanpa token, agar bisa dibuka pengunjung).
+ * Error membawa `status` HTTP supaya pemanggil bisa membedakan 404 dari gangguan jaringan.
+ */
+export async function getPublicCourseDetail(courseId) {
+  const res = await fetch(`${API_BASE_URL}/courses/${encodeURIComponent(courseId)}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+  })
+  if (!res.ok) {
+    const error = new Error('Gagal mengambil data course')
+    error.status = res.status
+    throw error
+  }
+  const json = await res.json()
+  return json?.data ?? null
 }
 
 // Get a single course by ID

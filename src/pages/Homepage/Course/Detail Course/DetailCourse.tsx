@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Clock, Globe, Users, BookOpen, Star, CheckCircle2, ChevronRight, ChevronDown, Play } from 'lucide-react'
 import CardDetailCourse, { CardDetailCourseSkeleton } from './CardDetailCourse'
 import DropdownSection from './DropdownSection'
@@ -10,12 +11,11 @@ import Ulasan from './Ulasan'
 import PopUpUlasan from './PopUpUlasan'
 
 import { useParams, Link } from 'react-router-dom'
-import { API_BASE_URL } from '../../../../utils/api'
-import { getDropdownPreviewContent } from '../../../../utils/api/courses/dropdownPreviewApi'
+import { normalizeCourseForDropdownPreview } from '../../../../utils/api/courses/dropdownPreviewApi'
+import { coursesQuery, useCourseDetail } from '../../../../hooks/queries/courses'
 import getAssetUrl from '../../../../utils/url/getAssetUrl'
 import DOMPurify from 'dompurify'
 import PopUpTambahKeranjang from '../Keranjang/PopUpTambahKeranjang'
-import { getAllCourses } from '../../../../utils/api/courses/courseApi'
 import { useCart } from '../../../../context/CartContext'
 import { FiX } from 'react-icons/fi'
 import { RxCross2 } from 'react-icons/rx'
@@ -101,10 +101,23 @@ const DetailCourse = () => {
   const [expandAll, setExpandAll] = useState(false)
   const [showFullDescription, setShowFullDescription] = useState(false)
   const { id } = useParams()
-  const [course, setCourse] = useState<(Course & Record<string, any>) | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [sections, setSections] = useState<any[]>([]) // normalized chapters for dropdown/preview
+  const queryClient = useQueryClient()
+  // Satu request /courses/{id} untuk detail sekaligus daftar bab (sebelumnya diminta dua kali)
+  const detailQuery = useCourseDetail(id)
+  const course = (detailQuery.data ?? null) as (Course & Record<string, any>) | null
+  const loading = detailQuery.isPending
+  const error = detailQuery.isError
+    ? detailQuery.error instanceof Error && detailQuery.error.message === 'Failed to fetch'
+      ? 'Gagal fetch: Pastikan URL API benar dan backend mengizinkan CORS.'
+      : detailQuery.error instanceof Error
+        ? detailQuery.error.message
+        : 'Terjadi kesalahan'
+    : null
+  // Bab yang sudah dinormalisasi untuk Dropdown & Preview
+  const sections = useMemo<any[]>(
+    () => (course ? normalizeCourseForDropdownPreview(course).sections : []),
+    [course],
+  )
 
   // Cart context
   const { addItemToCart, isInCart } = useCart()
@@ -140,7 +153,8 @@ const DetailCourse = () => {
       if (Array.isArray(course?.related_courses) && course.related_courses.length) {
         recList = course.related_courses
       } else {
-        const all = await getAllCourses()
+        // Pakai cache daftar kursus (sudah dimuat bila pengunjung datang dari homepage/katalog)
+        const all = await queryClient.fetchQuery(coursesQuery)
         
         // Filter berdasarkan mentor yang sama (prioritas utama)
         const sameMentor = (Array.isArray(all) ? all : []).filter((c: any) => {
@@ -309,51 +323,6 @@ const DetailCourse = () => {
     // ganti jika route keranjang berbeda
     window.location.href = '/keranjang'
   }
-
-  useEffect(() => {
-    const fetchCourse = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-          },
-        })
-        if (!res.ok) throw new Error('Gagal mengambil data course')
-        const data = await res.json()
-        if (data.data && data.data.chapters) {
-          data.data.chapters.forEach(() => {
-            // Process chapters if needed
-          });
-        }
-        setCourse(data.data)
-
-        // Fetch normalized sections for Dropdown & Preview via standalone API
-        try {
-          const result = await getDropdownPreviewContent(id)
-          setSections(Array.isArray(result?.sections) ? result.sections : [])
-        } catch {
-          setSections([])
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Terjadi kesalahan'
-        if (msg === 'Failed to fetch') {
-          setError(
-            'Gagal fetch: Pastikan URL API benar dan backend mengizinkan CORS.',
-          )
-        } else {
-          setError(msg)
-        }
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchCourse()
-  }, [id])
 
   // Format harga ke Rupiah
   const formatRupiah = (value: number | string | null | undefined) => {
