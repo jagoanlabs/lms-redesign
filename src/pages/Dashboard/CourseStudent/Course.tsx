@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   FiAlertCircle,
@@ -17,15 +18,18 @@ import { toast } from 'react-toastify'
 import CardCourseStudent, { StudentCourseItem } from '../../../components/CardCourseStudent'
 import DashboardLayout from '../../../components/DashboardLayout'
 import { BASE_URL } from '../../../utils/api/config/baseApi'
+import { createEnrollment, getCourseById } from '../../../utils/api/courses'
+import { useCourseCategories, useCourses } from '../../../hooks/queries/courses'
 import {
-  createEnrollment,
-  getAllCourses,
-  getAllEnrollments,
-  getCourseById,
-  getCourseRecommendations,
-} from '../../../utils/api/courses'
-import { getCourseCategories } from '../../../utils/api/courses/categoryCourseApi'
+  pickEnrollment,
+  studentKeys,
+  useCourseRecommendations,
+  useEnrollments,
+} from '../../../hooks/queries/student'
 import { formatRupiah, stripHtml } from '../../../utils/formatters'
+
+// Array kosong tetap, agar dependensi hook tidak berubah di setiap render selama data dimuat
+const NO_ITEMS: never[] = []
 
 interface EnrollmentItem {
   id: number | string
@@ -77,11 +81,18 @@ const CourseStudent: React.FC = () => {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [courses, setCourses] = useState<StudentCourseItem[]>([])
-  const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([])
-  const [categories, setCategories] = useState<CategoryItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  // Daftar kursus & kategori memakai cache yang sama dengan katalog publik;
+  // enrollment diperiksa ulang tiap 30 detik agar status pembayaran ikut terbarui.
+  const coursesQuery = useCourses()
+  const enrollmentsQuery = useEnrollments({ poll: true })
+  const categoriesQuery = useCourseCategories()
+  const courses = (coursesQuery.data ?? NO_ITEMS) as StudentCourseItem[]
+  const enrollments = (enrollmentsQuery.data ?? NO_ITEMS) as EnrollmentItem[]
+  const categories = (categoriesQuery.data ?? NO_ITEMS) as CategoryItem[]
+  const loading = coursesQuery.isPending || enrollmentsQuery.isPending || categoriesQuery.isPending
+  const failed = [coursesQuery, enrollmentsQuery, categoriesQuery].find((q) => q.isError)
+  const error = failed ? (failed.error as Error)?.message || 'Gagal memuat daftar kursus' : null
 
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -95,11 +106,8 @@ const CourseStudent: React.FC = () => {
   const [showThankYouModal, setShowThankYouModal] = useState(false)
   const [enrolledCourse, setEnrolledCourse] = useState<StudentCourseItem | null>(null)
 
-  const [recommendations, setRecommendations] = useState<StudentCourseItem[]>([])
-  const [recoLoading, setRecoLoading] = useState(false)
 
   const welcomeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const enrollmentsHashRef = useRef('')
 
   useEffect(() => {
     const searchQuery = new URLSearchParams(location.search).get('search')
@@ -108,78 +116,23 @@ const CourseStudent: React.FC = () => {
     }
   }, [location.search])
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [courseList, enrollList, categoryList] = await Promise.all([
-        getAllCourses(),
-        getAllEnrollments(),
-        getCourseCategories(),
-      ])
-      setCourses(Array.isArray(courseList) ? courseList : [])
-      const enrollmentsArray: EnrollmentItem[] = Array.isArray(enrollList) ? enrollList : []
-      setEnrollments(enrollmentsArray)
-      setCategories(Array.isArray(categoryList) ? categoryList : [])
-      enrollmentsHashRef.current = enrollmentsArray
-        .map((e) => `${e.id}:${e.status}`)
-        .sort()
-        .join(',')
-    } catch (err: unknown) {
-      setError((err as { message?: string })?.message || 'Gagal memuat daftar kursus')
-      setCourses([])
-      setEnrollments([])
-      enrollmentsHashRef.current = ''
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { refetch: refetchCourses } = coursesQuery
+  const { refetch: refetchEnrollments } = enrollmentsQuery
+  const { refetch: refetchCategories } = categoriesQuery
+  const fetchAll = useCallback(() => {
+    refetchCourses()
+    refetchEnrollments()
+    refetchCategories()
+  }, [refetchCourses, refetchEnrollments, refetchCategories])
 
-  useEffect(() => {
-    fetchAll()
-  }, [fetchAll])
-
-  const fetchEnrollments = useCallback(async () => {
-    try {
-      const enrollList = await getAllEnrollments()
-      const enrollmentsArray: EnrollmentItem[] = Array.isArray(enrollList) ? enrollList : []
-      const newHash = enrollmentsArray
-        .map((e) => `${e.id}:${e.status}`)
-        .sort()
-        .join(',')
-      if (newHash !== enrollmentsHashRef.current) {
-        enrollmentsHashRef.current = newHash
-        setEnrollments(enrollmentsArray)
-      }
-    } catch {
-      if (enrollmentsHashRef.current !== '') {
-        enrollmentsHashRef.current = ''
-        setEnrollments([])
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    const interval = setInterval(fetchEnrollments, 30000)
-    const onPaymentVerified = () => fetchEnrollments()
-    window.addEventListener('paymentVerified', onPaymentVerified)
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('paymentVerified', onPaymentVerified)
-    }
-  }, [fetchEnrollments])
+  // Muat ulang enrollment setelah mendaftar, dan tunggu sampai datanya baru
+  const fetchEnrollments = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: studentKeys.enrollments }),
+    [queryClient],
+  )
 
   const getEnrollment = useCallback(
-    (courseId: number | string): EnrollmentItem | null => {
-      const matches = enrollments.filter((e) => String(e.course_id) === String(courseId))
-      if (matches.length === 0) return null
-      return (
-        matches.find((e) => e.status === 'approved') ||
-        matches.find((e) => e.status === 'pending') ||
-        matches.find((e) => e.status === 'rejected') ||
-        matches[0]
-      )
-    },
+    (courseId: number | string): EnrollmentItem | null => pickEnrollment(enrollments, courseId),
     [enrollments],
   )
 
@@ -267,24 +220,9 @@ const CourseStudent: React.FC = () => {
 
   const hasApprovedEnrollment = approvedCourses.length > 0
 
-  useEffect(() => {
-    if (!hasApprovedEnrollment) {
-      setRecommendations([])
-      return
-    }
-    const fetchRecos = async () => {
-      setRecoLoading(true)
-      try {
-        const data = await getCourseRecommendations(5)
-        setRecommendations(Array.isArray(data) ? data : [])
-      } catch {
-        setRecommendations([])
-      } finally {
-        setRecoLoading(false)
-      }
-    }
-    fetchRecos()
-  }, [hasApprovedEnrollment])
+  const recoQuery = useCourseRecommendations({ enabled: hasApprovedEnrollment })
+  const recommendations = (hasApprovedEnrollment ? (recoQuery.data ?? NO_ITEMS) : NO_ITEMS) as StudentCourseItem[]
+  const recoLoading = hasApprovedEnrollment && recoQuery.isPending
 
   const activeTabCourses =
     activeTab === 'approved'

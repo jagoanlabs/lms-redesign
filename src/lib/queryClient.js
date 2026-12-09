@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { onDataMutated } from '../utils/api/config/requestCache'
+import { AUTH_CHANGED_EVENT } from '../utils/api/auth/authEvents'
 
 /**
  * QueryClient tunggal untuk seluruh aplikasi.
@@ -8,9 +9,10 @@ import { onDataMutated } from '../utils/api/config/requestCache'
  *   langsung tampil dari cache lalu diperbarui di belakang layar.
  * - Setiap request POST/PUT/PATCH/DELETE lewat axios menandai semua query basi,
  *   sama seperti requestCache, agar perubahan dari admin langsung terlihat.
- * - Query yang memuat data milik user WAJIB memasukkan token di queryKey
- *   (lihat userCacheKey di requestCache.js), agar data antar akun tidak tercampur
- *   setelah logout/login. Cache juga dibersihkan saat sesi berakhir.
+ * - Cache dikosongkan setiap login, logout (event auth:changed), dan saat sesi
+ *   berakhir, agar data milik user (notifikasi, enrollment) tidak tercampur antar akun.
+ *   Login/logout berjalan tanpa reload, jadi setiap jalur login/logout WAJIB memanggil
+ *   notifyAuthChanged() (utils/api/auth/authEvents.js).
  */
 export function createQueryClient() {
   return new QueryClient({
@@ -32,8 +34,10 @@ export function connectQueryClient(client = queryClient) {
   const stopMutations = onDataMutated(() => client.invalidateQueries())
   const clear = () => client.clear()
   window.addEventListener('auth:session-expired', clear)
+  window.addEventListener(AUTH_CHANGED_EVENT, clear)
   return () => {
     stopMutations()
     window.removeEventListener('auth:session-expired', clear)
+    window.removeEventListener(AUTH_CHANGED_EVENT, clear)
   }
 }
