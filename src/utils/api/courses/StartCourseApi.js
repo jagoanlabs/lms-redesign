@@ -17,6 +17,7 @@
  */
 import { API_BASE_URL, getHeaders, getToken } from '../config'
 import axios from 'axios'
+import { attachAuthRefresh } from '../config/tokenRefresh'
 import getAssetUrl from '../../url/getAssetUrl'
 
 const errorThrottle = new Map()
@@ -37,6 +38,9 @@ const shouldLogError = (errorKey) => {
 const apiClient = axios.create({
   timeout: 10000, // 10 detik timeout
 })
+
+// Refresh token otomatis; dipasang sebelum interceptor header di bawah
+attachAuthRefresh(apiClient)
 
 // Interceptor untuk menambahkan headers dinamis
 apiClient.interceptors.request.use(

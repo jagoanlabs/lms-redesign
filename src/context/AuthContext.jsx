@@ -42,8 +42,16 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
+    // Refresh token ditolak server (sesi habis/akun diblokir) di tab ini: data login sudah dihapus
+    // oleh tokenRefresh.js, perbarui state agar ProtectedRoute mengalihkan ke halaman login.
+    const handleSessionExpired = () => checkAuthStatus()
+
     window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
+    window.addEventListener('auth:session-expired', handleSessionExpired)
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('auth:session-expired', handleSessionExpired)
+    }
   }, [checkAuthStatus])
 
   // Pass user, setUser, isAuthenticated, and checkAuthStatus
