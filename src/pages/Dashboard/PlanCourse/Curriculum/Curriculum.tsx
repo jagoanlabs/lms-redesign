@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react'
 import { BookOpen, Plus, X } from 'lucide-react'
 import { toast } from 'react-toastify'
-import Swal from 'sweetalert2'
+import { confirmDialog } from '../../../../components/ui/confirm-dialog'
 import PlanCourseLayout from '../../../../components/PlanCourseLayout'
 import { Button } from '../../../../components/ui/button'
 import { Card, CardContent } from '../../../../components/ui/card'
@@ -97,18 +97,13 @@ const Curriculum: React.FC = () => {
   }
 
   const handleDeleteChapter = async (chapterId: string | number) => {
-    const result = await Swal.fire({
+    const confirmed = await confirmDialog({
       title: 'Hapus Chapter?',
       text: 'Semua subchapter di dalamnya juga akan ikut terhapus.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#587B18',
-      cancelButtonColor: '#9ca3af',
-      confirmButtonText: 'Ya, Hapus',
-      cancelButtonText: 'Batal',
-      customClass: { popup: 'rounded-xl' },
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
     })
-    if (!result.isConfirmed) return
+    if (!confirmed) return
     try {
       await removeChapter(chapterId)
       toast.success('Chapter berhasil dihapus!')
@@ -144,18 +139,13 @@ const Curriculum: React.FC = () => {
   }
 
   const handleDeleteSubchapter = async (subchapterId: string | number) => {
-    const result = await Swal.fire({
+    const confirmed = await confirmDialog({
       title: 'Hapus Subchapter?',
       text: 'Data subchapter yang dihapus tidak dapat dikembalikan.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#587B18',
-      cancelButtonColor: '#9ca3af',
-      confirmButtonText: 'Ya, Hapus',
-      cancelButtonText: 'Batal',
-      customClass: { popup: 'rounded-xl' },
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
     })
-    if (!result.isConfirmed) return
+    if (!confirmed) return
     try {
       await removeSubchapter(subchapterId)
       toast.success('Subchapter berhasil dihapus!')

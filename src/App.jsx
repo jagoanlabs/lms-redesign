@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
+import { ConfirmDialogHost } from './components/ui/ConfirmDialogHost'
 import 'react-toastify/dist/ReactToastify.css'
 import { ErrorBoundary } from './components/ErrorComponent'
 
@@ -382,6 +383,7 @@ const AppRoutes = () => {
   return (
     <SidebarProvider>
       <ToastContainer {...TOAST_CONFIG} />
+      <ConfirmDialogHost />
       {!hide && <Navbar />}
       {/* Container utama dengan flexbox untuk memastikan footer di posisi paling bawah */}
       <div className="app-container bg-white flex flex-col min-h-screen">
