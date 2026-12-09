@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui
 import { Input } from '../../../components/ui/input'
 import { BASE_URL } from '../../../utils/api/config/baseApi'
 import { getAllCategories, getSubcategoriesByCategory } from '../../../utils/api/content'
-import { getAllLanguages } from '../../../utils/api/content/languageApi'
+import { useLanguages } from '../../../hooks/queries/masterData'
 import { getCourseById, updateCourse } from '../../../utils/api/courses'
 
 interface CourseData {
@@ -107,15 +107,13 @@ const CourseLandingPage: React.FC = () => {
 
   const [categories, setCategories] = useState<OptionItem[]>([])
   const [subcategories, setSubcategories] = useState<OptionItem[]>([])
-  const [languages, setLanguages] = useState<OptionItem[]>([])
+  // Bahasa dari cache bersama (sama dengan halaman Bahasa)
+  const languages: OptionItem[] = useLanguages().data ?? []
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     getAllCategories()
       .then((res) => setCategories(Array.isArray(res) ? res : []))
-      .catch(() => {})
-    getAllLanguages()
-      .then((res) => setLanguages(Array.isArray(res) ? res : []))
       .catch(() => {})
   }, [])
 

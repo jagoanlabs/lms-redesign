@@ -1,11 +1,19 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { API_BASE_URL } from '../../../../utils/api/config'
+import { masterDataKeys, useLanguages } from '../../../../hooks/queries/masterData'
 
 export const useLanguage = () => {
   // State utama
-  const [languages, setLanguages] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const queryClient = useQueryClient()
+  // Daftar bahasa dari TanStack Query (dipakai bersama form landing page kursus)
+  const languagesQuery = useLanguages()
+  const languages = languagesQuery.data ?? []
+  const loading = languagesQuery.isPending
+  // Error mutasi (tambah/ubah/hapus) disimpan terpisah dari error memuat daftar
+  const [mutationError, setError] = useState(null)
+  const error =
+    mutationError || (languagesQuery.isError ? languagesQuery.error?.message || 'Gagal mengambil data bahasa' : null)
   const [successMsg, setSuccessMsg] = useState(null)
   const [newLang, setNewLang] = useState('')
   const [editId, setEditId] = useState(null)
@@ -26,29 +34,11 @@ export const useLanguage = () => {
     localStorage.getItem('role') || sessionStorage.getItem('role') || ''
   const isAdmin = role === 'admin'
 
-  // Fetch all languages
-  const fetchLanguages = async () => {
-    setLoading(true)
+  // Muat ulang daftar bahasa. Mutasi di hook ini memakai fetch biasa (bukan axios),
+  // jadi cache tidak dibatalkan otomatis dan harus diinvalidasi di sini.
+  const fetchLanguages = () => {
     setError(null)
-    try {
-      const token =
-        localStorage.getItem('token') || sessionStorage.getItem('token')
-      const headers = {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-      }
-      if (token) headers['Authorization'] = `Bearer ${token}`
-      const res = await fetch(`${API_BASE_URL}/languages`, { headers })
-      const data = await res.json()
-      if (!res.ok)
-        throw new Error(data.message || 'Gagal mengambil data bahasa')
-      setLanguages(data.data || [])
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+    return queryClient.invalidateQueries({ queryKey: masterDataKeys.languages })
   }
 
   // Add language (admin only)
@@ -178,11 +168,6 @@ export const useLanguage = () => {
     setEditId(null)
     setEditName('')
   }
-
-  // Initialize
-  useEffect(() => {
-    fetchLanguages()
-  }, [])
 
   return {
     // State
