@@ -4,11 +4,15 @@ import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 import viteCompression from 'vite-plugin-compression'
+import { resolveBackendUrl } from './src/utils/api/config/backendUrl.js'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const root = fileURLToPath(new URL('.', import.meta.url))
   const env = loadEnv(mode, root, '')
+
+  // Build gagal di awal jika VITE_BACKEND_URL kosong/salah, daripada aplikasi rusak setelah deploy
+  if (command === 'build') resolveBackendUrl(env.VITE_BACKEND_URL)
 
   return {
     plugins: [
