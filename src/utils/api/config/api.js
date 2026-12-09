@@ -11,6 +11,7 @@
 
 import axios from 'axios'
 import { API_BASE_URL } from './baseApi'
+import { attachCacheInvalidation } from './requestCache'
 
 // Buat instance axios
 const api = axios.create({
@@ -20,6 +21,9 @@ const api = axios.create({
     'X-Requested-With': 'XMLHttpRequest',
   },
 })
+
+// Kosongkan cache GET publik setiap ada POST/PUT/PATCH/DELETE lewat instance ini
+attachCacheInvalidation(api)
 
 const getToken = () => {
   // Cek localStorage terlebih dahulu, lalu sessionStorage

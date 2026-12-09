@@ -14,6 +14,7 @@
 
 // API untuk Course (kursus)
 import api from '../config/api'
+import { cachedRequest } from '../config/requestCache'
 
 // PERBAIKAN: Konstanta untuk validasi level yang konsisten
 const VALID_LEVELS = ['beginner', 'intermediate', 'advanced']
@@ -287,22 +288,23 @@ export async function getMentorById(mentorId) {
 // Ambil semua course (untuk homepage)
 export async function getAllCourses() {
   try {
-    // Tambahkan parameter sorting dan cache-busting
-    const timestamp = Date.now()
-    const response = await api.get(
-      `/courses?sort_by=created_at&order=desc&_t=${timestamp}`,
-      {
-        headers: {
-          'Cache-Control': 'no-cache',
-          Pragma: 'no-cache',
+    // Cache-busting ke browser tetap dipakai; deduplikasi antar komponen lewat cachedRequest
+    // (cache otomatis dikosongkan setiap ada perubahan data lewat POST/PUT/PATCH/DELETE).
+    const resJson = await cachedRequest('/courses?sort_by=created_at&order=desc', async () => {
+      const response = await api.get(
+        `/courses?sort_by=created_at&order=desc&_t=${Date.now()}`,
+        {
+          headers: {
+            'Cache-Control': 'no-cache',
+            Pragma: 'no-cache',
+          },
         },
-      },
-    )
-    const resJson = response.data
-
-    if (response.status !== 200) {
-      throw new Error(resJson.message || 'Failed to fetch courses')
-    }
+      )
+      if (response.status !== 200) {
+        throw new Error(response.data?.message || 'Failed to fetch courses')
+      }
+      return response.data
+    })
 
     // Pastikan mengembalikan array dari data
     if (resJson.data && Array.isArray(resJson.data)) {

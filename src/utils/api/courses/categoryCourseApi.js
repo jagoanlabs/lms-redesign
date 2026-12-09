@@ -7,7 +7,7 @@
 
 // API untuk Course Category
 import axios from 'axios'
-import { API_BASE_URL, getToken } from '../config'
+import { API_BASE_URL, getToken, cachedRequest } from '../config'
 
 // Endpoint GET categories bisa dikonfigurasi lewat env
 export const CATEGORIES_ENDPOINT =
@@ -43,8 +43,13 @@ export async function getCourseCategories() {
 
     for (const ep of endpointsToTry) {
       try {
-        const resp = await publicApi.get(ep, { headers })
-        const resJson = resp?.data
+        // '/categories' dipakai bersama Navbar (getAllCategories), jadi lewat cache yang sama
+        const resJson =
+          ep === '/categories'
+            ? await cachedRequest('/categories', () =>
+                publicApi.get(ep, { headers }).then((res) => res.data),
+              )
+            : (await publicApi.get(ep, { headers }))?.data
         const candidates = [
           resJson?.data?.data,
           resJson?.data?.categories,
