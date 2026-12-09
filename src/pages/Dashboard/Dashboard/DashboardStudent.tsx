@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState } from 'react'
 import { AlertCircle, BookOpen, CheckCircle2, Clock, User } from 'lucide-react'
 import DashboardLayout from '../../../components/DashboardLayout'
 import MetricCard from '../../../components/MetricCard'
@@ -110,7 +110,7 @@ const DashboardStudent: React.FC = () => {
 
   return (
     <DashboardLayout title="Dashboard Student">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
             {getGreeting()}, {studentName}

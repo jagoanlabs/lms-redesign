@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { Building2, Copy, CreditCard, Landmark, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { toast } from 'react-toastify'
 import DashboardLayout from '../../../components/DashboardLayout'
@@ -52,7 +52,7 @@ const BankPage: React.FC = () => {
   }
 
   const notify = (message: string, type: string) => {
-    const clean = message.replace(/^[✅❌]\s*/, '')
+    const clean = message.replace(/^[âœ…âŒ]\s*/, '')
     if (type === 'success') toast.success(clean)
     else toast.error(clean)
   }
@@ -164,7 +164,7 @@ const BankPage: React.FC = () => {
 
   return (
     <DashboardLayout title="Akun Bank">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

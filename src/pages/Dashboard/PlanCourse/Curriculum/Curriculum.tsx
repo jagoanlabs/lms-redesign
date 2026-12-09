@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { BookOpen, Plus, X } from 'lucide-react'
 import { toast } from 'react-toastify'
 import Swal from 'sweetalert2'
@@ -207,7 +207,7 @@ const Curriculum: React.FC = () => {
   return (
     <PlanCourseLayout title="Kurikulum">
       <ErrorBoundary>
-        <div className="max-w-5xl mx-auto space-y-6 pb-20">
+        <div className="w-full space-y-6 pb-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

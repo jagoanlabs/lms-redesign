@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+﻿import React, { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Camera, Mail, Shield } from 'lucide-react'
 import DashboardLayout from '../../../components/DashboardLayout'
 import { Badge } from '../../../components/ui/badge'
@@ -102,7 +102,7 @@ const Profile: React.FC = () => {
 
   return (
     <DashboardLayout title="Profile">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
             Profil Pengguna

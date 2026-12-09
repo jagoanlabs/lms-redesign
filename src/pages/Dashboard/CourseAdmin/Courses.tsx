@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BookOpen,
   CheckCircle2,
@@ -396,7 +396,7 @@ const CoursesDashboard: React.FC = () => {
           <div className="h-full bg-gradient-to-r from-[#587B18] via-[#C9D829] to-[#587B18] animate-top-progress rounded-full" />
         </div>
       )}
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   BookOpen,
@@ -127,7 +127,7 @@ const DashboardMentor: React.FC = () => {
 
   return (
     <DashboardLayout title="Dashboard Mentor">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

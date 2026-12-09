@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { Gift, Pencil, Plus, Power, Trash2, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import PlanCourseLayout from '../../../../components/PlanCourseLayout'
@@ -94,7 +94,7 @@ const Coupons: React.FC = () => {
 
   return (
     <PlanCourseLayout title="Kupon">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
@@ -174,7 +174,7 @@ const Coupons: React.FC = () => {
                               : formatCurrency(c.discount_value)}
                           </td>
                           <td className="py-3.5 px-4 text-xs text-[#4A5A4A]">
-                            {formatDate(c.start_date)} – {formatDate(c.end_date)}
+                            {formatDate(c.start_date)} â€“ {formatDate(c.end_date)}
                           </td>
                           <td className="py-3.5 px-4">
                             {active ? (

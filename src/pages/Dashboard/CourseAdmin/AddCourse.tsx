@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   FiAlertCircle,
@@ -156,7 +156,7 @@ const AddCourse: React.FC = () => {
 
   return (
     <DashboardLayout title="Tambah Kursus">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Badge variant="eyebrow">COURSE BUILDER</Badge>

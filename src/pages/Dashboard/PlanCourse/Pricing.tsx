@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState } from 'react'
 import { Coins, Save } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { toast } from 'react-toastify'
@@ -136,7 +136,7 @@ const Pricing: React.FC = () => {
 
   return (
     <PlanCourseLayout title="Harga">
-      <form onSubmit={handleSave} className="max-w-3xl mx-auto space-y-6">
+      <form onSubmit={handleSave} className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
@@ -212,7 +212,7 @@ const Pricing: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#1A1F1A] mb-1.5">
-                    Diskon (%) — Opsional
+                    Diskon (%) â€” Opsional
                   </label>
                   <Input
                     type="number"

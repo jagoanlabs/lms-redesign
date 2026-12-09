@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { Copy, Share2 } from 'lucide-react'
 import { toast } from 'react-toastify'
 import PlanCourseLayout from '../../../components/PlanCourseLayout'
@@ -45,7 +45,7 @@ const Promotions: React.FC = () => {
 
   return (
     <PlanCourseLayout title="Promosi">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
             Promosi Kursus

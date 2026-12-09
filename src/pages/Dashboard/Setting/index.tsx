@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { Handshake, HelpCircle, Lock, type LucideIcon } from 'lucide-react'
 import { toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
@@ -95,7 +95,7 @@ const Setting: React.FC = () => {
 
   return (
     <DashboardLayout title="Settings">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
             {isAdmin ? 'Settings' : 'Account Settings'}
