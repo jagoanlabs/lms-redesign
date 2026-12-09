@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   BookOpen,
@@ -24,7 +24,7 @@ import QuickActionCard from '../../../components/QuickActionCard'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { useMentorCompleteness } from '../../../hooks/useMentorCompleteness'
-import { DashboardMentorApi } from '../../../utils/api/dashboard/DashboardMentor'
+import { useMentorDashboard } from '../../../hooks/queries/account'
 
 interface GrowthPoint {
   month: string
@@ -64,9 +64,13 @@ const FALLBACK_DATA: MentorDashboardData = {
 }
 
 const DashboardMentor: React.FC = () => {
-  const [dashboardData, setDashboardData] = useState<MentorDashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Statistik dari TanStack Query; bila gagal, tampilkan data default seperti sebelumnya
+  const dashboardQuery = useMentorDashboard()
+  const loading = dashboardQuery.isPending
+  const error = dashboardQuery.isError ? 'Gagal memuat data dashboard, menampilkan data default.' : null
+  const dashboardData: MentorDashboardData | null = dashboardQuery.isError
+    ? FALLBACK_DATA
+    : ((dashboardQuery.data as MentorDashboardData | null | undefined) ?? (loading ? null : FALLBACK_DATA))
   const [selectedYear, setSelectedYear] = useState('2025')
 
   const {
@@ -76,24 +80,7 @@ const DashboardMentor: React.FC = () => {
     hasBankAccount,
   } = useMentorCompleteness()
 
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await DashboardMentorApi.getDashboardData()
-      const data = response.data?.data || response.data || FALLBACK_DATA
-      setDashboardData(data)
-    } catch {
-      setError('Gagal memuat data dashboard, menampilkan data default.')
-      setDashboardData(FALLBACK_DATA)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchDashboardData()
-  }, [fetchDashboardData])
+  const fetchDashboardData = dashboardQuery.refetch
 
   const yearOptions = useMemo(() => {
     const sources = dashboardData?.participant_growth || []

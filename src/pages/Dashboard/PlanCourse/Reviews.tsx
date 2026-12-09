@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import React, { useMemo, useState } from 'react'
 import { MessageSquare, RefreshCw, Search, Star } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import MetricCard from '../../../components/MetricCard'
@@ -7,7 +7,7 @@ import { Badge } from '../../../components/ui/badge'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
-import { getCourseReviews } from '../../../utils/api/content/reviewApi'
+import { useCourseReviews } from '../../../hooks/queries/account'
 
 interface ReviewItem {
   id?: string | number
@@ -27,36 +27,30 @@ const getStoredCourseId = (stateCourse?: { id?: string | number }) => {
   }
 }
 
+// Array kosong tetap agar useMemo tidak dihitung ulang setiap render selama memuat
+const NO_REVIEWS: ReviewItem[] = []
+
 const Reviews: React.FC = () => {
   const location = useLocation()
   const courseId = getStoredCourseId(
     (location.state as { course?: { id?: string | number } } | null)?.course,
   )
 
-  const [reviews, setReviews] = useState<ReviewItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const reviewsQuery = useCourseReviews(courseId)
+  const reviews = (reviewsQuery.data ?? NO_REVIEWS) as ReviewItem[]
+  const loading = Boolean(courseId) && (reviewsQuery.isPending || reviewsQuery.isFetching)
+  const error = reviewsQuery.isError
+    ? reviewsQuery.error instanceof Error
+      ? reviewsQuery.error.message
+      : 'Gagal memuat ulasan'
+    : null
   const [q, setQ] = useState('')
   const [ratingFilter, setRatingFilter] = useState(0)
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'rating_desc' | 'rating_asc'>('newest')
 
-  const fetchReviews = useCallback(async () => {
-    if (!courseId) return
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await getCourseReviews(courseId)
-      setReviews(Array.isArray(data) ? data : [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat ulasan')
-    } finally {
-      setLoading(false)
-    }
-  }, [courseId])
-
-  useEffect(() => {
-    fetchReviews()
-  }, [fetchReviews])
+  const fetchReviews = () => {
+    reviewsQuery.refetch()
+  }
 
   const avgRating = reviews.length
     ? (

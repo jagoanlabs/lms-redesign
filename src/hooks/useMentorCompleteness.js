@@ -1,12 +1,16 @@
-import { useState, useEffect, useCallback } from 'react'
-import { getMe } from '../utils/api/auth'
-import { getAllBankAccounts } from '../utils/api/Bank'
+import { useMe } from './queries/account'
+import { useBankAccounts } from './queries/masterData'
+
+const ALL_REQUIRED_MISSING = {
+  isComplete: false,
+  missingFields: ['name', 'email', 'phone_number', 'address', 'date_of_birth', 'affiliate'],
+  completionPercentage: 0,
+}
 
 export const useMentorCompleteness = () => {
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [profileCompletion, setProfileCompletion] = useState(null)
-  const [hasBankAccount, setHasBankAccount] = useState(false)
+  // Profil dan rekening dari TanStack Query (rekening berbagi cache dengan halaman Bank)
+  const meQuery = useMe()
+  const bankQuery = useBankAccounts()
 
   // Cek kelengkapan profile - Hanya field wajib (yang ada tanda * di form)
   const checkProfileCompleteness = (profile) => {
@@ -66,58 +70,21 @@ export const useMentorCompleteness = () => {
   }
 
 
-  // Fetch data dan generate notifikasi
-  const fetchCompletenessData = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
+  const loading = meQuery.isPending || bankQuery.isPending
+  const error = meQuery.isError ? 'Gagal memeriksa kelengkapan data' : null
+  // Bila profil gagal dimuat, anggap belum lengkap (sama seperti sebelumnya)
+  const profileCompletion = loading
+    ? null
+    : meQuery.isError
+      ? ALL_REQUIRED_MISSING
+      : checkProfileCompleteness(meQuery.data)
+  // Rekening tidak wajib: bila gagal dimuat, dianggap belum ada
+  const hasBankAccount = checkBankAccountCompleteness(bankQuery.data ?? []).hasBankAccount
 
-      // Fetch profile data
-      const profileResponse = await getMe()
-      const profile = profileResponse?.data || profileResponse
-
-
-      // Fetch bank accounts data
-      let bankAccounts = []
-      try {
-        const bankResponse = await getAllBankAccounts()
-        bankAccounts = bankResponse?.data || bankResponse || []
-      } catch {
-        // Bank accounts tidak wajib, jadi kita lanjutkan dengan array kosong
-      }
-
-      // Set profile completion data
-      const profileCheck = checkProfileCompleteness(profile)
-      setProfileCompletion(profileCheck)
-      
-
-      // Set bank account status
-      const bankCheck = checkBankAccountCompleteness(bankAccounts)
-      setHasBankAccount(bankCheck.hasBankAccount)
-
-    } catch {
-      setError('Gagal memeriksa kelengkapan data')
-      
-      // Fallback: set profile completion sebagai tidak lengkap jika API gagal
-      setProfileCompletion({
-        isComplete: false,
-        missingFields: ['name', 'email', 'phone_number', 'address', 'date_of_birth', 'affiliate'],
-        completionPercentage: 0
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-
-  // Refresh data
   const refreshData = () => {
-    fetchCompletenessData()
+    meQuery.refetch()
+    bankQuery.refetch()
   }
-
-  useEffect(() => {
-    fetchCompletenessData()
-  }, [fetchCompletenessData])
 
   return {
     loading,

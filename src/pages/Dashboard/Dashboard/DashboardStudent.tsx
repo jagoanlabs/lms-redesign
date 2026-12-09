@@ -1,10 +1,10 @@
-﻿import React, { useEffect, useState } from 'react'
+﻿import React from 'react'
 import { AlertCircle, BookOpen, CheckCircle2, Clock, User } from 'lucide-react'
 import DashboardLayout from '../../../components/DashboardLayout'
 import MetricCard from '../../../components/MetricCard'
 import QuickActionCard from '../../../components/QuickActionCard'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
-import { getMe } from '../../../utils/api/auth'
+import { useMe } from '../../../hooks/queries/account'
 import { useEnrollments, useStudentProgress } from '../../../hooks/queries/student'
 import DashboardStudentTabs, {
   type ChapterProgressItem,
@@ -63,16 +63,9 @@ const DashboardStudent: React.FC = () => {
   const dashboardData = (progressQuery.data ?? null) as StudentDashboardData | null
   const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentItem[]
   const loading = progressQuery.isPending || enrollmentsQuery.isPending
-  const [profileData, setProfileData] = useState<Record<string, unknown> | null>(null)
-  const [profileLoading, setProfileLoading] = useState(true)
-
-  useEffect(() => {
-    setProfileLoading(true)
-    getMe()
-      .then((res) => setProfileData(res.data || res))
-      .catch(() => setProfileData(null))
-      .finally(() => setProfileLoading(false))
-  }, [])
+  const meQuery = useMe()
+  const profileData = meQuery.data ?? null
+  const profileLoading = meQuery.isPending
 
   const isProfileComplete = () => {
     if (!profileData) return false
