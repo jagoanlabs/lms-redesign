@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   FiAlertCircle,
@@ -12,8 +12,8 @@ import {
   FiX,
 } from 'react-icons/fi'
 import DashboardLayout from '../../../components/DashboardLayout'
-import { getAllBankAccounts } from '../../../utils/api/Bank'
-import { detailTransaksi } from '../../../utils/api/Transaksi'
+import { useBankAccounts } from '../../../hooks/queries/masterData'
+import { useTransactionDetail } from '../../../hooks/queries/transactions'
 import { formatRupiah } from '../../../utils/formatters'
 
 type TransactionStatus = 'approved' | 'pending' | 'rejected'
@@ -94,116 +94,102 @@ function formatDate(dateString?: string | null): string {
 const DetailTransaksi: React.FC = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [transaction, setTransaction] = useState<TransactionDetailData | null>(null)
   const [showProofModal, setShowProofModal] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const fetchTransactionDetail = useCallback(async () => {
-    if (!id) return
-    try {
-      setLoading(true)
-      setError(null)
-      const [transactionResponse, bankAccountsResponse] = await Promise.all([
-        detailTransaksi(id),
-        getAllBankAccounts(),
-      ])
+  // Detail transaksi + rekening bank dari TanStack Query (rekening berbagi cache dengan halaman Bank)
+  const detailQuery = useTransactionDetail(id)
+  const bankAccountsQuery = useBankAccounts()
+  const apiData = detailQuery.data
+  const allBankAccounts = bankAccountsQuery.data
+  const loading = detailQuery.isPending || bankAccountsQuery.isPending
+  const error = detailQuery.isError || bankAccountsQuery.isError ? 'Gagal memuat detail transaksi' : null
+  const fetchTransactionDetail = () => {
+    detailQuery.refetch()
+    bankAccountsQuery.refetch()
+  }
 
-      const allBankAccounts = Array.isArray(bankAccountsResponse?.data)
-        ? bankAccountsResponse.data
-        : []
-      const apiData = transactionResponse?.data
-      if (!apiData) throw new Error('Data tidak ditemukan')
+  const transaction = useMemo<TransactionDetailData | null>(() => {
+    if (!apiData || !id) return null
+    const bankList: Record<string, unknown>[] = allBankAccounts ?? []
+    const resolveBank = (ref: unknown) => {
+      if (!ref) return null
+      if (typeof ref === 'object') return ref as Record<string, string>
+      return bankList.find((acc: Record<string, unknown>) => acc.id === ref) || null
+    }
 
-      const resolveBank = (ref: unknown) => {
-        if (!ref) return null
-        if (typeof ref === 'object') return ref as Record<string, string>
-        return allBankAccounts.find((acc: Record<string, unknown>) => acc.id === ref) || null
-      }
+    const mentorBank = resolveBank(apiData.bank_account_mentor)
+    const participantBank = resolveBank(apiData.bank_account_participant)
+    const status = normalizeStatus(apiData.payment?.status)
 
-      const mentorBank = resolveBank(apiData.bank_account_mentor)
-      const participantBank = resolveBank(apiData.bank_account_participant)
-      const status = normalizeStatus(apiData.payment?.status)
-
-      const timeline: TimelineStep[] = [
-        {
-          step: 1,
-          title: 'Pendaftaran berhasil',
-          description: 'Permintaan pendaftaran kursus tercatat',
-          status: 'completed',
-          date: apiData.payment?.payment_date || null,
-        },
-        {
-          step: 2,
-          title: 'Upload bukti pembayaran',
-          description: 'Bukti transfer telah dikirim untuk diverifikasi',
-          status: status === 'pending' ? 'current' : 'completed',
-          date: apiData.payment?.payment_date || null,
-        },
-        status === 'approved'
+    const timeline: TimelineStep[] = [
+      {
+        step: 1,
+        title: 'Pendaftaran berhasil',
+        description: 'Permintaan pendaftaran kursus tercatat',
+        status: 'completed',
+        date: apiData.payment?.payment_date || null,
+      },
+      {
+        step: 2,
+        title: 'Upload bukti pembayaran',
+        description: 'Bukti transfer telah dikirim untuk diverifikasi',
+        status: status === 'pending' ? 'current' : 'completed',
+        date: apiData.payment?.payment_date || null,
+      },
+      status === 'approved'
+        ? {
+            step: 3,
+            title: 'Pembayaran disetujui',
+            description: 'Akses kursus Anda telah aktif',
+            status: 'completed',
+            date:
+              apiData.payment?.verified_date && apiData.payment.verified_date !== '-'
+                ? apiData.payment.verified_date
+                : apiData.payment?.payment_date || null,
+          }
+        : status === 'rejected'
           ? {
               step: 3,
-              title: 'Pembayaran disetujui',
-              description: 'Akses kursus Anda telah aktif',
+              title: 'Pembayaran ditolak',
+              description: 'Silakan hubungi admin atau unggah ulang bukti yang valid',
               status: 'completed',
               date:
                 apiData.payment?.verified_date && apiData.payment.verified_date !== '-'
                   ? apiData.payment.verified_date
                   : apiData.payment?.payment_date || null,
             }
-          : status === 'rejected'
-            ? {
-                step: 3,
-                title: 'Pembayaran ditolak',
-                description: 'Silakan hubungi admin atau unggah ulang bukti yang valid',
-                status: 'completed',
-                date:
-                  apiData.payment?.verified_date && apiData.payment.verified_date !== '-'
-                    ? apiData.payment.verified_date
-                    : apiData.payment?.payment_date || null,
-              }
-            : {
-                step: 3,
-                title: 'Menunggu persetujuan',
-                description: 'Admin sedang memverifikasi pembayaran Anda',
-                status: 'current',
-                date: null,
-              },
-      ]
+          : {
+              step: 3,
+              title: 'Menunggu persetujuan',
+              description: 'Admin sedang memverifikasi pembayaran Anda',
+              status: 'current',
+              date: null,
+            },
+    ]
 
-      setTransaction({
-        id: apiData.course?.id || id,
-        courseTitle: apiData.course?.title || 'Kursus',
-        courseImage: apiData.course?.thumbnail || fallbackThumbnail,
-        mentor: apiData.course?.mentor_name || '-',
-        difficulty: apiData.course?.level || 'Beginner',
-        paymentCode: apiData.payment?.payment_code || String(id),
-        enrollmentDate: apiData.payment?.payment_date || '-',
-        bankName: mentorBank?.bank_name || '-',
-        accountNumber: mentorBank?.account_number || '-',
-        accountName: mentorBank?.account_name || '-',
-        participantBankName: participantBank?.bank_name || '-',
-        participantAccountNumber: participantBank?.account_number || '-',
-        participantAccountName: participantBank?.account_name || '-',
-        originalAmount: Number(apiData.payment?.original_amount) || 0,
-        discountAmount: Number(apiData.payment?.discount_amount) || 0,
-        finalAmount: Number(apiData.payment?.final_amount) || 0,
-        status,
-        proofOfPayment: apiData.payment?.proof_of_payment,
-        verifiedDate: apiData.payment?.verified_date,
-        timeline,
-      })
-    } catch {
-      setError('Gagal memuat detail transaksi')
-      setTransaction(null)
-    } finally {
-      setLoading(false)
+    return {
+      id: apiData.course?.id || id,
+      courseTitle: apiData.course?.title || 'Kursus',
+      courseImage: apiData.course?.thumbnail || fallbackThumbnail,
+      mentor: apiData.course?.mentor_name || '-',
+      difficulty: apiData.course?.level || 'Beginner',
+      paymentCode: apiData.payment?.payment_code || String(id),
+      enrollmentDate: apiData.payment?.payment_date || '-',
+      bankName: mentorBank?.bank_name || '-',
+      accountNumber: mentorBank?.account_number || '-',
+      accountName: mentorBank?.account_name || '-',
+      participantBankName: participantBank?.bank_name || '-',
+      participantAccountNumber: participantBank?.account_number || '-',
+      participantAccountName: participantBank?.account_name || '-',
+      originalAmount: Number(apiData.payment?.original_amount) || 0,
+      discountAmount: Number(apiData.payment?.discount_amount) || 0,
+      finalAmount: Number(apiData.payment?.final_amount) || 0,
+      status,
+      proofOfPayment: apiData.payment?.proof_of_payment,
+      verifiedDate: apiData.payment?.verified_date,
+      timeline,
     }
-  }, [id])
-
-  useEffect(() => {
-    fetchTransactionDetail()
-  }, [fetchTransactionDetail])
+  }, [apiData, allBankAccounts, id])
 
   return (
     <DashboardLayout title="Detail Transaksi">
