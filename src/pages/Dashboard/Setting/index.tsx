@@ -94,7 +94,7 @@ const Setting: React.FC = () => {
   const activeMeta = ADMIN_TABS.find((t) => t.id === activeTab) || ADMIN_TABS[0]
 
   return (
-    <DashboardLayout title="Settings">
+    <DashboardLayout title="Pengaturan">
       <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

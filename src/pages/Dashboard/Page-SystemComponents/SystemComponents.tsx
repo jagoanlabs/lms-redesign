@@ -207,12 +207,12 @@ const SystemComponents: React.FC = () => {
   const currentTabMeta = TABS.find((t) => t.key === activeTab) || TABS[0]
 
   return (
-    <DashboardLayout title="System Components">
+    <DashboardLayout title="Komponen Situs">
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">
-              System Components
+              Komponen Situs
             </h1>
             <p className="text-sm text-[#4A5A4A]">
               {currentTabMeta.desc}

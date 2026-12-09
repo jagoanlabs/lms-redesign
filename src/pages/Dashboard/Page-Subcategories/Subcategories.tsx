@@ -131,12 +131,12 @@ const Subcategories: React.FC = () => {
   }
 
   return (
-    <DashboardLayout title="Sub Categories">
+    <DashboardLayout title="Subkategori">
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
-              Sub Categories
+              Subkategori
             </h2>
             <p className="text-sm text-[#4A5A4A] mt-1">
               Kelola sub-kategori yang terhubung dengan kategori induk.
