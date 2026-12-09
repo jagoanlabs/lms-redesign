@@ -17,16 +17,15 @@
  */
 
 // API untuk FAQ (Frequently Asked Questions)
-import { API_BASE_URL, getHeaders } from '../config'
+import { API_BASE_URL, getHeaders, cachedRequest } from '../config'
 import axios from 'axios'
 
 // Ambil semua FAQ
 export async function getAllFAQ() {
   try {
-    const headers = getHeaders()
-    const response = await axios.get(`${API_BASE_URL}/faqs`, { headers })
-
-    const resJson = response.data
+    const resJson = await cachedRequest('/faqs', () =>
+      axios.get(`${API_BASE_URL}/faqs`, { headers: getHeaders() }).then((res) => res.data),
+    )
     // Pastikan mengembalikan array dari data
     return Array.isArray(resJson.data) ? resJson.data : []
   } catch (error) {

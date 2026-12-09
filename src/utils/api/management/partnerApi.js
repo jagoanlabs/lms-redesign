@@ -22,19 +22,20 @@
  */
 
 // API untuk Partner (mitra LMS)
-import { API_BASE_URL, getHeaders } from '../config'
+import { API_BASE_URL, getHeaders, cachedRequest } from '../config'
 import axios from 'axios'
 
 // Ambil semua partner
 export async function getAllPartners() {
   try {
-    const headers = getHeaders()
-    const response = await axios.get(`${API_BASE_URL}/partners`, { headers })
+    const body = await cachedRequest('/partners', () =>
+      axios.get(`${API_BASE_URL}/partners`, { headers: getHeaders() }).then((res) => res.data),
+    )
 
-    if (response.data.message && !response.data.data) {
-      throw new Error(response.data.message)
+    if (body.message && !body.data) {
+      throw new Error(body.message)
     }
-    return response.data.data || []
+    return body.data || []
   } catch (error) {
     if (error.response && error.response.data && error.response.data.message) {
       throw new Error(error.response.data.message)

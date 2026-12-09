@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { API_BASE_URL, BASE_URL, getHeaders } from '../config/baseApi'
+import { cachedRequest } from '../config/requestCache'
 
 export type SystemComponentType = 'hero_image' | 'login_image' | 'social_link'
 
@@ -140,10 +141,12 @@ export interface LandingStats {
 
 export async function getLandingStats(): Promise<LandingStats | null> {
   try {
-    const res = await axios.get(`${API_BASE_URL}/landing-stats`, {
-      headers: { Accept: 'application/json' },
-    })
-    const d = res.data?.data
+    const body = await cachedRequest('/landing-stats', () =>
+      axios
+        .get(`${API_BASE_URL}/landing-stats`, { headers: { Accept: 'application/json' } })
+        .then((res) => res.data),
+    )
+    const d = body?.data
     if (!d) return null
     return {
       total_participants: Number(d.total_participants) || 0,

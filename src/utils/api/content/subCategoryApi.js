@@ -11,13 +11,14 @@
 
 // API untuk SubCategory (subkategori kursus)
 import api from '../config/api'
+import { cachedRequest } from '../config/requestCache'
 
 // Ambil semua subkategori
 export async function getAllSubcategories() {
   try {
-    const response = await api.get('/sub-categories')
-
-    const resJson = response.data
+    const resJson = await cachedRequest('/sub-categories', () =>
+      api.get('/sub-categories').then((res) => res.data),
+    )
 
     // Pastikan mengembalikan array dari data
     if (resJson.data && Array.isArray(resJson.data)) {

@@ -1,11 +1,12 @@
-import { api, API_BASE_URL } from '../config'
+import { api, API_BASE_URL, cachedRequest } from '../config'
 
 // Get all testimonials
 export const getAllTestimonials = async () => {
   try {
     // Endpoint sesuai Postman: GET /testimonies (tanpa /api karena sudah ada di baseURL)
-    const response = await api.get('/testimonies')
-    return response.data
+    return await cachedRequest('/testimonies', () =>
+      api.get('/testimonies').then((res) => res.data),
+    )
   } catch (error) {
     // Jika error 404 atau network error, coba dengan fetch langsung
     if (error.response?.status === 404 || error.code === 'NETWORK_ERROR') {

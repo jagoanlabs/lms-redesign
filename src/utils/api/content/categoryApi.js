@@ -10,12 +10,14 @@
 
 // API untuk Category (kategori kursus)
 import api from '../config/api'
+import { cachedRequest } from '../config/requestCache'
 
 // Ambil semua kategori
 export async function getAllCategories() {
   try {
-    const response = await api.get('/categories')
-    const resJson = response.data
+    const resJson = await cachedRequest('/categories', () =>
+      api.get('/categories').then((res) => res.data),
+    )
 
     if (!resJson || typeof resJson !== 'object') {
       throw new Error('Response kategori kosong atau tidak valid')
