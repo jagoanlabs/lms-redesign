@@ -1,20 +1,25 @@
-import React, { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import React, { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  FiAlertCircle,
+  FiAlertTriangle,
+  FiArrowDown,
+  FiArrowLeft,
+  FiArrowRight,
+  FiArrowUp,
   FiEdit2,
   FiExternalLink,
   FiImage,
   FiLink,
+  FiLogIn,
   FiPlus,
   FiRefreshCw,
   FiTrash2,
-  FiUpload,
-  FiX,
 } from 'react-icons/fi'
 import { toast } from 'react-toastify'
 import DashboardLayout from '../../../components/DashboardLayout'
+import { confirmDialog } from '../../../components/ui/confirm-dialog'
 import {
-  createSystemComponent,
   deleteSystemComponent,
   getAdminSystemComponents,
   resolveSystemAssetUrl,
@@ -22,237 +27,275 @@ import {
   SystemComponentType,
   updateSystemComponent,
 } from '../../../utils/api/systemComponents/systemComponentApi'
-import { renderSocialIcon, SOCIAL_ICON_OPTIONS } from '../../../utils/socialIcons'
+import { renderSocialIcon } from '../../../utils/socialIcons'
+import ComponentFormModal from './ComponentFormModal'
+import { itemsOfType, moveItem, nextOrder, summarize } from './systemComponentsModel'
 
 const TABS: Array<{
   key: SystemComponentType
   label: string
   desc: string
+  /** Halaman publik tempat komponen ini tampil. */
+  sitePath: string
+  siteLabel: string
   Icon: React.ComponentType<{ className?: string }>
 }> = [
   {
     key: 'hero_image',
-    label: 'Hero Section',
-    desc: 'Kelola slide gambar, judul, dan subjudul pada bagian hero halaman utama.',
+    label: 'Hero Beranda',
+    desc: 'Slide gambar, judul, dan deskripsi yang berputar di bagian atas beranda.',
+    sitePath: '/',
+    siteLabel: 'Lihat beranda',
     Icon: FiImage,
   },
   {
     key: 'login_image',
     label: 'Gambar Login',
-    desc: 'Kelola gambar latar halaman login (maksimal 1 gambar; unggahan baru otomatis menggantikan yang lama).',
-    Icon: FiImage,
+    desc: 'Gambar dan teks di sisi halaman Masuk dan Daftar. Hanya satu gambar yang dipakai.',
+    sitePath: '/login',
+    siteLabel: 'Lihat halaman masuk',
+    Icon: FiLogIn,
   },
   {
     key: 'social_link',
     label: 'Media Sosial',
-    desc: 'Kelola tautan dan ikon media sosial yang tampil pada footer.',
+    desc: 'Ikon dan tautan media sosial di footer semua halaman publik.',
+    sitePath: '/#footer',
+    siteLabel: 'Lihat footer',
     Icon: FiLink,
   },
 ]
 
-// Array kosong tetap agar dependensi hook tidak berubah di setiap render
 const NO_ITEMS: SystemComponentItem[] = []
+const QUERY_KEY = ['system-components', 'admin'] as const
+
+/** Gambar komponen; menampilkan keterangan bila file tidak bisa dimuat. */
+function AssetImage({ src, className }: { src: string; className?: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!src || failedSrc === src) {
+    return (
+      <div className={`flex flex-col items-center justify-center gap-1.5 bg-[#F7FAF7] text-center px-4 ${className ?? ''}`}>
+        <FiAlertTriangle className="w-6 h-6 text-amber-600" />
+        <p className="text-xs font-semibold text-[#1A1F1A]">Gambar tidak bisa dimuat</p>
+        <p className="text-[11px] text-[#4A5A4A]">Unggah ulang lewat Edit, atau periksa penyimpanan server.</p>
+      </div>
+    )
+  }
+  return <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} className={`object-cover ${className ?? ''}`} />
+}
+
+/** Sakelar tampil/sembunyi. */
+function VisibilitySwitch({
+  checked,
+  disabled,
+  onChange,
+  label,
+}: {
+  checked: boolean
+  disabled?: boolean
+  onChange: (next: boolean) => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="inline-flex items-center gap-2 text-xs font-semibold text-[#1A1F1A] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#587B18] rounded-full"
+    >
+      <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-[#587B18]' : 'bg-[#C9CFC9]'}`}>
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
+        />
+      </span>
+      <span className={`min-w-[88px] text-left ${checked ? 'text-[#1A4602]' : 'text-[#4A5A4A]'}`}>{checked ? 'Tampil' : 'Disembunyikan'}</span>
+    </button>
+  )
+}
+
+const iconButton =
+  'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#DDEADD] bg-white text-[#4A5A4A] hover:bg-[#F0F7E0] hover:text-[#1A4602] disabled:opacity-40 disabled:hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#587B18]'
 
 const SystemComponents: React.FC = () => {
+  const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<SystemComponentType>('hero_image')
-  // Item per tab dari TanStack Query; berpindah tab kembali langsung tampil dari cache
-  const itemsQuery = useQuery({
-    queryKey: ['system-components', 'admin', activeTab],
-    queryFn: () => getAdminSystemComponents(activeTab) as Promise<SystemComponentItem[]>,
+  const [form, setForm] = useState<{ item: SystemComponentItem | null } | null>(null)
+  // ID item yang sedang disimpan (sakelar/urutan), agar tombolnya dinonaktifkan sementara
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
+
+  // Semua tipe dimuat sekali: jumlah di setiap tab langsung tersedia
+  const query = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: () => getAdminSystemComponents(),
   })
-  const items: SystemComponentItem[] = itemsQuery.data ?? NO_ITEMS
-  const loading = itemsQuery.isPending || itemsQuery.isFetching
+  const all = query.data ?? NO_ITEMS
+  const initialLoading = query.isPending
+  const refreshing = query.isFetching && !initialLoading
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<SystemComponentItem | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<SystemComponentItem | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const tab = TABS.find((t) => t.key === activeTab) ?? TABS[0]
+  const items = itemsOfType(all, activeTab)
+  const stats = summarize(items)
 
-  const [title, setTitle] = useState('')
-  const [subtitle, setSubtitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [keyName, setKeyName] = useState('')
-  const [valueUrl, setValueUrl] = useState('')
-  const [order, setOrder] = useState('0')
-  const [isActive, setIsActive] = useState(true)
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [selectedIcon, setSelectedIcon] = useState<string>('FaInstagram')
-
-  const { refetch: refetchItems, isError: itemsFailed, error: itemsError } = itemsQuery
-  const fetchItems = () => {
-    refetchItems()
-  }
-  useEffect(() => {
-    if (itemsFailed) {
-      toast.error((itemsError as { message?: string })?.message || 'Gagal memuat komponen sistem')
-    }
-  }, [itemsFailed, itemsError])
-
-  const resetForm = () => {
-    setEditingItem(null)
-    setTitle('')
-    setSubtitle('')
-    setDescription('')
-    setKeyName('')
-    setValueUrl('')
-    setOrder('0')
-    setIsActive(true)
-    setImageFile(null)
-    setImagePreview(null)
-    setSelectedIcon('FaInstagram')
+  const refreshAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['system-components'] })
+    // Data beranda di sesi ini ikut diperbarui
+    queryClient.invalidateQueries({ queryKey: ['landing'] })
   }
 
-  const openCreateModal = () => {
-    resetForm()
-    setOrder(String(items.length))
-    setModalOpen(true)
-  }
+  const setBusy = (ids: string[], busy: boolean) =>
+    setBusyIds((prev) => {
+      const next = new Set(prev)
+      ids.forEach((id) => (busy ? next.add(id) : next.delete(id)))
+      return next
+    })
 
-  const openEditModal = (item: SystemComponentItem) => {
-    setEditingItem(item)
-    setTitle(item.title || '')
-    setSubtitle(item.subtitle || '')
-    setDescription(item.description || '')
-    setKeyName(item.key || '')
-    setValueUrl(item.value || '')
-    setOrder(String(item.order ?? 0))
-    setIsActive(Boolean(item.is_active))
-    setImageFile(null)
-    setImagePreview(item.type !== 'social_link' ? resolveSystemAssetUrl(item.value) : null)
-    setSelectedIcon(item.icon || 'FaInstagram')
-    setModalOpen(true)
-  }
+  const patchCache = (changes: Array<{ id: string } & Partial<SystemComponentItem>>) =>
+    queryClient.setQueryData<SystemComponentItem[]>(QUERY_KEY, (prev) =>
+      (prev ?? []).map((item) => {
+        const change = changes.find((c) => c.id === item.id)
+        return change ? { ...item, ...change } : item
+      }),
+    )
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Ukuran gambar maksimal 2MB')
-      return
-    }
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
-    if (activeTab !== 'social_link' && !editingItem && !imageFile) {
-      toast.error('Silakan pilih gambar terlebih dahulu')
-      return
-    }
-    if (activeTab === 'social_link' && (!keyName.trim() || !valueUrl.trim())) {
-      toast.error('Nama platform dan URL wajib diisi')
-      return
-    }
-
-    const fd = new FormData()
-    fd.append('type', activeTab)
-    fd.append('order', String(Math.max(0, parseInt(order, 10) || 0)))
-    fd.append('is_active', isActive ? '1' : '0')
-
-    if (activeTab === 'social_link') {
-      fd.append('key', keyName.trim())
-      fd.append('value', valueUrl.trim())
-      if (selectedIcon) fd.append('icon', selectedIcon)
-    } else {
-      if (imageFile) fd.append('image', imageFile)
-      if (title.trim()) fd.append('title', title.trim())
-      if (subtitle.trim()) fd.append('subtitle', subtitle.trim())
-      if (activeTab === 'hero_image' && description.trim()) {
-        fd.append('description', description.trim())
-      }
-    }
-
+  const handleToggle = async (item: SystemComponentItem, next: boolean) => {
+    setBusy([item.id], true)
+    patchCache([{ id: item.id, is_active: next }])
     try {
-      setSubmitting(true)
-      if (editingItem) {
-        await updateSystemComponent(editingItem.id, fd)
-        toast.success('Komponen sistem berhasil diperbarui')
-      } else {
-        await createSystemComponent(fd)
-        toast.success(
-          activeTab === 'login_image'
-            ? 'Gambar login berhasil diperbarui'
-            : 'Komponen sistem berhasil ditambahkan',
-        )
-      }
-      setModalOpen(false)
-      resetForm()
-      fetchItems()
+      const fd = new FormData()
+      fd.append('is_active', next ? '1' : '0')
+      await updateSystemComponent(item.id, fd)
+      toast.success(next ? 'Ditampilkan di situs' : 'Disembunyikan dari situs')
     } catch (err: unknown) {
-      toast.error((err as { message?: string })?.message || 'Gagal menyimpan komponen')
+      patchCache([{ id: item.id, is_active: item.is_active }])
+      toast.error((err as { message?: string })?.message || 'Gagal mengubah status')
     } finally {
-      setSubmitting(false)
+      setBusy([item.id], false)
+      refreshAll()
     }
   }
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return
+  const handleMove = async (item: SystemComponentItem, direction: -1 | 1) => {
+    const changes = moveItem(items, item.id, direction)
+    if (changes.length === 0) return
+    const ids = changes.map((c) => c.id)
+    const previous = items.map(({ id, order }) => ({ id, order }))
+    setBusy(ids, true)
+    patchCache(changes)
     try {
-      setDeleting(true)
-      await deleteSystemComponent(deleteTarget.id)
-      toast.success('Komponen sistem berhasil dihapus')
-      setDeleteTarget(null)
-      fetchItems()
+      await Promise.all(
+        changes.map(({ id, order }) => {
+          const fd = new FormData()
+          fd.append('order', String(order))
+          return updateSystemComponent(id, fd)
+        }),
+      )
+    } catch (err: unknown) {
+      patchCache(previous)
+      toast.error((err as { message?: string })?.message || 'Gagal mengubah urutan')
+    } finally {
+      setBusy(ids, false)
+      refreshAll()
+    }
+  }
+
+  const handleDelete = async (item: SystemComponentItem) => {
+    const name = item.title || item.key || 'komponen ini'
+    const ok = await confirmDialog({
+      title: 'Hapus komponen?',
+      text: `"${name}" akan dihapus permanen${item.type === 'social_link' ? '' : ' beserta gambarnya'}.`,
+      confirmText: 'Ya, hapus',
+    })
+    if (!ok) return
+    setBusy([item.id], true)
+    try {
+      await deleteSystemComponent(item.id)
+      queryClient.setQueryData<SystemComponentItem[]>(QUERY_KEY, (prev) => (prev ?? []).filter((i) => i.id !== item.id))
+      toast.success('Komponen dihapus')
     } catch (err: unknown) {
       toast.error((err as { message?: string })?.message || 'Gagal menghapus komponen')
     } finally {
-      setDeleting(false)
+      setBusy([item.id], false)
+      refreshAll()
     }
   }
 
-  const currentTabMeta = TABS.find((t) => t.key === activeTab) || TABS[0]
+  const loginItem = activeTab === 'login_image' ? items[0] : undefined
+  const addLabel =
+    activeTab === 'hero_image' ? 'Tambah Slide' : activeTab === 'social_link' ? 'Tambah Tautan' : loginItem ? 'Ganti Gambar' : 'Unggah Gambar'
+
+  const statusLine = (() => {
+    if (activeTab === 'hero_image') {
+      return stats.total === 0
+        ? null
+        : `${stats.total} slide · ${stats.active} tampil${stats.hidden ? ` · ${stats.hidden} disembunyikan` : ''}${stats.active > 1 ? ' · berganti otomatis' : ''}`
+    }
+    if (activeTab === 'social_link') {
+      return stats.total === 0 ? null : `${stats.total} tautan · ${stats.active} tampil di footer`
+    }
+    return null
+  })()
+
+  const fallbackWarning =
+    !initialLoading && !query.isError && stats.active === 0
+      ? activeTab === 'hero_image'
+        ? stats.total > 0
+          ? 'Semua slide disembunyikan. Beranda memakai gambar dan teks bawaan.'
+          : 'Belum ada slide. Beranda memakai gambar dan teks bawaan.'
+        : activeTab === 'login_image'
+          ? loginItem
+            ? 'Gambar login disembunyikan. Halaman Masuk memakai gambar bawaan.'
+            : 'Belum ada gambar login. Halaman Masuk memakai gambar bawaan.'
+          : stats.total > 0
+            ? 'Semua tautan disembunyikan. Footer tidak menampilkan ikon media sosial.'
+            : 'Belum ada tautan. Footer tidak menampilkan ikon media sosial.'
+      : null
 
   return (
     <DashboardLayout title="Komponen Situs">
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">
-              Komponen Situs
-            </h1>
-            <p className="text-sm text-[#4A5A4A]">
-              {currentTabMeta.desc}
-            </p>
+      <div className="space-y-5">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">Komponen Situs</h1>
+            <p className="text-sm text-[#4A5A4A]">Atur tampilan halaman publik tanpa mengubah kode.</p>
           </div>
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={fetchItems}
-              disabled={loading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#DDEADD] bg-white text-sm font-medium text-[#1A1F1A] hover:bg-[#F0F7E0] transition-colors"
+              onClick={() => query.refetch()}
+              disabled={query.isFetching}
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-[#DDEADD] bg-white text-sm font-medium text-[#1A1F1A] hover:bg-[#F0F7E0] disabled:opacity-70"
             >
-              <FiRefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Muat Ulang</span>
+              <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Memuat…' : 'Muat Ulang'}</span>
             </button>
             <button
               type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold transition-colors"
+              onClick={() => setForm({ item: activeTab === 'login_image' ? (loginItem ?? null) : null })}
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
             >
               <FiPlus className="w-4 h-4" />
-              <span>
-                {activeTab === 'login_image' && items.length > 0
-                  ? 'Ganti Gambar Login'
-                  : 'Tambah Komponen'}
-              </span>
+              <span>{addLabel}</span>
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Jenis komponen" className="flex flex-wrap gap-2">
           {TABS.map(({ key, label, Icon }) => {
             const active = activeTab === key
+            const count = itemsOfType(all, key).length
             return (
               <button
                 key={key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(key)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${
+                className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-semibold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#587B18] focus-visible:ring-offset-1 ${
                   active
                     ? 'bg-[#587B18] text-white border-[#587B18]'
                     : 'bg-white text-[#4A5A4A] border-[#DDEADD] hover:bg-[#F0F7E0] hover:text-[#1A4602]'
@@ -260,402 +303,312 @@ const SystemComponents: React.FC = () => {
               >
                 <Icon className="w-4 h-4" />
                 <span>{label}</span>
+                {!initialLoading && (
+                  <span
+                    className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] leading-5 text-center ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#F0F7E0] text-[#1A4602]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
 
-        {/* Content */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Keterangan tab */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-[#DDEADD] bg-white px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm text-[#1A1F1A]">{tab.desc}</p>
+            {statusLine && <p className="text-xs text-[#4A5A4A] mt-0.5">{statusLine}</p>}
+          </div>
+          <a
+            href={tab.sitePath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#587B18] hover:text-[#1A4602] hover:underline shrink-0"
+          >
+            {tab.siteLabel}
+            <FiExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        {fallbackWarning && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <FiAlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>{fallbackWarning}</span>
+          </div>
+        )}
+
+        {/* Isi */}
+        {initialLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="bg-white rounded-xl border border-[#DDEADD] p-4 animate-pulse space-y-3"
-              >
+              <div key={i} className="bg-white rounded-xl border border-[#DDEADD] p-4 animate-pulse space-y-3">
                 <div className="h-40 bg-[#F0F7E0] rounded-lg" />
                 <div className="h-4 bg-[#F0F7E0] rounded w-2/3" />
                 <div className="h-3 bg-[#F7FAF7] rounded w-1/2" />
               </div>
             ))}
           </div>
-        ) : items.length === 0 ? (
+        ) : query.isError && all.length === 0 ? (
           <div className="bg-white rounded-xl border border-[#DDEADD] p-10 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-full bg-[#F0F7E0] text-[#587B18] flex items-center justify-center">
-              <currentTabMeta.Icon className="w-6 h-6" />
+            <div className="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+              <FiAlertCircle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-[#1A1F1A]">
-              Belum ada data {currentTabMeta.label}
-            </h3>
-            <p className="text-sm text-[#4A5A4A]">
-              Tambahkan komponen baru untuk mulai menyesuaikan tampilan publik.
+            <h3 className="text-base font-bold text-[#1A1F1A]">Komponen gagal dimuat</h3>
+            <p className="text-sm text-[#4A5A4A]">{(query.error as Error)?.message || 'Periksa koneksi Anda, lalu coba lagi.'}</p>
+            <button
+              type="button"
+              onClick={() => query.refetch()}
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="bg-white rounded-xl border border-dashed border-[#C9D8C9] p-10 text-center space-y-3">
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#F0F7E0] text-[#587B18] flex items-center justify-center">
+              <tab.Icon className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-[#1A1F1A]">Belum ada {tab.label.toLowerCase()}</h3>
+            <p className="text-sm text-[#4A5A4A] max-w-md mx-auto">
+              {activeTab === 'social_link'
+                ? 'Tambahkan tautan agar pengunjung bisa mengikuti akun resmi dari footer.'
+                : 'Unggah gambar untuk menggantikan tampilan bawaan.'}
             </p>
             <button
               type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
+              onClick={() => setForm({ item: null })}
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
             >
               <FiPlus className="w-4 h-4" />
-              <span>Tambah Sekarang</span>
+              <span>{addLabel}</span>
             </button>
           </div>
         ) : activeTab === 'social_link' ? (
-          <div className="bg-white rounded-xl border border-[#DDEADD] divide-y divide-[#DDEADD]">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#F0F7E0] border border-[#DDEADD] text-[#1A4602] flex items-center justify-center shrink-0">
-                    {renderSocialIcon(item.icon, item.key, 'w-5 h-5')}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#1A1F1A] capitalize">
-                        {item.key || 'Social'}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          item.is_active
-                            ? 'bg-[#F0F7E0] text-[#1A4602]'
-                            : 'bg-gray-100 text-gray-600'
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl border border-[#DDEADD] divide-y divide-[#DDEADD]">
+              {items.map((item, index) => {
+                const busy = busyIds.has(item.id)
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${item.is_active ? '' : 'bg-[#FAFBFA]'}`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
+                          item.is_active ? 'bg-[#F0F7E0] border-[#DDEADD] text-[#1A4602]' : 'bg-white border-[#DDEADD] text-[#9AA59A]'
                         }`}
                       >
-                        {item.is_active ? 'Aktif' : 'Nonaktif'}
-                      </span>
-                      <span className="text-xs text-[#4A5A4A]">Urutan: {item.order}</span>
+                        {renderSocialIcon(item.icon, item.key, 'w-5 h-5')}
+                      </div>
+                      <div className="min-w-0">
+                        <p className={`text-sm font-bold capitalize ${item.is_active ? 'text-[#1A1F1A]' : 'text-[#4A5A4A]'}`}>
+                          {item.key || 'Tautan'}
+                        </p>
+                        <a
+                          href={item.value || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-[#587B18] hover:underline inline-flex items-center gap-1 max-w-full"
+                        >
+                          <span className="truncate">{item.value}</span>
+                          <FiExternalLink className="w-3 h-3 shrink-0" />
+                        </a>
+                      </div>
                     </div>
-                    <a
-                      href={item.value || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-[#587B18] hover:underline inline-flex items-center gap-1 truncate max-w-full"
-                    >
-                      <span className="truncate">{item.value}</span>
-                      <FiExternalLink className="w-3 h-3 shrink-0" />
-                    </a>
+                    <div className="flex items-center gap-2 self-end md:self-center">
+                      <VisibilitySwitch
+                        checked={item.is_active}
+                        disabled={busy}
+                        label={`Tampilkan ${item.key || 'tautan'} di footer`}
+                        onChange={(next) => handleToggle(item, next)}
+                      />
+                      <span className="w-px h-6 bg-[#DDEADD] mx-1" aria-hidden />
+                      <button type="button" className={iconButton} disabled={busy || index === 0} onClick={() => handleMove(item, -1)} aria-label="Naikkan urutan" title="Naikkan">
+                        <FiArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className={iconButton}
+                        disabled={busy || index === items.length - 1}
+                        onClick={() => handleMove(item, 1)}
+                        aria-label="Turunkan urutan"
+                        title="Turunkan"
+                      >
+                        <FiArrowDown className="w-4 h-4" />
+                      </button>
+                      <button type="button" className={iconButton} disabled={busy} onClick={() => setForm({ item })} aria-label="Edit" title="Edit">
+                        <FiEdit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${iconButton} hover:!text-red-600 hover:!bg-red-50`}
+                        disabled={busy}
+                        onClick={() => handleDelete(item)}
+                        aria-label="Hapus"
+                        title="Hapus"
+                      >
+                        <FiTrash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-center">
+                )
+              })}
+            </div>
+            {/* Pratinjau footer */}
+            <div className="rounded-xl bg-[#081501] px-5 py-4 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-white/70 mr-1">Pratinjau footer</span>
+              {items.filter((i) => i.is_active).length === 0 ? (
+                <span className="text-xs text-white/70">Tidak ada ikon yang tampil</span>
+              ) : (
+                items
+                  .filter((i) => i.is_active)
+                  .map((i) => (
+                    <span key={i.id} title={i.key ?? ''} className="w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center">
+                      {renderSocialIcon(i.icon, i.key, 'w-4 h-4')}
+                    </span>
+                  ))
+              )}
+            </div>
+          </div>
+        ) : activeTab === 'login_image' && loginItem ? (
+          <div className="bg-white rounded-xl border border-[#DDEADD] overflow-hidden grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[320px]">
+              <AssetImage src={resolveSystemAssetUrl(loginItem.value)} className="absolute inset-0 w-full h-full" />
+              {!loginItem.is_active && (
+                <span className="absolute top-3 left-3 rounded-full bg-gray-700/90 px-2.5 py-1 text-[11px] font-semibold text-white">Disembunyikan</span>
+              )}
+            </div>
+            <div className="p-6 flex flex-col gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#587B18]">Teks di halaman masuk</p>
+                <h3 className="text-lg font-bold text-[#1A1F1A]">{loginItem.title || 'Judul bawaan'}</h3>
+                <p className="text-sm text-[#4A5A4A]">{loginItem.subtitle || 'Subjudul bawaan'}</p>
+              </div>
+              {loginItem.updated_at && (
+                <p className="text-xs text-[#4A5A4A]">
+                  Diperbarui{' '}
+                  {new Date(loginItem.updated_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </p>
+              )}
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#DDEADD]">
+                <VisibilitySwitch
+                  checked={loginItem.is_active}
+                  disabled={busyIds.has(loginItem.id)}
+                  label="Tampilkan gambar login"
+                  onChange={(next) => handleToggle(loginItem, next)}
+                />
+                <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => openEditModal(item)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDEADD] text-xs font-semibold text-[#1A1F1A] hover:bg-[#F0F7E0]"
+                    onClick={() => setForm({ item: loginItem })}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#DDEADD] text-sm font-semibold text-[#1A1F1A] hover:bg-[#F0F7E0]"
                   >
-                    <FiEdit2 className="w-3.5 h-3.5" />
-                    <span>Edit</span>
+                    <FiEdit2 className="w-4 h-4" /> Edit
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDeleteTarget(item)}
-                    className="p-2 rounded-lg border border-[#DDEADD] text-[#4A5A4A] hover:text-red-600 hover:bg-red-50 hover:border-red-200"
-                    aria-label="Hapus"
+                    onClick={() => handleDelete(loginItem)}
+                    disabled={busyIds.has(loginItem.id)}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#DDEADD] text-sm font-semibold text-red-600 hover:bg-red-50 hover:border-red-200"
                   >
-                    <FiTrash2 className="w-4 h-4" />
+                    <FiTrash2 className="w-4 h-4" /> Hapus
                   </button>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-xl border border-[#DDEADD] overflow-hidden flex flex-col"
-              >
-                <div className="relative h-44 bg-[#F7FAF7] border-b border-[#DDEADD]">
-                  <img
-                    src={resolveSystemAssetUrl(item.value)}
-                    alt={item.title || item.type}
-                    className="w-full h-full object-cover"
-                  />
-                  <span
-                    className={`absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                      item.is_active
-                        ? 'bg-[#587B18] text-white'
-                        : 'bg-gray-600 text-white'
-                    }`}
-                  >
-                    {item.is_active ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#1A1F1A] line-clamp-1">
-                        {item.title || '(Tanpa Judul)'}
-                      </h3>
-                      <span className="text-xs text-[#4A5A4A] shrink-0">
-                        #{item.order}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {items.map((item, index) => {
+              const busy = busyIds.has(item.id)
+              return (
+                <article
+                  key={item.id}
+                  className={`bg-white rounded-xl border overflow-hidden flex flex-col transition-shadow hover:shadow-md ${
+                    item.is_active ? 'border-[#DDEADD]' : 'border-dashed border-[#C9D0C9]'
+                  }`}
+                >
+                  {/* Pratinjau seperti di beranda */}
+                  <div className={`relative aspect-[16/9] ${item.is_active ? '' : 'grayscale-[60%] opacity-80'}`}>
+                    <AssetImage src={resolveSystemAssetUrl(item.value)} className="absolute inset-0 w-full h-full" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent pointer-events-none" />
+                    <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[#1A4602]">
+                      Slide {index + 1}
+                    </span>
+                    {!item.is_active && (
+                      <span className="absolute top-3 right-3 rounded-full bg-gray-700/90 px-2.5 py-1 text-[11px] font-semibold text-white">
+                        Disembunyikan
                       </span>
-                    </div>
-                    {item.subtitle && (
-                      <p className="text-xs text-[#4A5A4A] line-clamp-2">
-                        {item.subtitle}
-                      </p>
                     )}
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white pointer-events-none">
+                      <p className="text-sm font-bold leading-snug line-clamp-2">{item.title || 'Temukan Potensi Anda'}</p>
+                      <p className="text-xs text-[#C9D829] line-clamp-1">{item.subtitle || 'di Digital Agtech Indonesia'}</p>
+                    </div>
                   </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DDEADD]">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(item)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDEADD] text-xs font-semibold text-[#1A1F1A] hover:bg-[#F0F7E0]"
-                    >
-                      <FiEdit2 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(item)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDEADD] text-xs font-semibold text-red-600 hover:bg-red-50 hover:border-red-200"
-                    >
-                      <FiTrash2 className="w-3.5 h-3.5" />
-                      <span>Hapus</span>
-                    </button>
+                  <div className="p-4 flex-1 flex flex-col gap-3">
+                    <p className={`text-xs line-clamp-2 min-h-[2rem] ${item.description ? 'text-[#4A5A4A]' : 'text-[#4A5A4A]/60 italic'}`}>
+                      {item.description || 'Deskripsi bawaan dipakai.'}
+                    </p>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-[#DDEADD]">
+                      <VisibilitySwitch
+                        checked={item.is_active}
+                        disabled={busy}
+                        label={`Tampilkan slide ${index + 1}`}
+                        onChange={(next) => handleToggle(item, next)}
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <button type="button" className={iconButton} disabled={busy || index === 0} onClick={() => handleMove(item, -1)} aria-label="Geser ke kiri" title="Tampil lebih awal">
+                          <FiArrowLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className={iconButton}
+                          disabled={busy || index === items.length - 1}
+                          onClick={() => handleMove(item, 1)}
+                          aria-label="Geser ke kanan"
+                          title="Tampil lebih akhir"
+                        >
+                          <FiArrowRight className="w-4 h-4" />
+                        </button>
+                        <button type="button" className={iconButton} disabled={busy} onClick={() => setForm({ item })} aria-label="Edit slide" title="Edit">
+                          <FiEdit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className={`${iconButton} hover:!text-red-600 hover:!bg-red-50`}
+                          disabled={busy}
+                          onClick={() => handleDelete(item)}
+                          aria-label="Hapus slide"
+                          title="Hapus"
+                        >
+                          <FiTrash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              )
+            })}
           </div>
         )}
       </div>
 
-      {/* Form Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-xl border border-[#DDEADD] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#1A1F1A]">
-                {editingItem ? 'Edit' : 'Tambah'} {currentTabMeta.label}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#4A5A4A] hover:bg-[#F7FAF7]"
-              >
-                <FiX className="w-5 h-5" />
-              </button>
-            </div>
-
-            {activeTab === 'social_link' ? (
-              <>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Nama Platform (key)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Contoh: instagram, linkedin, youtube"
-                    value={keyName}
-                    onChange={(e) => setKeyName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    URL Tujuan (value)
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    placeholder="https://instagram.com/..."
-                    value={valueUrl}
-                    onChange={(e) => setValueUrl(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1.5">
-                    Pilih Ikon (react-icons)
-                  </label>
-                  <div className="grid grid-cols-5 gap-2">
-                    {SOCIAL_ICON_OPTIONS.map(({ name, label, Icon }) => {
-                      const active = selectedIcon === name
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => setSelectedIcon(name)}
-                          title={label}
-                          className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-lg border text-[11px] transition-colors ${
-                            active
-                              ? 'bg-[#F0F7E0] border-[#587B18] text-[#1A4602] font-semibold'
-                              : 'bg-white border-[#DDEADD] text-[#4A5A4A] hover:bg-[#F7FAF7]'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                          <span className="truncate w-full text-center">{label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Gambar {editingItem ? '(opsional saat edit)' : '*'} (JPG/PNG/WEBP maks. 2MB)
-                  </label>
-                  <label className="block p-4 rounded-lg border-2 border-dashed border-[#DDEADD] bg-[#F7FAF7] text-center cursor-pointer hover:border-[#587B18]">
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/jpg,image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
-                    />
-                    {imagePreview ? (
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="max-h-40 mx-auto rounded-lg object-cover"
-                      />
-                    ) : (
-                      <div className="space-y-1 py-3">
-                        <FiUpload className="w-6 h-6 text-[#587B18] mx-auto" />
-                        <p className="text-xs text-[#4A5A4A]">Klik untuk pilih gambar</p>
-                      </div>
-                    )}
-                  </label>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Judul (title)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={
-                      activeTab === 'login_image'
-                        ? 'Contoh: Build. Learn. Grow.'
-                        : 'Contoh: Temukan Potensi Anda'
-                    }
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                    Subjudul (subtitle)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={
-                      activeTab === 'login_image'
-                        ? 'Contoh: Bergabung di ekosistem Digital Agtech Indonesia...'
-                        : 'Contoh: di Digital Agtech Indonesia'
-                    }
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  />
-                </div>
-                {activeTab === 'hero_image' && (
-                  <div>
-                    <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                      Deskripsi (description)
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Deskripsi lengkap hero section..."
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                    />
-                  </div>
-                )}
-              </>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                  Urutan (order)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={order}
-                  onChange={(e) => setOrder(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                />
-              </div>
-              <div className="flex items-end pb-2">
-                <label className="inline-flex items-center gap-2 text-sm text-[#1A1F1A] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="w-4 h-4 accent-[#587B18]"
-                  />
-                  <span>Tampilkan (Aktif)</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#DDEADD]">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                disabled={submitting}
-                className="px-4 py-2 rounded-lg border border-[#DDEADD] text-sm font-medium text-[#4A5A4A]"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {submitting ? 'Menyimpan...' : 'Simpan'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Delete Modal */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-xl border border-[#DDEADD] max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#1A1F1A]">
-              Hapus Komponen Sistem?
-            </h3>
-            <p className="text-sm text-[#4A5A4A]">
-              Komponen{' '}
-              <span className="font-semibold text-[#1A1F1A]">
-                {deleteTarget.title || deleteTarget.key || deleteTarget.type}
-              </span>{' '}
-              akan dihapus secara permanen.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleting}
-                className="px-4 py-2 rounded-lg border border-[#DDEADD] text-sm font-medium text-[#4A5A4A]"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={deleting}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {deleting ? 'Menghapus...' : 'Ya, Hapus'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {form && (
+        <ComponentFormModal
+          type={activeTab}
+          item={form.item}
+          newOrder={nextOrder(items)}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null)
+            refreshAll()
+          }}
+        />
       )}
     </DashboardLayout>
   )

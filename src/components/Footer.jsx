@@ -65,7 +65,7 @@ const Footer = () => {
     window.location.pathname.includes('/student/course')
 
   return (
-    <footer className="bg-[#081501] text-white pt-12 sm:pt-14 lg:pt-16 pb-0 px-4 sm:px-6 lg:px-8 w-full mt-auto">
+    <footer id="footer" className="bg-[#081501] text-white pt-12 sm:pt-14 lg:pt-16 pb-0 px-4 sm:px-6 lg:px-8 w-full mt-auto">
       <div className="max-w-[1360px] mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 border-b border-white/15 pb-8 sm:pb-10">
           {/* Brand & Desc */}
