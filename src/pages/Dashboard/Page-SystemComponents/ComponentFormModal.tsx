@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { FiImage, FiUpload, FiX } from 'react-icons/fi'
+import { FiAlertTriangle, FiImage, FiUpload, FiX } from 'react-icons/fi'
 import { toast } from 'react-toastify'
 import {
   createSystemComponent,
@@ -62,6 +62,8 @@ const ComponentFormModal: React.FC<Props> = ({ type, item, newOrder, onClose, on
     !isSocial && item?.value ? resolveSystemAssetUrl(item.value) : '',
   )
   const [dragging, setDragging] = useState(false)
+  // Pratinjau yang gagal dimuat (mis. gambar lama tidak tersedia di server)
+  const [brokenPreview, setBrokenPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const firstFieldRef = useRef<HTMLInputElement>(null)
 
@@ -272,7 +274,20 @@ const ComponentFormModal: React.FC<Props> = ({ type, item, newOrder, onClose, on
                   />
                   {preview ? (
                     <>
-                      <img src={preview} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                      {brokenPreview === preview ? (
+                        <div className="absolute inset-0 flex flex-col items-center justify-start gap-1 pt-10 px-4 text-center bg-amber-50">
+                          <FiAlertTriangle className="w-6 h-6 text-amber-600" />
+                          <p className="text-xs font-semibold text-[#1A1F1A]">Gambar saat ini tidak bisa dimuat</p>
+                          <p className="text-[11px] text-[#4A5A4A]">Klik untuk memilih gambar baru</p>
+                        </div>
+                      ) : (
+                        <img
+                          src={preview}
+                          alt=""
+                          onError={() => setBrokenPreview(preview)}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                       <div className="absolute inset-x-0 bottom-0 p-3 text-white">
                         <p className="text-sm font-bold leading-snug line-clamp-2">
