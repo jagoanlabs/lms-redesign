@@ -13,33 +13,78 @@ const { getAllNotifications } = await import('../../utils/api/content/Notificati
 const {
   NOTIFICATION_TYPES,
   countUnread,
-  filterNotificationsForViewer,
+  describeNotification,
   notificationKeys,
   useNotifications,
 } = await import('./notifications')
 
-const mentor = { id: 'a', type: NOTIFICATION_TYPES.newMentor, read_at: null }
-const enrollMine = { id: 'b', type: NOTIFICATION_TYPES.newEnrollment, notifiable_id: 42, read_at: null }
-const enrollOther = { id: 'c', type: NOTIFICATION_TYPES.newEnrollment, notifiable_id: 7, read_at: '2026-01-01' }
-const other = { id: 'd', type: 'App\\Notifications\\Lainnya', read_at: null }
-const all = [mentor, enrollMine, enrollOther, other]
+const mentor = {
+  id: 'a',
+  type: NOTIFICATION_TYPES.newMentor,
+  data: { mentor_name: 'Sari', mentor_email: 'sari@contoh.test' },
+  read_at: null,
+}
+const enrollPaid = {
+  id: 'b',
+  type: NOTIFICATION_TYPES.newEnrollment,
+  data: { participant_name: 'Budi', course_name: 'Hidroponik', status: 'pending' },
+  read_at: null,
+}
+const enrollFree = {
+  id: 'c',
+  type: NOTIFICATION_TYPES.newEnrollment,
+  data: { participant_name: 'Ani', course_name: 'Kompos', status: 'approved' },
+  read_at: '2026-01-01',
+}
+const statusRejected = {
+  id: 'd',
+  type: NOTIFICATION_TYPES.enrollmentStatus,
+  data: { status: 'rejected', message: 'Mohon maaf, pendaftaran Anda ditolak.' },
+  read_at: null,
+}
+const all = [mentor, enrollPaid, enrollFree, statusRejected]
 
-describe('filterNotificationsForViewer', () => {
+describe('describeNotification', () => {
   it('memakai nama kelas notifikasi Laravel yang lengkap', () => {
     expect(NOTIFICATION_TYPES.newMentor).toBe('App\\Notifications\\NewMentorRegister')
+    expect(NOTIFICATION_TYPES.enrollmentStatus).toBe('App\\Notifications\\StatusEnrollment')
   })
 
-  it('admin melihat pendaftaran mentor dan pembayaran', () => {
-    expect(filterNotificationsForViewer(all, { role: 'admin' }).map((n) => n.id)).toEqual(['a', 'b', 'c'])
+  it('mentor baru membuka tab mentor pending', () => {
+    expect(describeNotification(mentor)).toMatchObject({
+      kind: 'mentor',
+      title: 'Sari mendaftar sebagai mentor',
+      link: '/user-management?tab=pending',
+    })
   })
 
-  it('mentor hanya melihat pembayaran', () => {
-    expect(filterNotificationsForViewer(all, { role: 'mentor' }).map((n) => n.id)).toEqual(['b', 'c'])
+  it('pendaftaran kursus menyebut peserta dan kursus, gratis dibedakan', () => {
+    expect(describeNotification(enrollPaid)).toMatchObject({
+      kind: 'enrollment',
+      title: 'Budi mendaftar di Hidroponik',
+      body: 'Menunggu pembayaran dan verifikasi',
+    })
+    expect(describeNotification(enrollFree).title).toBe('Ani bergabung di Kompos')
   })
 
-  it('peserta hanya melihat miliknya, walau ID berupa string', () => {
-    expect(filterNotificationsForViewer(all, { role: 'participant', userId: '42' }).map((n) => n.id)).toEqual(['b'])
-    expect(filterNotificationsForViewer(all, { role: 'participant', userId: null })).toEqual([])
+  it('status pendaftaran peserta (diterima/ditolak) ikut tampil', () => {
+    expect(describeNotification(statusRejected)).toMatchObject({
+      kind: 'status',
+      title: 'Pendaftaran kursus ditolak',
+      tone: 'danger',
+      link: '/transaksi',
+    })
+    expect(describeNotification({ ...statusRejected, data: { status: 'approved' } })).toMatchObject({
+      title: 'Pendaftaran kursus diterima',
+      link: '/student/course',
+    })
+  })
+
+  it('tipe tak dikenal tetap tampil dengan pesannya', () => {
+    expect(describeNotification({ id: 'x', type: 'App\\Notifications\\Lain', data: { message: 'Halo' } })).toMatchObject({
+      kind: 'other',
+      title: 'Halo',
+    })
   })
 
   it('countUnread menghitung yang belum dibaca', () => {
@@ -52,8 +97,8 @@ describe('useNotifications', () => {
   let client
   const latest = {}
 
-  function Probe({ name, role }) {
-    latest[name] = useNotifications({ role, userId: 42 })
+  function Probe({ name }) {
+    latest[name] = useNotifications()
     return null
   }
 
@@ -79,15 +124,16 @@ describe('useNotifications', () => {
     act(() =>
       root.render(
         <QueryClientProvider client={client}>
-          <Probe name="header" role="admin" />
-          <Probe name="halaman" role="admin" />
+          <Probe name="header" />
+          <Probe name="halaman" />
         </QueryClientProvider>,
       ),
     )
     await settle()
 
     expect(getAllNotifications).toHaveBeenCalledTimes(1)
-    expect(countUnread(latest.header.data)).toBe(2)
+    expect(latest.header.data.map((n) => n.id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(countUnread(latest.header.data)).toBe(3)
 
     // Halaman menandai semua dibaca lewat cache bersama -> badge header ikut 0
     act(() =>

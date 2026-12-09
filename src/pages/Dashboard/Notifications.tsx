@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
+  FiAlertCircle,
   FiBell,
   FiCheck,
   FiCheckCircle,
@@ -9,13 +10,14 @@ import {
   FiRefreshCw,
   FiTrash2,
   FiUserPlus,
+  FiXCircle,
 } from 'react-icons/fi'
 import { toast } from 'react-toastify'
 import DashboardLayout from '../../components/DashboardLayout'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent } from '../../components/ui/card'
-import { useAuth } from '../../hook/useAuth'
+import { confirmDialog } from '../../components/ui/confirm-dialog'
 import {
   clearAllNotifications,
   deleteNotification,
@@ -24,54 +26,123 @@ import {
 } from '../../utils/api/content/Notification'
 import {
   countUnread,
+  describeNotification,
   notificationKeys,
   useNotifications,
+  type NotificationKind,
   type NotificationRecord,
+  type NotificationView,
 } from '../../hooks/queries/notifications'
+
+type TabKey = 'all' | 'unread' | NotificationKind
+
+const NO_NOTIFICATIONS: NotificationRecord[] = []
+
+/** Tab jenis notifikasi dan teks pengantar per role. */
+const ROLE_SETUP: Record<string, { subtitle: string; kinds: Array<{ kind: NotificationKind; label: string }> }> = {
+  admin: {
+    subtitle: 'Pendaftaran mentor baru dan pendaftaran kursus di seluruh platform.',
+    kinds: [
+      { kind: 'mentor', label: 'Mentor Baru' },
+      { kind: 'enrollment', label: 'Pendaftaran Kursus' },
+    ],
+  },
+  mentor: {
+    subtitle: 'Peserta yang mendaftar di kursus Anda.',
+    kinds: [{ kind: 'enrollment', label: 'Pendaftaran Kursus' }],
+  },
+  participant: {
+    subtitle: 'Status pendaftaran dan pembayaran kursus Anda.',
+    kinds: [{ kind: 'status', label: 'Status Pendaftaran' }],
+  },
+}
+
+const TONE_BADGE: Record<NotificationView['tone'], 'warning' | 'success' | 'destructive' | 'neutral'> = {
+  warning: 'warning',
+  success: 'success',
+  danger: 'destructive',
+  neutral: 'neutral',
+}
+
+function KindIcon({ view }: { view: NotificationView }) {
+  if (view.kind === 'mentor') return <FiUserPlus className="w-5 h-5" />
+  if (view.kind === 'enrollment') return <FiCreditCard className="w-5 h-5" />
+  if (view.kind === 'status') return view.tone === 'danger' ? <FiXCircle className="w-5 h-5" /> : <FiCheckCircle className="w-5 h-5" />
+  return <FiBell className="w-5 h-5" />
+}
+
+function formatTime(iso?: string) {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 const Notifications: React.FC = () => {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'mentor' | 'payment'>('all')
+  const [activeTab, setActiveTab] = useState<TabKey>('all')
 
-  const userRole = localStorage.getItem('role') || user?.role || 'participant'
-  const isAdmin = userRole === 'admin'
+  const role = localStorage.getItem('role') || sessionStorage.getItem('role') || 'participant'
+  const setup = ROLE_SETUP[role] ?? ROLE_SETUP.participant
 
   const queryClient = useQueryClient()
   // Query bersama dengan badge di header: perubahan di sini langsung terlihat di badge
-  const notificationsQuery = useNotifications({
-    role: userRole,
-    userId: user?.id ?? localStorage.getItem('userId'),
-  })
-  const notifications: NotificationRecord[] = notificationsQuery.data ?? []
-  const loading = notificationsQuery.isPending || notificationsQuery.isFetching
+  const notificationsQuery = useNotifications()
+  const notifications = notificationsQuery.data ?? NO_NOTIFICATIONS
+  // Skeleton hanya saat pertama memuat; polling 30 detik tidak membuat daftar berkedip
+  const initialLoading = notificationsQuery.isPending
+  const refreshing = notificationsQuery.isFetching && !initialLoading
+
+  const items = useMemo(
+    () => notifications.map((n) => ({ record: n, view: describeNotification(n) })),
+    [notifications],
+  )
 
   // Perbarui cache langsung agar daftar dan badge berubah seketika;
   // query tetap dimuat ulang otomatis setelah mutasi API.
   const updateCache = (update: (list: NotificationRecord[]) => NotificationRecord[]) =>
-    queryClient.setQueryData<NotificationRecord[]>(notificationKeys.all, (prev) =>
-      update(prev ?? []),
-    )
+    queryClient.setQueryData<NotificationRecord[]>(notificationKeys.all, (prev) => update(prev ?? []))
+
+  const markReadInCache = (id: string) =>
+    updateCache((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: n.read_at || new Date().toISOString() } : n)))
 
   const unreadCount = countUnread(notifications)
+  const countByKind = (kind: NotificationKind) => items.filter((i) => i.view.kind === kind).length
 
-  const visibleNotifications = notifications.filter((n) => {
-    if (activeTab === 'unread') return !n.read_at
-    if (activeTab === 'mentor') return n.type === 'App\\Notifications\\NewMentorRegister'
-    if (activeTab === 'payment') return n.type === 'App\\Notifications\\NewEnrollment'
-    return true
+  const tabs: Array<{ key: TabKey; label: string; count: number }> = [
+    { key: 'all', label: 'Semua', count: items.length },
+    { key: 'unread', label: 'Belum Dibaca', count: unreadCount },
+    ...setup.kinds.map(({ kind, label }) => ({ key: kind as TabKey, label, count: countByKind(kind) })),
+  ]
+
+  const visibleItems = items.filter(({ record, view }) => {
+    if (activeTab === 'all') return true
+    if (activeTab === 'unread') return !record.read_at
+    return view.kind === activeTab
   })
 
   const handleMarkAsRead = async (id: string) => {
     try {
       await markNotificationAsRead(id)
-      updateCache((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)),
-      )
-      toast.success('Ditandai sudah dibaca')
+      markReadInCache(id)
     } catch {
       toast.error('Gagal menandai notifikasi')
     }
+  }
+
+  // "Lihat": tandai dibaca lalu buka halaman tujuan
+  const handleOpen = (record: NotificationRecord, view: NotificationView) => {
+    if (!record.read_at) {
+      markReadInCache(record.id)
+      markNotificationAsRead(record.id).catch(() => {})
+    }
+    if (view.link) navigate(view.link)
   }
 
   const handleDelete = async (id: string) => {
@@ -87,9 +158,7 @@ const Notifications: React.FC = () => {
   const handleMarkAll = async () => {
     try {
       await markAllNotificationsAsRead()
-      updateCache((prev) =>
-        prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })),
-      )
+      updateCache((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })))
       toast.success('Semua notifikasi ditandai sudah dibaca')
     } catch {
       toast.error('Gagal memperbarui notifikasi')
@@ -97,9 +166,16 @@ const Notifications: React.FC = () => {
   }
 
   const handleClearAll = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Hapus semua notifikasi?',
+      text: `${notifications.length} notifikasi akan dihapus permanen dan tidak bisa dikembalikan.`,
+      confirmText: 'Ya, hapus semua',
+    })
+    if (!confirmed) return
     try {
       await clearAllNotifications()
       updateCache(() => [])
+      setActiveTab('all')
       toast.success('Semua notifikasi dihapus')
     } catch {
       toast.error('Gagal menghapus semua notifikasi')
@@ -113,16 +189,19 @@ const Notifications: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">Notifikasi</h1>
-              {unreadCount > 0 && <Badge variant="primary">{unreadCount} Baru</Badge>}
+              {unreadCount > 0 && <Badge variant="primary">{unreadCount} belum dibaca</Badge>}
             </div>
-            <p className="text-sm text-[#4A5A4A]">
-              Pantau pendaftaran mentor baru dan aktivitas pendaftaran kursus.
-            </p>
+            <p className="text-sm text-[#4A5A4A]">{setup.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => notificationsQuery.refetch()} disabled={loading}>
-              <FiRefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Muat Ulang</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => notificationsQuery.refetch()}
+              disabled={notificationsQuery.isFetching}
+            >
+              <FiRefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Memuat…' : 'Muat Ulang'}</span>
             </Button>
             {unreadCount > 0 && (
               <Button variant="subtle" size="sm" onClick={handleMarkAll}>
@@ -139,32 +218,27 @@ const Notifications: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { key: 'all', label: `Semua (${notifications.length})` },
-              { key: 'unread', label: `Belum Dibaca (${unreadCount})` },
-              ...(isAdmin ? [{ key: 'mentor' as const, label: 'Pendaftaran Mentor' }] : []),
-              { key: 'payment', label: 'Pendaftaran Kursus' },
-            ] as Array<{ key: 'all' | 'unread' | 'mentor' | 'payment'; label: string }>
-          ).map((tab) => (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring notifikasi">
+          {tabs.map((tab) => (
             <Button
               key={tab.key}
               size="sm"
+              role="tab"
+              aria-selected={activeTab === tab.key}
               variant={activeTab === tab.key ? 'primary' : 'outline'}
               onClick={() => setActiveTab(tab.key)}
             >
-              {tab.label}
+              {tab.label} ({tab.count})
             </Button>
           ))}
         </div>
 
-        {loading ? (
+        {initialLoading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <Card key={i}>
                 <CardContent className="p-4 animate-pulse flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-[#F0F7E0]" />
+                  <div className="w-10 h-10 rounded-xl bg-[#F0F7E0]" />
                   <div className="flex-1 space-y-2">
                     <div className="h-4 bg-[#F0F7E0] rounded w-1/3" />
                     <div className="h-3 bg-[#F7FAF7] rounded w-2/3" />
@@ -173,101 +247,105 @@ const Notifications: React.FC = () => {
               </Card>
             ))}
           </div>
-        ) : visibleNotifications.length === 0 ? (
+        ) : notificationsQuery.isError && notifications.length === 0 ? (
+          <Card>
+            <CardContent className="p-10 text-center space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+                <FiAlertCircle className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-[#1A1F1A]">Notifikasi gagal dimuat</h3>
+              <p className="text-sm text-[#4A5A4A]">Periksa koneksi Anda, lalu coba lagi.</p>
+              <Button size="sm" onClick={() => notificationsQuery.refetch()}>
+                Coba Lagi
+              </Button>
+            </CardContent>
+          </Card>
+        ) : visibleItems.length === 0 ? (
           <Card>
             <CardContent className="p-10 text-center space-y-2">
               <div className="w-12 h-12 mx-auto rounded-full bg-[#F0F7E0] text-[#587B18] flex items-center justify-center">
                 <FiBell className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-[#1A1F1A]">Tidak ada notifikasi</h3>
+              <h3 className="text-base font-bold text-[#1A1F1A]">
+                {activeTab === 'unread' && items.length > 0 ? 'Semua sudah dibaca' : 'Tidak ada notifikasi'}
+              </h3>
               <p className="text-sm text-[#4A5A4A]">
-                Semua pemberitahuan terbaru Anda akan muncul di sini.
+                {activeTab === 'all'
+                  ? 'Pemberitahuan terbaru Anda akan muncul di sini.'
+                  : 'Tidak ada notifikasi untuk filter ini.'}
               </p>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
-            {visibleNotifications.map((item) => {
-              const isMentorNotif = item.type === 'App\\Notifications\\NewMentorRegister'
-              const unread = !item.read_at
+          <ul className="space-y-3">
+            {visibleItems.map(({ record, view }) => {
+              const unread = !record.read_at
               return (
-                <Card
-                  key={item.id}
-                  className={unread ? 'border-[#587B18]/50 bg-[#F7FAF7]' : 'bg-white'}
-                >
-                  <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#F0F7E0] text-[#587B18] flex items-center justify-center shrink-0">
-                        {isMentorNotif ? (
-                          <FiUserPlus className="w-5 h-5" />
-                        ) : (
-                          <FiCreditCard className="w-5 h-5" />
-                        )}
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={isMentorNotif ? 'warning' : 'success'}>
-                            {isMentorNotif ? 'Mentor Baru' : 'Pendaftaran'}
-                          </Badge>
-                          {unread && <Badge variant="primary">Baru</Badge>}
-                          {item.created_at && (
-                            <span className="text-xs text-[#4A5A4A]">
-                              {new Date(item.created_at).toLocaleDateString('id-ID', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                              })}
-                            </span>
-                          )}
+                <li key={record.id}>
+                  <Card className={unread ? 'border-[#587B18]/50 bg-[#F7FAF7]' : 'bg-white'}>
+                    <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                            view.tone === 'danger' ? 'bg-red-50 text-red-600' : 'bg-[#F0F7E0] text-[#587B18]'
+                          }`}
+                        >
+                          <KindIcon view={view} />
                         </div>
-                        <p className="text-sm font-semibold text-[#1A1F1A]">
-                          {item.data?.title ||
-                            item.data?.message ||
-                            (isMentorNotif
-                              ? `Pendaftaran mentor baru: ${item.data?.mentor_name || ''}`
-                              : `Pendaftaran kursus: ${item.data?.course_title || ''}`)}
-                        </p>
-                        {item.data?.message && item.data?.title && (
-                          <p className="text-xs text-[#4A5A4A]">{item.data.message}</p>
-                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={TONE_BADGE[view.tone]}>{view.label}</Badge>
+                            {unread && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#587B18]">
+                                <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-[#587B18]" />
+                                Belum dibaca
+                              </span>
+                            )}
+                            {record.created_at && (
+                              <time dateTime={record.created_at} className="text-xs text-[#4A5A4A]">
+                                {formatTime(record.created_at)}
+                              </time>
+                            )}
+                          </div>
+                          <p className={`text-sm text-[#1A1F1A] ${unread ? 'font-semibold' : 'font-medium'}`}>{view.title}</p>
+                          {view.body && <p className="text-xs text-[#4A5A4A]">{view.body}</p>}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                      <Button
-                        size="sm"
-                        variant="subtle"
-                        onClick={() =>
-                          navigate(isMentorNotif ? '/user-management' : '/enrollment-dashboard')
-                        }
-                      >
-                        Lihat
-                      </Button>
-                      {unread && (
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {view.link && (
+                          <Button size="sm" variant="subtle" onClick={() => handleOpen(record, view)}>
+                            Lihat
+                          </Button>
+                        )}
+                        {unread && (
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            onClick={() => handleMarkAsRead(record.id)}
+                            title="Tandai sudah dibaca"
+                            aria-label="Tandai sudah dibaca"
+                          >
+                            <FiCheck className="w-4 h-4" />
+                          </Button>
+                        )}
                         <Button
                           size="icon"
-                          variant="outline"
-                          onClick={() => handleMarkAsRead(item.id)}
-                          title="Tandai sudah dibaca"
+                          variant="ghost"
+                          onClick={() => handleDelete(record.id)}
+                          title="Hapus notifikasi"
+                          aria-label="Hapus notifikasi"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
                         >
-                          <FiCheck className="w-4 h-4" />
+                          <FiTrash2 className="w-4 h-4" />
                         </Button>
-                      )}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => handleDelete(item.id)}
-                        title="Hapus notifikasi"
-                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                      >
-                        <FiTrash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
       </div>
     </DashboardLayout>

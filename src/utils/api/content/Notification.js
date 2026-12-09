@@ -2,7 +2,7 @@
  * NOTIFICATION MANAGEMENT API
  *
  * Fungsi yang tersedia:
- * - getAllNotifications: Ambil semua notifikasi (terutama payment)
+ * - getAllNotifications: Ambil semua notifikasi pengguna yang login
  * - markNotificationAsRead: Mark notifikasi sebagai sudah dibaca
  * - deleteNotification: Hapus notifikasi tunggal
  * - markAllNotificationsAsRead: Mark semua notifikasi sebagai sudah dibaca
@@ -17,93 +17,40 @@ import { cachedRequest, userCacheKey } from '../config/requestCache'
 // tetap lebih pendek dari interval polling 30 detik di DashboardHeader.
 const NOTIFICATIONS_CACHE_TTL = 2 * 1000
 
-// Ambil semua notifikasi (terutama payment notifications)
+/**
+ * Ambil semua notifikasi milik pengguna yang login, terbaru lebih dulu.
+ *
+ * Error diteruskan ke pemanggil (TanStack Query sudah mencoba ulang sekali). Sebelumnya
+ * error diubah menjadi daftar kosong, sehingga gagal memuat tampil sebagai
+ * "Tidak ada notifikasi".
+ */
 export async function getAllNotifications() {
-  try {
-    // Sesuai Postman: {{Base_url}}/api/notifications
-    const resJson = await cachedRequest(
-      userCacheKey('/notifications'),
-      () => api.get('/notifications').then((res) => res.data),
-      NOTIFICATIONS_CACHE_TTL,
-    )
+  const resJson = await cachedRequest(
+    userCacheKey('/notifications'),
+    () => api.get('/notifications').then((res) => res.data),
+    NOTIFICATIONS_CACHE_TTL,
+  )
 
-    // Handle berbagai format response
-    let notifications = []
-    if (resJson && resJson.data && Array.isArray(resJson.data)) {
-      notifications = resJson.data
-    } else if (Array.isArray(resJson)) {
-      notifications = resJson
-    } else if (
-      resJson &&
-      resJson.notifications &&
-      Array.isArray(resJson.notifications)
-    ) {
-      notifications = resJson.notifications
-    } else {
-      return []
-    }
+  // Backend: { message, data: [...] }
+  const notifications = Array.isArray(resJson?.data)
+    ? resJson.data
+    : Array.isArray(resJson)
+      ? resJson
+      : Array.isArray(resJson?.notifications)
+        ? resJson.notifications
+        : []
 
-    // Transform notification data to match frontend format
-    const transformedNotifications = notifications.map((notification) => ({
+  return notifications
+    .map((notification) => ({
       id: notification.id,
-      title: notification.data?.message || 'Pembayaran Course',
-      message:
-        notification.data?.message ||
-        'Student telah melakukan pembayaran course',
+      type: notification.type,
+      data: notification.data,
       read_at: notification.read_at,
       created_at: notification.created_at,
-      data: notification.data,
-      type: notification.type,
       notifiable_type: notification.notifiable_type,
       notifiable_id: notification.notifiable_id,
     }))
-
-    // Sort notifications by created_at (newest first)
-    return transformedNotifications.sort(
-      (a, b) => new Date(b.created_at) - new Date(a.created_at),
-    )
-  } catch (error) {
-    // Handle specific error types
-    if (error.code === 'ERR_CONNECTION_CLOSED' || error.code === 'ERR_NETWORK') {
-      // Retry after 3 seconds
-      return new Promise((resolve) => {
-        setTimeout(async () => {
-          try {
-            const retryResponse = await api.get('/notifications')
-            const retryData = retryResponse.data
-            let retryNotifications = []
-            
-            if (retryData && retryData.data && Array.isArray(retryData.data)) {
-              retryNotifications = retryData.data
-            } else if (Array.isArray(retryData)) {
-              retryNotifications = retryData
-            } else if (retryData && retryData.notifications && Array.isArray(retryData.notifications)) {
-              retryNotifications = retryData.notifications
-            }
-            
-            const transformed = retryNotifications.map((notification) => ({
-              id: notification.id,
-              title: notification.data?.message || 'Pembayaran Course',
-              message: notification.data?.message || 'Student telah melakukan pembayaran course',
-              read_at: notification.read_at,
-              created_at: notification.created_at,
-              data: notification.data,
-              type: notification.type,
-              notifiable_type: notification.notifiable_type,
-              notifiable_id: notification.notifiable_id,
-            }))
-            
-            resolve(transformed.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)))
-          } catch {
-            resolve([])
-          }
-        }, 3000)
-      })
-    }
-    
-    // Return empty array for other errors
-    return []
-  }
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 }
 
 // Mark notification as read
