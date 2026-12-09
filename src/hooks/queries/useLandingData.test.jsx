@@ -46,7 +46,8 @@ function render(client) {
 
 // Tunggu sampai semua query selesai (beberapa putaran microtask/timer)
 async function flush() {
-  for (let i = 0; i < 20 && latest?.loading !== false; i++) {
+  const until = Date.now() + 2000
+  while (latest?.loading !== false && Date.now() < until) {
     await act(() => new Promise((r) => setTimeout(r, 5)))
   }
 }

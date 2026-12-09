@@ -34,8 +34,12 @@ function render(useHook) {
   )
 }
 
+// Tunggu sampai semua query selesai (maks. 2 detik), bukan jeda tetap, agar tidak rapuh saat mesin sibuk
 async function settle() {
-  for (let i = 0; i < 20; i++) await act(() => new Promise((r) => setTimeout(r, 5)))
+  const until = Date.now() + 2000
+  do {
+    await act(() => new Promise((r) => setTimeout(r, 5)))
+  } while (client.isFetching() > 0 && Date.now() < until)
 }
 
 beforeEach(() => {
