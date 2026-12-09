@@ -1,8 +1,10 @@
 
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { FaGoogle, FaSpinner, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa'
+import { FaSpinner, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa'
 import { toast } from 'react-toastify'
+import { Button } from '../../components/ui/button'
+import { Card, CardContent } from '../../components/ui/card'
 import { 
   processGoogleAuthCallback, 
   saveAuthData, 
@@ -154,162 +156,92 @@ const GoogleAuthCallback = () => {
   const getStatusIcon = () => {
     switch (status) {
       case 'processing':
-        return <FaSpinner className="w-12 h-12 text-blue-500 animate-spin" />
+        return <FaSpinner className="w-10 h-10 text-[#587B18] animate-spin" />
       case 'success':
-        return <FaCheckCircle className="w-12 h-12 text-green-500" />
+        return <FaCheckCircle className="w-10 h-10 text-[#587B18]" />
       case 'error':
-        return <FaExclamationCircle className="w-12 h-12 text-red-500" />
+        return <FaExclamationCircle className="w-10 h-10 text-red-600" />
       default:
-        return <FaGoogle className="w-12 h-12 text-gray-500" />
+        return <FaSpinner className="w-10 h-10 text-[#587B18] animate-spin" />
     }
   }
 
   const getStatusColor = () => {
     switch (status) {
       case 'processing':
-        return 'bg-blue-50 border-blue-200'
+        return 'border-[#DDEADD]'
       case 'success':
-        return 'bg-green-50 border-green-200'
+        return 'border-[#587B18]/40'
       case 'error':
-        return 'bg-red-50 border-red-200'
+        return 'border-red-200'
       default:
-        return 'bg-gray-50 border-gray-200'
+        return 'border-[#DDEADD]'
     }
   }
 
   const getStatusTextColor = () => {
     switch (status) {
       case 'processing':
-        return 'text-gray-600'
+        return 'text-[#4A5A4A]'
       case 'success':
-        return 'text-green-600'
+        return 'text-[#1A4602]'
       case 'error':
         return 'text-red-600'
       default:
-        return 'text-gray-600'
+        return 'text-[#4A5A4A]'
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      {/* Background decorations */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float animation-delay-2000"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-float animation-delay-4000"></div>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-[#F7FAF7] px-4">
+      <div className="w-full max-w-md space-y-5">
+        <Card className={`border ${getStatusColor()}`}>
+          <CardContent className="p-8 text-center space-y-5">
+            <div className="w-16 h-16 mx-auto rounded-full bg-[#F0F7E0] border border-[#DDEADD] flex items-center justify-center">
+              {getStatusIcon()}
+            </div>
 
-      {/* Main content */}
-      <div className="relative z-10 w-full max-w-md px-4 sm:px-6">
-        <div className={`bg-white rounded-2xl shadow-xl p-6 sm:p-8 border-2 transition-all duration-500 ${getStatusColor()}`}>
-          {/* Google logo and icon */}
-          <div className="flex justify-center mb-6">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur-lg opacity-30"></div>
-              <div className="relative bg-white rounded-full p-4 shadow-lg">
-                {getStatusIcon()}
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1A1F1A]">
+                Autentikasi Google
+              </h2>
+              <p className={`text-sm sm:text-base ${getStatusTextColor()}`}>
+                {message}
+              </p>
+            </div>
+
+            {status === 'processing' && (
+              <div className="w-full bg-[#F0F7E0] rounded-full h-2 overflow-hidden">
+                <div className="bg-[#587B18] h-full rounded-full w-2/3 animate-pulse" />
               </div>
-            </div>
-          </div>
+            )}
 
-          {/* Title */}
-          <h2 className="text-xl sm:text-2xl font-bold text-center text-gray-900 mb-2">
-            Autentikasi Google
-          </h2>
+            {status === 'success' && (
+              <div className="inline-flex items-center justify-center gap-2 text-[#1A4602] text-sm font-semibold">
+                <FaCheckCircle className="w-4 h-4 text-[#587B18]" />
+                <span>Autentikasi berhasil</span>
+              </div>
+            )}
 
-          {/* Message */}
-          <p className={`text-center text-sm sm:text-base mb-6 transition-all duration-300 ${getStatusTextColor()}`}>
-            {message}
-          </p>
+            {status === 'error' && (
+              <Button variant="primary" className="w-full" onClick={() => navigate('/login')}>
+                Kembali ke Halaman Login
+              </Button>
+            )}
+          </CardContent>
+        </Card>
 
-          {/* Progress bar for processing state */}
-          {status === 'processing' && (
-            <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-full rounded-full animate-progress"></div>
-            </div>
-          )}
-
-          {/* Additional info for success state */}
-          {status === 'success' && (
-            <div className="flex items-center justify-center space-x-2 text-green-600">
-              <FaCheckCircle className="w-5 h-5" />
-              <span className="text-sm font-medium">Autentikasi berhasil</span>
-            </div>
-          )}
-
-          {/* Link back to login for error state */}
-          {status === 'error' && (
-            <div className="text-center mt-4">
-              <button
-                onClick={() => navigate('/login')}
-                className="text-blue-600 hover:text-blue-700 text-sm font-medium hover:underline transition-colors"
-              >
-                Kembali ke halaman login
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Footer info */}
-        <div className="text-center mt-6">
-          <p className="text-gray-500 text-xs sm:text-sm">
-            Mengalami masalah? {' '}
-            <a 
-              href="/help-center" 
-              className="text-blue-600 hover:text-blue-700 hover:underline transition-colors"
-            >
-              Hubungi bantuan
-            </a>
-          </p>
-        </div>
+        <p className="text-center text-xs text-[#4A5A4A]">
+          Butuh bantuan?{' '}
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="text-[#587B18] font-semibold hover:underline"
+          >
+            Kembali ke Login
+          </button>
+        </p>
       </div>
-
-      {/* Inline styles for animations */}
-      <style>{`
-        @keyframes float {
-          0%, 100% {
-            transform: translate(0px, 0px) scale(1);
-          }
-          33% {
-            transform: translate(15px, -25px) scale(1.05);
-          }
-          66% {
-            transform: translate(-10px, 10px) scale(0.95);
-          }
-        }
-
-        @keyframes progress {
-          0% {
-            width: 0%;
-          }
-          100% {
-            width: 100%;
-          }
-        }
-
-        .animate-float {
-          animation: float 8s infinite ease-in-out;
-        }
-
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-
-        .animate-progress {
-          animation: progress 2s ease-in-out infinite;
-        }
-
-        /* Mobile optimizations */
-        @media (max-width: 640px) {
-          .animate-float {
-            animation-duration: 10s;
-          }
-        }
-      `}</style>
     </div>
   )
 }

@@ -1,34 +1,38 @@
 import React from 'react'
+import { Button } from './ui/button'
+import { Card, CardContent } from './ui/card'
 
-// Simple Error Component
-const ErrorComponent = ({ message = 'An error occurred' }) => {
+const ErrorComponent = ({ message = 'Terjadi kesalahan pada aplikasi' }) => {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">
-          Oops! Something went wrong
-        </h1>
-        <p className="text-gray-600 mb-6">{message}</p>
-        <div className="space-y-4">
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full bg-pink-600 text-white px-6 py-3 rounded-lg hover:bg-pink-700"
-          >
-            Refresh Page
-          </button>
-          <button
-            onClick={() => window.history.back()}
-            className="w-full bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300"
-          >
-            Go Back
-          </button>
-        </div>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-[#F7FAF7] px-4">
+      <Card className="max-w-md w-full border-[#DDEADD]">
+        <CardContent className="p-8 text-center space-y-5">
+          <h1 className="text-2xl font-bold text-[#1A1F1A]">
+            Oops! Terjadi Kesalahan
+          </h1>
+          <p className="text-sm text-[#4A5A4A]">{message}</p>
+          <div className="space-y-3 pt-2">
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={() => window.location.reload()}
+            >
+              Muat Ulang Halaman
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => window.history.back()}
+            >
+              Kembali
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
 
-// Error Boundary
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props)
@@ -45,7 +49,7 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
-      return <ErrorComponent message="Something went wrong in the application" />
+      return <ErrorComponent message="Terjadi kesalahan pada aplikasi." />
     }
     return this.props.children
   }

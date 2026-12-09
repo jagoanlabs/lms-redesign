@@ -1,4 +1,4 @@
-import React from 'react'
+﻿import React from 'react'
 import {
   FaRegFileAlt,
   FaPlay,
@@ -109,15 +109,15 @@ export const getContentTypeInfo = (contentType, hasContent = false) => {
   switch (contentType) {
     case 'video':
       return {
-        icon: <FaPlay className="text-blue-500" />,
+        icon: <FaPlay className="text-[#587B18]" />,
         label: 'Video',
-        color: 'text-blue-700'
+        color: 'text-[#1A4602]'
       }
     case 'slide':
       return {
-        icon: <FaRegFileAlt className="text-purple-500" />,
+        icon: <FaRegFileAlt className="text-[#587B18]" />,
         label: 'Slide',
-        color: 'text-purple-700'
+        color: 'text-[#1A4602]'
       }
     case 'text':
       return {
@@ -172,13 +172,13 @@ export const getItemIcon = (type, contentType) => {
     if (!contentType) return null
     
     if (contentType === 'slide')
-      return <FaRegFileAlt className="text-purple-400 text-lg mr-1" />
+      return <FaRegFileAlt className="text-[#587B18] text-lg mr-1" />
     if (contentType === 'text')
       return <FaRegFileAlt className="text-green-500 text-lg mr-1" />
     if (contentType === 'audio')
       return <FaRegFileAudio className="text-orange-500 text-lg mr-1" />
     if (contentType === 'video')
-      return <FaRegFileAlt className="text-blue-500 text-lg mr-1" />
+      return <FaRegFileAlt className="text-[#587B18] text-lg mr-1" />
     return null
   }
   if (type === 'quiz')

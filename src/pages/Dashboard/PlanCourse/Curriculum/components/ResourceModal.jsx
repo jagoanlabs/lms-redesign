@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+﻿import React, { useState, useEffect } from 'react'
 import { FaTimes, FaUpload, FaSearch, FaFileAlt, FaVideo, FaFilePdf, FaFileAudio, FaImages, FaSpinner } from 'react-icons/fa'
 import { getAllResources, addFile, getImageUrl } from '../../../../../utils/api/content/ResourceSideApi'
 
@@ -199,7 +199,7 @@ const ResourceModal = ({
               onClick={() => setActiveTab('library')}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                 activeTab === 'library'
-                  ? 'bg-pink-100 text-pink-700'
+                  ? 'bg-[#F0F7E0] text-[#1A4602]'
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -209,7 +209,7 @@ const ResourceModal = ({
               onClick={() => setActiveTab('upload')}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                 activeTab === 'upload'
-                  ? 'bg-pink-100 text-pink-700'
+                  ? 'bg-[#F0F7E0] text-[#1A4602]'
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
@@ -228,7 +228,7 @@ const ResourceModal = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#587B18]"
                     placeholder="Cari resource..."
                   />
                 </div>
@@ -241,7 +241,7 @@ const ResourceModal = ({
                       onClick={() => setFilterType(type)}
                       className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                         filterType === type
-                          ? 'bg-pink-100 text-pink-700'
+                          ? 'bg-[#F0F7E0] text-[#1A4602]'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                     >
@@ -254,7 +254,7 @@ const ResourceModal = ({
               <div className="max-h-96 overflow-y-auto">
                 {loadingResources ? (
                   <div className="flex items-center justify-center py-8">
-                    <FaSpinner className="w-6 h-6 animate-spin text-pink-600 mr-2" />
+                    <FaSpinner className="w-6 h-6 animate-spin text-[#587B18] mr-2" />
                     <span className="text-gray-600">Loading resources...</span>
                   </div>
                 ) : filteredLibraryResources.length === 0 ? (
@@ -274,8 +274,8 @@ const ResourceModal = ({
                           onClick={() => handleSelectResource(resource)}
                           className={`p-4 border rounded-lg text-left transition-colors ${
                             isSelected
-                              ? 'border-pink-500 bg-pink-50'
-                              : 'border-gray-200 hover:border-pink-300 hover:bg-pink-50'
+                              ? 'border-[#587B18] bg-[#F0F7E0]'
+                              : 'border-gray-200 hover:border-[#587B18]/50 hover:bg-[#F0F7E0]'
                           }`}
                         >
                           <div className="flex items-start space-x-3">
@@ -283,11 +283,11 @@ const ResourceModal = ({
                             <div className="flex-1 min-w-0">
                               <h3 className="font-medium text-gray-900 truncate">{resource.name}</h3>
                               <p className="text-sm text-gray-500 mt-1">
-                                {resource.type} • {formatDate(resource.createdAt)}
+                                {resource.type} â€¢ {formatDate(resource.createdAt)}
                               </p>
                             </div>
                             {isSelected && (
-                              <div className="text-pink-600">
+                              <div className="text-[#587B18]">
                                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                 </svg>
@@ -328,7 +328,7 @@ const ResourceModal = ({
                     )}
                     <div className="flex-1 min-w-0">
                       <h5 className="font-medium text-gray-900 truncate">{selectedResource.name}</h5>
-                      <p className="text-sm text-gray-500">{selectedResource.type} • {formatDate(selectedResource.createdAt)}</p>
+                      <p className="text-sm text-gray-500">{selectedResource.type} â€¢ {formatDate(selectedResource.createdAt)}</p>
                     </div>
                   </div>
                 </div>
@@ -346,7 +346,7 @@ const ResourceModal = ({
                   <button
                     onClick={handleAddSelectedResource}
                     disabled={!selectedResource}
-                    className="px-6 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-6 py-2 bg-[#587B18] text-white rounded-lg hover:bg-[#1A4602] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     Add Resource
                   </button>
@@ -366,7 +366,7 @@ const ResourceModal = ({
                   type="text"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#587B18]"
                   placeholder="Enter a title for this resource"
                 />
               </div>
@@ -428,7 +428,7 @@ const ResourceModal = ({
                           <span className="text-sm font-medium text-gray-700 truncate">{uploadFile.name}</span>
                         </div>
                         <div className="text-sm text-gray-500">
-                          {formatFileSize(uploadFile.size)} • {uploadFile.type || 'Unknown type'}
+                          {formatFileSize(uploadFile.size)} â€¢ {uploadFile.type || 'Unknown type'}
                         </div>
                       </div>
                     </div>
@@ -446,7 +446,7 @@ const ResourceModal = ({
                 <button
                   onClick={handleUpload}
                   disabled={!uploadFile || !uploadTitle.trim() || isUploading}
-                  className="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {isUploading ? 'Uploading...' : 'Upload & Add'}
                 </button>

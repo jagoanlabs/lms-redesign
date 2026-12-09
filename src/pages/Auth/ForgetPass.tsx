@@ -189,7 +189,7 @@ const ForgetPass = () => {
         <div
           className={`w-10 h-10 flex items-center justify-center rounded-full border-2 transition-all duration-300 ${
             step >= 1
-              ? 'border-pink-500 bg-pink-500 text-white shadow-lg shadow-pink-500/25'
+              ? 'border-[#587B18] bg-[#587B18] text-white shadow-lg shadow-[#587B18]/20'
               : 'border-gray-300 bg-gray-100 text-gray-400'
           }`}
         >
@@ -201,7 +201,7 @@ const ForgetPass = () => {
         </div>
         <div className="ml-2 hidden sm:block">
           <p
-            className={`text-xs font-medium ${step >= 1 ? 'text-pink-600' : 'text-gray-400'}`}
+            className={`text-xs font-medium ${step >= 1 ? 'text-[#587B18]' : 'text-gray-400'}`}
           >
             Email
           </p>
@@ -212,7 +212,7 @@ const ForgetPass = () => {
       <div
         className={`flex-1 h-1 mx-4 transition-all duration-500 ${
           step >= 2
-            ? 'bg-gradient-to-r from-pink-500 to-rose-500'
+            ? 'bg-gradient-to-r from-[#587B18] to-[#1A4602]'
             : 'bg-gray-200'
         }`}
       />
@@ -222,7 +222,7 @@ const ForgetPass = () => {
         <div
           className={`w-10 h-10 flex items-center justify-center rounded-full border-2 transition-all duration-300 ${
             step >= 2
-              ? 'border-pink-500 bg-pink-500 text-white shadow-lg shadow-pink-500/25'
+              ? 'border-[#587B18] bg-[#587B18] text-white shadow-lg shadow-[#587B18]/20'
               : 'border-gray-300 bg-gray-100 text-gray-400'
           }`}
         >
@@ -234,7 +234,7 @@ const ForgetPass = () => {
         </div>
         <div className="ml-2 hidden sm:block">
           <p
-            className={`text-xs font-medium ${step >= 2 ? 'text-pink-600' : 'text-gray-400'}`}
+            className={`text-xs font-medium ${step >= 2 ? 'text-[#587B18]' : 'text-gray-400'}`}
           >
             Verifikasi
           </p>
@@ -245,7 +245,7 @@ const ForgetPass = () => {
       <div
         className={`flex-1 h-1 mx-4 transition-all duration-500 ${
           step >= 3
-            ? 'bg-gradient-to-r from-pink-500 to-rose-500'
+            ? 'bg-gradient-to-r from-[#587B18] to-[#1A4602]'
             : 'bg-gray-200'
         }`}
       />
@@ -255,7 +255,7 @@ const ForgetPass = () => {
         <div
           className={`w-10 h-10 flex items-center justify-center rounded-full border-2 transition-all duration-300 ${
             step === 3
-              ? 'border-pink-500 bg-pink-500 text-white shadow-lg shadow-pink-500/25'
+              ? 'border-[#587B18] bg-[#587B18] text-white shadow-lg shadow-[#587B18]/20'
               : 'border-gray-300 bg-gray-100 text-gray-400'
           }`}
         >
@@ -263,7 +263,7 @@ const ForgetPass = () => {
         </div>
         <div className="ml-2 hidden sm:block">
           <p
-            className={`text-xs font-medium ${step === 3 ? 'text-pink-600' : 'text-gray-400'}`}
+            className={`text-xs font-medium ${step === 3 ? 'text-[#587B18]' : 'text-gray-400'}`}
           >
             Password
           </p>
@@ -358,28 +358,21 @@ const ForgetPass = () => {
   return (
     <React.Fragment>
 
-      {/* Background dengan gradient pink yang diperbaiki */}
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 via-rose-50 to-pink-100 relative overflow-hidden">
-        {/* Background Pattern */}
+      <div className="min-h-screen flex items-center justify-center bg-[#F7FAF7] relative overflow-hidden">
         <div className="absolute inset-0 opacity-[0.02]">
           <div className="absolute inset-0 bg-grid-pattern"></div>
         </div>
 
-        {/* Floating Elements dengan animasi yang diperbaiki */}
-        <div className="absolute top-20 left-20 w-32 h-32 bg-gradient-to-r from-pink-400 to-rose-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
-        <div className="absolute top-40 right-20 w-32 h-32 bg-gradient-to-r from-purple-400 to-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float animation-delay-2000"></div>
-        <div className="absolute -bottom-8 left-40 w-32 h-32 bg-gradient-to-r from-rose-400 to-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float animation-delay-4000"></div>
-
         {/* Main Container dengan responsivitas yang diperbaiki */}
         <div className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white/95 backdrop-blur-sm rounded-2xl sm:rounded-3xl shadow-xl border border-pink-200/50 p-6 sm:p-8 lg:p-10">
+          <div className="bg-white/95 backdrop-blur-sm rounded-2xl sm:rounded-3xl shadow-xl border border-[#DDEADD]/50 p-6 sm:p-8 lg:p-10">
             {/* Header Section */}
             <div className="text-center mb-6 sm:mb-8">
-              <div className="w-16 h-16 bg-gradient-to-r from-pink-500 to-rose-600 rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-lg">
+              <div className="w-16 h-16 bg-gradient-to-r from-[#587B18] to-[#1A4602] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-lg">
                 <FaLock className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-pink-600 to-rose-600 bg-clip-text text-transparent mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-[#587B18] to-[#1A4602] bg-clip-text text-transparent mb-2">
                 Lupa Kata Sandi?
               </h1>
               <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
@@ -394,8 +387,8 @@ const ForgetPass = () => {
             {step === 1 && (
               <div className="animate-slideIn">
                 <div className="text-center mb-6">
-                  <div className="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <FaEnvelope className="w-6 h-6 text-pink-600" />
+                  <div className="w-12 h-12 bg-[#F0F7E0] rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <FaEnvelope className="w-6 h-6 text-[#587B18]" />
                   </div>
                   <p className="text-gray-600 text-sm leading-relaxed max-w-md mx-auto">
                     Masukkan email akun Anda, kami akan mengirimkan kode OTP ke
@@ -423,13 +416,13 @@ const ForgetPass = () => {
                       className={`w-full px-4 py-3.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-200 bg-white ${
                         errors.email
                           ? 'border-red-300 focus:ring-red-500'
-                          : 'border-gray-300 focus:ring-pink-500 hover:border-gray-400'
+                          : 'border-gray-300 focus:ring-[#587B18] hover:border-gray-400'
                       }`}
                       required
                     />
                     {errors.email && (
                       <p className="text-sm text-red-600 flex items-center gap-1 animate-slideIn">
-                        <span>⚠️</span> {errors.email}
+                        <span>âš ï¸</span> {errors.email}
                       </p>
                     )}
                   </div>
@@ -437,7 +430,7 @@ const ForgetPass = () => {
                   <button
                     type="submit"
                     disabled={loading || !email}
-                    className="w-full bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
+                    className="w-full bg-gradient-to-r from-[#587B18] to-[#1A4602] hover:from-[#1A4602] hover:to-[#081501] disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -474,17 +467,17 @@ const ForgetPass = () => {
             {step === 2 && (
               <div className="animate-slideIn">
                 <div className="text-center mb-6">
-                  <div className="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <FaLock className="w-6 h-6 text-pink-600" />
+                  <div className="w-12 h-12 bg-[#F0F7E0] rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <FaLock className="w-6 h-6 text-[#587B18]" />
                   </div>
                   <p className="text-gray-600 text-sm leading-relaxed max-w-md mx-auto">
                     Masukkan 4 digit kode OTP yang telah dikirim ke{' '}
-                    <span className="font-semibold text-pink-600">{email}</span>
+                    <span className="font-semibold text-[#587B18]">{email}</span>
                   </p>
                 </div>
 
                 {/* Enhanced Timer Display */}
-                <div className="flex items-center justify-between mb-6 p-4 bg-gradient-to-r from-pink-50 to-rose-50 rounded-xl border border-pink-200">
+                <div className="flex items-center justify-between mb-6 p-4 bg-gradient-to-r from-[#F7FAF7] to-[#F0F7E0] rounded-xl border border-[#DDEADD]">
                   <div className="flex items-center gap-2">
                     <div
                       className={`w-2 h-2 rounded-full animate-pulse ${otpExpired ? 'bg-red-500' : 'bg-green-500'}`}
@@ -492,7 +485,7 @@ const ForgetPass = () => {
                     <span className="text-sm text-gray-600">
                       Waktu tersisa:{' '}
                       <span
-                        className={`font-bold ${otpExpired ? 'text-red-500' : 'text-pink-600'}`}
+                        className={`font-bold ${otpExpired ? 'text-red-500' : 'text-[#587B18]'}`}
                       >
                         {formatTimer(otpTimer)}
                       </span>
@@ -531,12 +524,12 @@ const ForgetPass = () => {
                           }}
                           id={`otp-input-${i}`}
                           disabled={otpExpired}
-                          className={`w-12 h-12 sm:w-14 sm:h-14 text-center border-2 rounded-xl text-lg sm:text-xl font-bold tracking-widest focus:ring-2 focus:ring-pink-300 transition-all outline-none ${
+                          className={`w-12 h-12 sm:w-14 sm:h-14 text-center border-2 rounded-xl text-lg sm:text-xl font-bold tracking-widest focus:ring-2 focus:ring-[#587B18] transition-all outline-none ${
                             otpExpired
                               ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                               : otp[i]
-                                ? 'bg-pink-50 text-pink-600 border-pink-400 shadow-sm'
-                                : 'bg-white text-pink-600 border-pink-300 hover:border-pink-400'
+                                ? 'bg-[#F0F7E0] text-[#587B18] border-[#587B18] shadow-sm'
+                                : 'bg-white text-[#587B18] border-[#DDEADD] hover:border-[#587B18]'
                           }`}
                           autoFocus={i === 0}
                         />
@@ -547,7 +540,7 @@ const ForgetPass = () => {
                     </p>
                     {errors.otp && (
                       <p className="text-sm text-red-600 flex items-center justify-center gap-1 animate-slideIn mt-2">
-                        <span>⚠️</span> {errors.otp}
+                        <span>âš ï¸</span> {errors.otp}
                       </p>
                     )}
                   </div>
@@ -555,7 +548,7 @@ const ForgetPass = () => {
                   <button
                     type="submit"
                     disabled={loading || otpExpired || otp.length < 4}
-                    className="w-full bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
+                    className="w-full bg-gradient-to-r from-[#587B18] to-[#1A4602] hover:from-[#1A4602] hover:to-[#081501] disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -594,7 +587,7 @@ const ForgetPass = () => {
                     disabled={!otpExpired || loading}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${
                       otpExpired && !loading
-                        ? 'text-pink-600 hover:text-pink-700 hover:bg-pink-50 border border-pink-300 hover:border-pink-400'
+                        ? 'text-[#587B18] hover:text-[#1A4602] hover:bg-[#F0F7E0] border border-[#DDEADD] hover:border-[#587B18]'
                         : 'text-gray-400 cursor-not-allowed'
                     }`}
                   >
@@ -616,7 +609,7 @@ const ForgetPass = () => {
                         />
                       </svg>
                     ) : (
-                      '🔄'
+                      'ðŸ”„'
                     )}
                     Kirim Ulang Kode OTP
                   </button>
@@ -657,7 +650,7 @@ const ForgetPass = () => {
                         className={`w-full px-4 py-3.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent pr-12 transition-all duration-200 bg-white ${
                           errors.password
                             ? 'border-red-300 focus:ring-red-500'
-                            : 'border-gray-300 focus:ring-pink-500 hover:border-gray-400'
+                            : 'border-gray-300 focus:ring-[#587B18] hover:border-gray-400'
                         }`}
                         minLength={8}
                         required
@@ -677,7 +670,7 @@ const ForgetPass = () => {
                     </div>
                     {errors.password && (
                       <p className="text-sm text-red-600 flex items-center gap-1 animate-slideIn">
-                        <span>⚠️</span> {errors.password}
+                        <span>âš ï¸</span> {errors.password}
                       </p>
                     )}
                   </div>
@@ -702,7 +695,7 @@ const ForgetPass = () => {
                         className={`w-full px-4 py-3.5 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent pr-12 transition-all duration-200 bg-white ${
                           errors.confirmPassword
                             ? 'border-red-300 focus:ring-red-500'
-                            : 'border-gray-300 focus:ring-pink-500 hover:border-gray-400'
+                            : 'border-gray-300 focus:ring-[#587B18] hover:border-gray-400'
                         }`}
                         minLength={8}
                         required
@@ -722,7 +715,7 @@ const ForgetPass = () => {
                     </div>
                     {errors.confirmPassword && (
                       <p className="text-sm text-red-600 flex items-center gap-1 animate-slideIn">
-                        <span>⚠️</span> {errors.confirmPassword}
+                        <span>âš ï¸</span> {errors.confirmPassword}
                       </p>
                     )}
                   </div>
@@ -731,7 +724,7 @@ const ForgetPass = () => {
                   {errors.password && (
                     <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                       <p className="text-sm text-red-600 flex items-center gap-1">
-                        <span>⚠️</span> {errors.password}
+                        <span>âš ï¸</span> {errors.password}
                       </p>
                     </div>
                   )}
@@ -744,7 +737,7 @@ const ForgetPass = () => {
                       !confirmPassword ||
                       Object.keys(errors).length > 0
                     }
-                    className="w-full bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
+                    className="w-full bg-gradient-to-r from-[#587B18] to-[#1A4602] hover:from-[#1A4602] hover:to-[#081501] disabled:from-gray-300 disabled:to-gray-400 text-white font-semibold py-3.5 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200 disabled:transform-none disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -787,7 +780,7 @@ const ForgetPass = () => {
                   }}
                   className="text-gray-500 hover:text-gray-700 text-sm font-medium hover:underline transition-colors duration-200"
                 >
-                  ← Kembali
+                  â† Kembali
                 </button>
               </div>
             )}

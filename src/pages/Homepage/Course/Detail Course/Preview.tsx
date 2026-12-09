@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { FaPlay, FaPause, FaExpand, FaCompress, FaTimes } from 'react-icons/fa';
 import { LuPlay } from 'react-icons/lu';
@@ -261,11 +261,11 @@ const Preview: React.FC<PreviewProps> = ({ open, onClose, title, content, videoU
           {/* Error State */}
           {error && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-70 text-white p-4 text-center">
-              <div className="text-red-500 mb-2">⚠️</div>
+              <div className="text-red-500 mb-2">âš ï¸</div>
               <p className="text-sm sm:text-base">{error}</p>
               <button 
                 onClick={() => window.location.reload()} 
-                className="mt-4 px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 transition-colors"
+                className="mt-4 px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] transition-colors"
               >
                 Muat Ulang
               </button>
@@ -294,7 +294,7 @@ const Preview: React.FC<PreviewProps> = ({ open, onClose, title, content, videoU
               onClick={handleSeek}
             >
               <div 
-                className="h-full bg-pink-600 rounded-full relative group-hover:bg-pink-500 transition-colors"
+                className="h-full bg-[#587B18] rounded-full relative group-hover:bg-[#587B18] transition-colors"
                 style={{ width: `${progress}%` }}
               >
                 <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-3 h-3 bg-white rounded-full -mr-1.5 opacity-0 group-hover:opacity-100 transition-opacity"></div>

@@ -4,6 +4,8 @@ import { cn } from '../../lib/utils'
 const buttonVariants = {
   primary:
     'bg-[#587B18] text-white hover:bg-[#4A6A12] shadow-sm border border-transparent',
+  default:
+    'bg-[#587B18] text-white hover:bg-[#4A6A12] shadow-sm border border-transparent',
   lime:
     'bg-[#C9D829] text-[#1A4602] hover:bg-[#B8C720] shadow-sm border border-transparent',
   outline:
@@ -12,6 +14,10 @@ const buttonVariants = {
     'bg-transparent text-[#1A1F1A] hover:bg-[#F0F7E0] hover:text-[#587B18]',
   subtle:
     'bg-[#F4F7EA] text-[#1A4602] border border-[#D6DFBD] hover:bg-[#F0F7E0]',
+  secondary:
+    'bg-[#F4F7EA] text-[#1A4602] border border-[#D6DFBD] hover:bg-[#F0F7E0]',
+  destructive:
+    'bg-red-600 text-white hover:bg-red-700 shadow-sm border border-transparent',
 }
 
 const sizeVariants = {

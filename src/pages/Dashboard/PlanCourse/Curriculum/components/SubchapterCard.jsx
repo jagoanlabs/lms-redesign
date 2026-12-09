@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { FaEdit, FaTrash, FaEye, FaEyeSlash, FaFileAlt, FaVideo, FaFilePdf, FaFileAudio, FaImages, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaChevronDown, FaChevronRight, FaChevronUp, FaChevronDown as FaChevronDownIcon, FaEye as FaPreview } from 'react-icons/fa'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
@@ -133,14 +133,14 @@ const SubchapterCard = ({
   }
 
   const isVideoResource = (resource) => {
-    console.log('🔍 Checking if resource is video:', resource)
+    console.log('ðŸ” Checking if resource is video:', resource)
     if (resource.file_type === 'link') {
       const isVideo = resource.link && (
         resource.link.includes('youtube.com') || 
         resource.link.includes('youtu.be') ||
         resource.link.includes('vimeo.com')
       )
-      console.log('🔍 Is video resource:', isVideo, 'Link:', resource.link)
+      console.log('ðŸ” Is video resource:', isVideo, 'Link:', resource.link)
       return isVideo
     }
     return false
@@ -180,7 +180,7 @@ const SubchapterCard = ({
     // Clean up
     document.body.removeChild(tempDiv)
     
-    console.log('🔍 Description line check:', {
+    console.log('ðŸ” Description line check:', {
       actualHeight,
       lineHeight,
       lineCount,
@@ -223,11 +223,11 @@ const SubchapterCard = ({
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
                   onKeyPress={handleKeyPress}
-                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-pink-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-[#587B18]"
                   placeholder="Subchapter title"
                   autoFocus
                 />
-                <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-pink-500">
+                <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-[#587B18]">
                   <ReactQuill
                     value={editDescription}
                     onChange={setEditDescription}
@@ -244,7 +244,7 @@ const SubchapterCard = ({
                 <div className="flex space-x-2">
                   <button
                     onClick={handleSave}
-                    className="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 transition-colors"
+                    className="px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] transition-colors"
                   >
                     Save
                   </button>
@@ -259,13 +259,13 @@ const SubchapterCard = ({
             ) : (
               <div className="flex-1 min-w-0">
                 <div className="flex items-center flex-wrap gap-2 mb-2">
-                  <SubchapterTypeIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 flex-shrink-0" />
+                  <SubchapterTypeIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#587B18] flex-shrink-0" />
                   <h4 className="text-sm sm:text-base font-medium text-gray-900 truncate flex-1 min-w-0">{subchapter.title}</h4>
                   <div className="flex flex-wrap gap-1">
-                    <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full whitespace-nowrap">
+                    <span className="px-2 py-1 bg-[#F4F7EA] text-[#1A4602] text-xs rounded-full whitespace-nowrap">
                       {subchapterTypeLabel}
                     </span>
-                    <span className="px-2 py-1 bg-pink-100 text-pink-800 text-xs rounded-full whitespace-nowrap">
+                    <span className="px-2 py-1 bg-[#F0F7E0] text-[#1A4602] text-xs rounded-full whitespace-nowrap">
                       {contentTypeLabel}
                     </span>
                     {subchapter.is_preview && (
@@ -289,10 +289,10 @@ const SubchapterCard = ({
                     {shouldTruncateDescription(subchapter.description) && (
                       <button
                         onClick={() => {
-                          console.log('🔍 Toggle description expanded:', !isDescriptionExpanded)
+                          console.log('ðŸ” Toggle description expanded:', !isDescriptionExpanded)
                           setIsDescriptionExpanded(!isDescriptionExpanded)
                         }}
-                        className="text-pink-600 hover:text-pink-700 text-xs font-medium mt-1 transition-colors"
+                        className="text-[#587B18] hover:text-[#1A4602] text-xs font-medium mt-1 transition-colors"
                       >
                         {isDescriptionExpanded ? 'Lihat lebih sedikit' : 'Lihat selengkapnya'}
                       </button>
@@ -316,7 +316,7 @@ const SubchapterCard = ({
                   className={`p-1 rounded transition-colors ${
                     isFirst 
                       ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-500 hover:text-pink-600 hover:bg-pink-50'
+                      : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
                   }`}
                   title="Move Up"
                 >
@@ -331,7 +331,7 @@ const SubchapterCard = ({
                   className={`p-1 rounded transition-colors ${
                     isLast 
                       ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-500 hover:text-pink-600 hover:bg-pink-50'
+                      : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
                   }`}
                   title="Move Down"
                 >
@@ -359,7 +359,7 @@ const SubchapterCard = ({
               {subchapter.id && !subchapter.id.startsWith('temp_') ? (
                 <button
                   onClick={() => onAddResource(subchapter.id)}
-                  className="p-2 text-gray-500 hover:text-pink-600 hover:bg-pink-50 hover:shadow-md rounded transition-all duration-200 hover:scale-105"
+                  className="p-2 text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0] hover:shadow-md rounded transition-all duration-200 hover:scale-105"
                   title="Add Resource"
                 >
                   <FaFileAlt className="w-4 h-4" />
@@ -371,7 +371,7 @@ const SubchapterCard = ({
               )}
               <button
                 onClick={handleEdit}
-                className="p-2 text-gray-500 hover:text-pink-600 hover:bg-pink-50 hover:shadow-md rounded transition-all duration-200 hover:scale-105"
+                className="p-2 text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0] hover:shadow-md rounded transition-all duration-200 hover:scale-105"
                 title="Edit Subchapter"
               >
                 <FaEdit className="w-4 h-4" />
@@ -411,10 +411,10 @@ const SubchapterCard = ({
                       href={subchapter.content_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs sm:text-sm text-pink-600 break-all hover:text-pink-700 hover:underline transition-colors duration-200 cursor-pointer"
+                      className="text-xs sm:text-sm text-[#587B18] break-all hover:text-[#1A4602] hover:underline transition-colors duration-200 cursor-pointer"
                       onClick={(e) => {
                         e.preventDefault()
-                        console.log('🎬 Opening YouTube video:', subchapter.content_link)
+                        console.log('ðŸŽ¬ Opening YouTube video:', subchapter.content_link)
                         window.open(subchapter.content_link, '_blank')
                       }}
                     >
@@ -432,7 +432,7 @@ const SubchapterCard = ({
                 </div>
               )}
               {subchapter.content_type === 'google_slide' && subchapter.content_link && (
-                <div className="text-sm text-pink-600 break-all">
+                <div className="text-sm text-[#587B18] break-all">
                   {subchapter.content_link}
                 </div>
               )}
@@ -450,8 +450,8 @@ const SubchapterCard = ({
               <div className="text-xs sm:text-sm text-gray-500 mb-2">Resources:</div>
               <div className="space-y-1">
                 {subchapter.resources.map((resource, index) => {
-                  console.log('🔍 Resource data:', resource)
-                  console.log('🔍 Resource ID:', resource.id)
+                  console.log('ðŸ” Resource data:', resource)
+                  console.log('ðŸ” Resource ID:', resource.id)
                   return (
                     <div key={index} className="flex items-center justify-between text-xs sm:text-sm text-gray-600 bg-white border border-gray-200 rounded px-2 py-1 group">
                       <span className="flex-1 truncate">{resource.title}</span>
@@ -460,7 +460,7 @@ const SubchapterCard = ({
                         {(isImageResource(resource) || isVideoResource(resource)) && (
                           <button
                             onClick={() => {
-                              console.log('🔍 Preview button clicked for resource:', resource)
+                              console.log('ðŸ” Preview button clicked for resource:', resource)
                               handlePreviewImage(resource)
                             }}
                             className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
@@ -473,7 +473,7 @@ const SubchapterCard = ({
                         {onDeleteResource && resource.id && resource.id !== 'undefined' && !resource.id.startsWith('temp_') && (
                           <button
                             onClick={() => {
-                              console.log('🗑️ Clicking delete for resource:', resource)
+                              console.log('ðŸ—‘ï¸ Clicking delete for resource:', resource)
                               onDeleteResource(resource.id)
                             }}
                             className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
@@ -535,7 +535,7 @@ const SubchapterCard = ({
               {/* Check if it's a YouTube video */}
               {(() => {
                 const isYouTube = previewImage.url && (previewImage.url.includes('youtube.com') || previewImage.url.includes('youtu.be'))
-                console.log('🔍 Preview modal - isYouTube:', isYouTube, 'URL:', previewImage.url)
+                console.log('ðŸ” Preview modal - isYouTube:', isYouTube, 'URL:', previewImage.url)
                 return isYouTube
               })() ? (
                 <div className="relative">

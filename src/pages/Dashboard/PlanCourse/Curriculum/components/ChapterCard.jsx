@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+﻿import React, { useState } from 'react'
 import { FaChevronDown, FaChevronRight, FaEdit, FaTrash, FaPlus, FaChevronUp, FaChevronDown as FaChevronDownIcon } from 'react-icons/fa'
 
 const ChapterCard = ({
@@ -81,7 +81,7 @@ const ChapterCard = ({
                 onChange={(e) => setEditTitle(e.target.value)}
                 onKeyPress={handleKeyPress}
                 onBlur={handleSave}
-                className="flex-1 px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm sm:text-base"
+                className="flex-1 px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] text-sm sm:text-base"
                 autoFocus
               />
             ) : (
@@ -105,7 +105,7 @@ const ChapterCard = ({
                     className={`p-1 rounded transition-colors ${
                       isFirst 
                         ? 'text-gray-300 cursor-not-allowed' 
-                        : 'text-gray-500 hover:text-pink-600 hover:bg-pink-50'
+                        : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
                     }`}
                     title="Move Up"
                   >
@@ -120,7 +120,7 @@ const ChapterCard = ({
                     className={`p-1 rounded transition-colors ${
                       isLast 
                         ? 'text-gray-300 cursor-not-allowed' 
-                        : 'text-gray-500 hover:text-pink-600 hover:bg-pink-50'
+                        : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
                     }`}
                     title="Move Down"
                   >
@@ -133,7 +133,7 @@ const ChapterCard = ({
                     e.stopPropagation()
                     handleEdit()
                   }}
-                  className="p-2 text-gray-500 hover:text-pink-600 hover:bg-pink-50 rounded transition-colors"
+                  className="p-2 text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0] rounded transition-colors"
                   title="Edit Chapter"
                 >
                   <FaEdit className="w-4 h-4" />
@@ -153,7 +153,7 @@ const ChapterCard = ({
                     e.stopPropagation()
                     onAddSubchapter(chapter.id)
                   }}
-                  className="flex items-center space-x-1 px-2 sm:px-3 py-1.5 bg-pink-600 text-white rounded-md hover:bg-pink-700 transition-colors text-xs sm:text-sm"
+                  className="flex items-center space-x-1 px-2 sm:px-3 py-1.5 bg-[#587B18] text-white rounded-md hover:bg-[#1A4602] transition-colors text-xs sm:text-sm"
                 >
                   <FaPlus className="w-3 h-3" />
                   <span className="hidden sm:inline">Add Subchapter</span>

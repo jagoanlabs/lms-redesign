@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+﻿import React, { useState, useEffect } from 'react'
 import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks } from 'react-icons/fa'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
@@ -133,8 +133,8 @@ const SubchapterForm = ({
         ...formData,
         chapter_id: chapterId
       }
-      console.log('📝 Submitting subchapter data:', submitData)
-      console.log('📝 Description in submit data:', submitData.description)
+      console.log('ðŸ“ Submitting subchapter data:', submitData)
+      console.log('ðŸ“ Description in submit data:', submitData.description)
       
       await onSubmit(submitData)
       onClose()
@@ -195,7 +195,7 @@ const SubchapterForm = ({
           return
         }
         
-        console.log('📄 PDF File Selected:', {
+        console.log('ðŸ“„ PDF File Selected:', {
           name: file.name,
           size: (file.size / 1024).toFixed(2) + ' KB',
           type: file.type
@@ -221,7 +221,7 @@ const SubchapterForm = ({
           return
         }
         
-        console.log('🎵 Audio File Selected:', {
+        console.log('ðŸŽµ Audio File Selected:', {
           name: file.name,
           size: (file.size / 1024).toFixed(2) + ' KB',
           type: file.type
@@ -282,7 +282,7 @@ const SubchapterForm = ({
                 type="text"
                 value={formData.title}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                   errors.title ? 'border-red-500' : 'border-gray-300'
                 }`}
                 placeholder="Enter subchapter title"
@@ -295,7 +295,7 @@ const SubchapterForm = ({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Description
               </label>
-              <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-pink-500">
+              <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-[#587B18]">
                 <ReactQuill
                   value={formData.description}
                   onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
@@ -326,15 +326,15 @@ const SubchapterForm = ({
                       onClick={() => handleSubchapterTypeChange(type.id)}
                       className={`p-4 border-2 rounded-lg text-left transition-all duration-200 ${
                         formData.subchapter_type === type.id
-                          ? 'border-pink-500 bg-pink-50 text-pink-700'
+                          ? 'border-[#587B18] bg-[#F0F7E0] text-[#1A4602]'
                           : type.available
-                          ? 'border-gray-200 hover:border-pink-300 hover:bg-pink-50'
+                          ? 'border-gray-200 hover:border-[#587B18]/50 hover:bg-[#F0F7E0]'
                           : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-60'
                       }`}
                       disabled={!type.available}
                     >
                       <div className="flex items-center space-x-3">
-                        <Icon className={`w-6 h-6 ${type.available ? 'text-pink-600' : 'text-gray-400'}`} />
+                        <Icon className={`w-6 h-6 ${type.available ? 'text-[#587B18]' : 'text-gray-400'}`} />
                         <div>
                           <div className="font-medium">{type.label}</div>
                           <div className="text-sm text-gray-500">{type.description}</div>
@@ -361,7 +361,7 @@ const SubchapterForm = ({
                       onClick={() => handleContentTypeChange(type.id)}
                       className={`p-4 border rounded-lg text-left transition-colors ${
                         formData.content_type === type.id
-                          ? 'border-pink-500 bg-pink-50'
+                          ? 'border-[#587B18] bg-[#F0F7E0]'
                           : 'border-gray-300 hover:border-gray-400'
                       }`}
                     >
@@ -389,7 +389,7 @@ const SubchapterForm = ({
                   type="url"
                   value={formData.content_link}
                   onChange={(e) => setFormData(prev => ({ ...prev, content_link: e.target.value }))}
-                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                     errors.content_link ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="https://www.youtube.com/watch?v=..."
@@ -403,7 +403,7 @@ const SubchapterForm = ({
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Text Content *
                 </label>
-                <div className={`border rounded focus-within:ring-2 focus-within:ring-pink-500 ${
+                <div className={`border rounded focus-within:ring-2 focus-within:ring-[#587B18] ${
                   errors.content_text ? 'border-red-500' : 'border-gray-300'
                 }`}>
                   <ReactQuill
@@ -432,7 +432,7 @@ const SubchapterForm = ({
                   type="file"
                   accept=".pdf"
                   onChange={handleFileChange}
-                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                     errors.content_file ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
@@ -449,7 +449,7 @@ const SubchapterForm = ({
                   type="url"
                   value={formData.content_link}
                   onChange={(e) => setFormData(prev => ({ ...prev, content_link: e.target.value }))}
-                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                     errors.content_link ? 'border-red-500' : 'border-gray-300'
                   }`}
                   placeholder="https://docs.google.com/presentation/d/..."
@@ -467,7 +467,7 @@ const SubchapterForm = ({
                   type="file"
                   accept=".mp3,.wav,.ogg,.m4a"
                   onChange={handleFileChange}
-                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-pink-500 ${
+                  className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                     errors.content_file ? 'border-red-500' : 'border-gray-300'
                   }`}
                 />
@@ -488,7 +488,7 @@ const SubchapterForm = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-pink-600 text-white rounded hover:bg-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isSubmitting ? (
                   <>

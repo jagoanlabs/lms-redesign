@@ -65,7 +65,7 @@ function ThumbButtons({ reviewId, courseId: _courseId }: ThumbButtonsProps) {
         onClick={handleLike}
         disabled={isLoading}
         className={
-          (selected === 'up' ? 'text-blue-600 bg-blue-50/80 backdrop-blur-sm ' : 'text-gray-500 hover:text-blue-600 hover:bg-gray-100/80 backdrop-blur-sm ') +
+          (selected === 'up' ? 'text-[#587B18] bg-[#F0F7E0] backdrop-blur-sm ' : 'text-gray-500 hover:text-[#587B18] hover:bg-gray-100/80 backdrop-blur-sm ') +
           'p-1.5 sm:p-2 transition-all duration-300 flex items-center justify-center disabled:opacity-50'
         }
       >
@@ -78,7 +78,7 @@ function ThumbButtons({ reviewId, courseId: _courseId }: ThumbButtonsProps) {
         onClick={handleDislike}
         disabled={isLoading}
         className={
-          (selected === 'down' ? 'text-blue-600 bg-blue-50/80 backdrop-blur-sm ' : 'text-gray-500 hover:text-blue-600 hover:bg-gray-100/80 backdrop-blur-sm ') +
+          (selected === 'down' ? 'text-[#587B18] bg-[#F0F7E0] backdrop-blur-sm ' : 'text-gray-500 hover:text-[#587B18] hover:bg-gray-100/80 backdrop-blur-sm ') +
           'p-1.5 sm:p-2 transition-all duration-300 flex items-center justify-center disabled:opacity-50'
         }
       >
@@ -89,7 +89,7 @@ function ThumbButtons({ reviewId, courseId: _courseId }: ThumbButtonsProps) {
 }
 
 function Star() {
-  return <span className="text-yellow-500 text-base">★</span>
+  return <span className="text-yellow-500 text-base">â˜…</span>
 }
 
 const ratingLabels = [5, 4, 3, 2, 1]
@@ -233,7 +233,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
           className="absolute top-2 right-2 sm:top-4 sm:right-4 text-gray-400 hover:text-gray-700 text-2xl font-bold z-10"
           aria-label="Tutup"
         >
-          ×
+          Ã—
         </button>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 p-4 sm:p-6 md:p-8 pb-0 border-b min-h-0">
           <div className="col-span-1 md:col-span-1 flex flex-col gap-4 min-w-0">
@@ -247,7 +247,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                     <span className="font-bold text-lg sm:text-2xl text-[#23263B]">
                       {avgRating ? Number(avgRating).toFixed(1) : '0.0'}
                     </span>
-                    <span className="text-yellow-500 text-2xl sm:text-4xl ml-0.5">★</span>
+                    <span className="text-yellow-500 text-2xl sm:text-4xl ml-0.5">â˜…</span>
                   </div>
                 </div>
               </div>
@@ -281,7 +281,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                   <label htmlFor="search-ulasan" className="sr-only">
                     Cari ulasan
                   </label>
-                  <div className="flex items-center border border-gray-300 rounded-lg bg-white overflow-hidden focus-within:ring-2 focus-within:ring-pink-400 focus-within:border-transparent transition-all">
+                  <div className="flex items-center border border-[#DDEADD] rounded-lg bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#587B18] focus-within:border-transparent transition-all">
                     <input
                       id="search-ulasan"
                       ref={searchInputRef}
@@ -293,7 +293,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                     />
                     <button
                       type="submit"
-                      className="flex items-center justify-center px-3 sm:px-4 py-2 text-pink-600 hover:text-pink-700 focus:outline-none"
+                      className="flex items-center justify-center px-3 sm:px-4 py-2 text-[#587B18] hover:text-[#1A4602] focus:outline-none"
                     >
                       <svg
                         className="w-4 h-4 sm:w-5 sm:h-5"
@@ -315,7 +315,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
             <div className="space-y-4 sm:space-y-6 pr-1 sm:pr-2 pb-6">
               {loading ? (
                 <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-600 mx-auto"></div>
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#587B18] mx-auto"></div>
                   <p className="mt-2 text-gray-600">Memuat ulasan...</p>
                 </div>
               ) : error ? (
@@ -323,7 +323,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                   <p className="text-red-600">{error}</p>
                   <button 
                     onClick={() => window.location.reload()} 
-                    className="mt-2 px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700"
+                    className="mt-2 px-4 py-2 bg-[#587B18] text-white rounded-lg hover:bg-[#1A4602]"
                   >
                     Coba Lagi
                   </button>
@@ -352,7 +352,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                             {highlightText(r.participant || r.name || 'Anonim', search)}
                           </span>
                           <span className="text-gray-500 text-xs sm:text-sm">
-                            • {formatTimeAgo(r.created_at)}
+                            â€¢ {formatTimeAgo(r.created_at)}
                           </span>
                           <div className="ml-auto"></div>
                         </div>
@@ -370,7 +370,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                         tabIndex={-1}
                         disabled
                       >
-                        ⋮
+                        â‹®
                       </button>
                     </div>
                   ))}
@@ -379,7 +379,7 @@ const PopUpUlasan: React.FC<PopUpUlasanProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowAllReviews(true)}
-                        className="px-6 py-2 border-2 border-pink-600 text-pink-700 rounded-lg font-bold bg-white hover:bg-pink-50 hover:text-pink-800 active:bg-pink-100 transition-colors text-base"
+                        className="px-6 py-2 border-2 border-[#587B18] text-[#1A4602] rounded-lg font-bold bg-white hover:bg-[#F0F7E0] hover:text-[#1A4602] active:bg-[#F0F7E0] transition-colors text-base"
                       >
                         Lihat ulasan lainnya
                       </button>

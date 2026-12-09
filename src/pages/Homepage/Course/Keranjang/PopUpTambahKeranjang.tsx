@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useState } from 'react'
+﻿import React, { useMemo, useEffect, useState } from 'react'
 import { FiX, FiPlus, FiCheckCircle } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../../../../context/CartContext'
@@ -370,7 +370,7 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
                 <div className="ml-auto">
                   <button
                     onClick={handleOpenCart}
-                    className="px-3 sm:px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white font-semibold rounded-lg transition text-sm"
+                    className="px-3 sm:px-4 py-2 bg-[#587B18] hover:bg-[#1A4602] text-white font-semibold rounded-lg transition text-sm"
                     type="button"
                   >
                     Buka keranjang
@@ -449,13 +449,13 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
 
                         <div className="mt-1 flex items-center gap-2 text-xs text-gray-700">
                           {typeof rec.rating === 'number' && (
-                            <span className="text-yellow-600 font-semibold">{rec.rating.toFixed(1)} ★</span>
+                            <span className="text-yellow-600 font-semibold">{rec.rating.toFixed(1)} â˜…</span>
                           )}
                           {typeof rec.totalReviews === 'number' && (
                             <span className="text-gray-500">({rec.totalReviews.toLocaleString('id-ID')})</span>
                           )}
                           {rec.isBestSeller && (
-                            <span className="px-2 py-0.5 bg-pink-100 text-pink-700 rounded-md">Terlaris</span>
+                            <span className="px-2 py-0.5 bg-[#F0F7E0] text-[#1A4602] rounded-md">Terlaris</span>
                           )}
                           {isAlreadyInCart && (
                             <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-md font-semibold">Sudah di Keranjang</span>
@@ -479,7 +479,7 @@ const PopUpTambahKeranjang: React.FC<PopUpTambahKeranjangProps> = ({
                     type="button"
                     onClick={handleAddAll}
                     disabled={loading || addingItems.size > 0}
-                    className="px-4 sm:px-6 py-2 sm:py-3 bg-pink-600 hover:bg-pink-700 text-white font-bold rounded-lg transition whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 sm:px-6 py-2 sm:py-3 bg-[#587B18] hover:bg-[#1A4602] text-white font-bold rounded-lg transition whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading || addingItems.size > 0 ? (
                       <div className="flex items-center gap-2">
