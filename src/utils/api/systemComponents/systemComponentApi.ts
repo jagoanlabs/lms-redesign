@@ -19,16 +19,41 @@ export interface SystemComponentItem {
   updated_at?: string
 }
 
-export function resolveSystemAssetUrl(raw?: string | null): string {
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * URL file unggahan backend, selalu lewat alamat backend yang dikonfigurasi (baseUrl).
+ *
+ * Backend mengembalikan URL lengkap yang dibuat dari APP_URL dan request. Di belakang
+ * proxy hasilnya bisa http:// (diblokir di halaman https) atau localhost bila APP_URL
+ * keliru. URL /storage/... milik backend sendiri dibangun ulang dari baseUrl;
+ * URL eksternal (CDN lain) dibiarkan.
+ */
+export function normalizeAssetUrl(raw: string | null | undefined, baseUrl: string): string {
   if (!raw) return ''
-  if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('blob:')) {
+  if (raw.startsWith('data:') || raw.startsWith('blob:')) return raw
+
+  if (/^(https?:)?\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw, baseUrl)
+      const base = new URL(baseUrl)
+      const storageAt = url.pathname.indexOf('/storage/')
+      const ownHost = url.hostname === base.hostname || LOCAL_HOSTS.has(url.hostname)
+      if (ownHost && storageAt >= 0) {
+        return `${baseUrl}${url.pathname.slice(storageAt)}${url.search}`
+      }
+    } catch {
+      // bukan URL valid: pakai apa adanya
+    }
     return raw
   }
+
   const clean = raw.startsWith('/') ? raw : `/${raw}`
-  if (clean.startsWith('/storage/')) {
-    return `${BASE_URL}${clean}`
-  }
-  return `${BASE_URL}/storage${clean}`
+  return clean.startsWith('/storage/') ? `${baseUrl}${clean}` : `${baseUrl}/storage${clean}`
+}
+
+export function resolveSystemAssetUrl(raw?: string | null): string {
+  return normalizeAssetUrl(raw, BASE_URL)
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
