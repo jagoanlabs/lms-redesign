@@ -17,6 +17,7 @@
 // API untuk autentikasi dan user profile (register, login, getMe, updateProfileMentor, getProfileMentor)
 import api from '../config/api'
 import { cachedRequest, userCacheKey } from '../config/requestCache'
+import { notifyAuthChanged } from './authEvents'
 
 // Data /auth/me dipakai banyak komponen sekaligus (header, navbar, dashboard, profil).
 // Disimpan 30 detik per token; dikosongkan otomatis saat login/logout/update profil.
@@ -37,6 +38,9 @@ export const clearUserData = () => {
   sessionStorage.removeItem("email");
   sessionStorage.removeItem("role");
   sessionStorage.removeItem("mentor_id");
+
+  // Dipanggil di setiap login: kosongkan cache data milik user sebelumnya
+  notifyAuthChanged();
 };
 
 // Register user baru (peserta/mentor)

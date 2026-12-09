@@ -5,8 +5,7 @@ import MetricCard from '../../../components/MetricCard'
 import QuickActionCard from '../../../components/QuickActionCard'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { getMe } from '../../../utils/api/auth'
-import { getAllEnrollments } from '../../../utils/api/courses'
-import { getStudentDashboardProgress } from '../../../utils/api/dashboard'
+import { useEnrollments, useStudentProgress } from '../../../hooks/queries/student'
 import DashboardStudentTabs, {
   type ChapterProgressItem,
   type CourseProgressItem,
@@ -58,25 +57,14 @@ const getGreeting = (): string => {
 }
 
 const DashboardStudent: React.FC = () => {
-  const [dashboardData, setDashboardData] = useState<StudentDashboardData | null>(null)
-  const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([])
+  // Progres dan enrollment dari TanStack Query; enrollment berbagi cache dengan halaman Kursus Saya
+  const progressQuery = useStudentProgress()
+  const enrollmentsQuery = useEnrollments()
+  const dashboardData = (progressQuery.data ?? null) as StudentDashboardData | null
+  const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentItem[]
+  const loading = progressQuery.isPending || enrollmentsQuery.isPending
   const [profileData, setProfileData] = useState<Record<string, unknown> | null>(null)
-  const [loading, setLoading] = useState(true)
   const [profileLoading, setProfileLoading] = useState(true)
-
-  useEffect(() => {
-    setLoading(true)
-    Promise.all([getStudentDashboardProgress(), getAllEnrollments()])
-      .then(([progressRes, enrollmentsRes]) => {
-        setDashboardData(progressRes)
-        setEnrollments(Array.isArray(enrollmentsRes) ? enrollmentsRes : [])
-      })
-      .catch(() => {
-        setDashboardData(null)
-        setEnrollments([])
-      })
-      .finally(() => setLoading(false))
-  }, [])
 
   useEffect(() => {
     setProfileLoading(true)

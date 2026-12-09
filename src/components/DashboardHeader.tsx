@@ -15,6 +15,7 @@ import { useAuth } from '../hook/useAuth'
 import { useSidebar } from '../hooks/useSidebar'
 import { countUnread, useNotifications } from '../hooks/queries/notifications'
 import { getMe } from '../utils/api/auth'
+import { notifyAuthChanged } from '../utils/api/auth/authEvents'
 import { getProfileImageUrl, resolveProfileImage } from '../utils/profileImageHelper'
 
 interface DashboardHeaderProps {
@@ -120,6 +121,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
   const handleLogout = () => {
     localStorage.clear()
     sessionStorage.clear()
+    notifyAuthChanged()
     setDropdownOpen(false)
     navigate('/login')
     toast.success('Logout berhasil')

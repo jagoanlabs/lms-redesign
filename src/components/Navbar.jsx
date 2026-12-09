@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { FiMenu, FiX, FiSearch } from 'react-icons/fi'
 
 import { getMe } from '../utils/api/auth' 
+import { notifyAuthChanged } from '../utils/api/auth/authEvents'
 import { BASE_URL } from '../utils/api/config/baseApi'
 import { getAllCategories } from '../utils/api/content/categoryApi'
 import { getAllSubcategories } from '../utils/api/content/subCategoryApi'
@@ -291,6 +292,7 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem('token')
     sessionStorage.removeItem('token')
+    notifyAuthChanged()
     setDropdownOpen(false)
     setIsLoggedIn(false)
     navigate('/login')
