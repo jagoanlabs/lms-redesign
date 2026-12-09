@@ -16,6 +16,13 @@
 
 // API untuk autentikasi dan user profile (register, login, getMe, updateProfileMentor, getProfileMentor)
 import api from '../config/api'
+import { cachedRequest, userCacheKey } from '../config/requestCache'
+
+// Data /auth/me dipakai banyak komponen sekaligus (header, navbar, dashboard, profil).
+// Disimpan 30 detik per token; dikosongkan otomatis saat login/logout/update profil.
+const ME_CACHE_TTL = 30 * 1000
+const fetchMe = () =>
+  cachedRequest(userCacheKey('/auth/me'), () => api.get('/auth/me').then((res) => res.data), ME_CACHE_TTL)
 
 // Utility function untuk clear data user
 export const clearUserData = () => {
@@ -121,8 +128,7 @@ export async function login(data) {
 // Ambil data user yang sedang login
 export async function getMe() {
   try {
-    const response = await api.get(`/auth/me`)
-    const resJson = response.data
+    const resJson = await fetchMe()
 
     // Pastikan response memiliki struktur yang konsisten
     const result = {
@@ -252,8 +258,7 @@ export async function updateProfileMentor(data) {
 // Ambil profile mentor (opsional)
 export async function getProfileMentor() {
   try {
-    const response = await api.get(`/auth/me`)
-    const resJson = response.data
+    const resJson = await fetchMe()
 
     // Return full response untuk konsistensi dengan API response
     return resJson

@@ -11,14 +11,21 @@
 
 // API untuk Notification - Payment Course Notifications
 import api from '../config/api'
+import { cachedRequest, userCacheKey } from '../config/requestCache'
+
+// TTL pendek: cukup untuk menggabungkan komponen yang memuat bersamaan (header + halaman),
+// tetap lebih pendek dari interval polling 30 detik di DashboardHeader.
+const NOTIFICATIONS_CACHE_TTL = 2 * 1000
 
 // Ambil semua notifikasi (terutama payment notifications)
 export async function getAllNotifications() {
   try {
     // Sesuai Postman: {{Base_url}}/api/notifications
-    const response = await api.get('/notifications')
-
-    const resJson = response.data
+    const resJson = await cachedRequest(
+      userCacheKey('/notifications'),
+      () => api.get('/notifications').then((res) => res.data),
+      NOTIFICATIONS_CACHE_TTL,
+    )
 
     // Handle berbagai format response
     let notifications = []

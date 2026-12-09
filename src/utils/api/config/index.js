@@ -9,4 +9,4 @@
 
 export { API_BASE_URL, getToken, getHeaders } from './baseApi'
 export { default as api } from './api'
-export { cachedRequest, invalidateRequestCache } from './requestCache'
+export { cachedRequest, invalidateRequestCache, userCacheKey } from './requestCache'

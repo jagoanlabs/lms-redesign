@@ -27,7 +27,7 @@
  */
 
 // API untuk User Management (admin/mentor/participant)
-import { API_BASE_URL, getHeaders } from '../config'
+import { API_BASE_URL, getHeaders, cachedRequest, userCacheKey } from '../config'
 import axios from 'axios'
 
 // Ambil semua user
@@ -229,16 +229,21 @@ export async function updatePassword(data) {
 // Ambil semua mentor pending (belum di-approve)
 export async function getMentorsPending() {
   try {
-    const headers = getHeaders()
-    const response = await axios.get(`${API_BASE_URL}/mentors-pending`, { headers })
-    
+    // TTL pendek: menggabungkan sidebar badge + halaman User Management yang memuat bersamaan,
+    // tetap lebih pendek dari polling 30 detik. Approve/reject (PATCH) mengosongkan cache.
+    const body = await cachedRequest(
+      userCacheKey('/mentors-pending'),
+      () => axios.get(`${API_BASE_URL}/mentors-pending`, { headers: getHeaders() }).then((res) => res.data),
+      2 * 1000,
+    )
+
     // Backend response: { message: "Mentor pending berhasil ditampilkan", data: [...] }
-    if (response.data.message && !response.data.data) {
-      throw new Error(response.data.message)
+    if (body.message && !body.data) {
+      throw new Error(body.message)
     }
-    
+
     // Return data array langsung sesuai dengan Postman
-    return response.data.data || []
+    return body.data || []
   } catch (error) {
     if (error.response && error.response.data && error.response.data.message) {
       throw new Error(error.response.data.message)
