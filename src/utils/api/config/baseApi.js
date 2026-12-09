@@ -6,8 +6,10 @@
  * - getToken: Helper untuk mengambil token dari storage
  * - getHeaders: Helper untuk membuat headers dengan token
  */
-// Fallback jika environment variable tidak terbaca
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.jagoanacademy.com'
+import { resolveBackendUrl } from './backendUrl'
+
+// Tanpa fallback ke production: lihat backendUrl.js
+const BACKEND_URL = resolveBackendUrl(import.meta.env.VITE_BACKEND_URL, { dev: import.meta.env.DEV })
 
 export const BASE_URL = BACKEND_URL
 export const API_BASE_URL = BACKEND_URL + '/api'
