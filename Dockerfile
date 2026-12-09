@@ -1,5 +1,6 @@
 # DOCKERFILE YANG MENGGUNAKAN EXTERNAL nginx.conf
-FROM node:18-bullseye-slim as builder
+# Vite 7 membutuhkan Node >= 20.19
+FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
@@ -24,10 +25,8 @@ RUN echo "Building with VITE_BACKEND_URL: ${VITE_BACKEND_URL}"
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm cache clean --force
-RUN rm -rf node_modules package-lock.json
-RUN npm install --production=false
+# Install dependencies persis sesuai package-lock.json (devDependencies dibutuhkan untuk build)
+RUN npm ci --include=dev
 
 # Copy source code
 COPY . .

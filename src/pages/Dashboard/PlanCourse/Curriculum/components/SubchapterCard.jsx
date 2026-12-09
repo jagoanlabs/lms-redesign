@@ -3,6 +3,7 @@ import { FaEdit, FaTrash, FaEye, FaEyeSlash, FaFileAlt, FaVideo, FaFilePdf, FaFi
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 import { getYouTubeThumbnail } from '../utils/curriculumHelpers'
+import { BASE_URL } from '../../../../../utils/api/config/baseApi'
 
 const CONTENT_TYPE_ICONS = {
   video: FaVideo,
@@ -104,10 +105,9 @@ const SubchapterCard = ({
       previewUrl = resource.link
     } else if (resource.file_type === 'file' && resource.file_path) {
       // For file resources, construct the URL
-      const baseUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
-      previewUrl = resource.file_path.startsWith('http') 
-        ? resource.file_path 
-        : `${baseUrl}/storage/${resource.file_path}`
+      previewUrl = resource.file_path.startsWith('http')
+        ? resource.file_path
+        : `${BASE_URL}/storage/${resource.file_path}`
     }
     
     if (previewUrl) {
