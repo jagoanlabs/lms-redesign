@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   FiAlertCircle,
@@ -14,7 +15,8 @@ import {
 } from 'react-icons/fi'
 import { toast } from 'react-toastify'
 import DashboardLayout from '../../../components/DashboardLayout'
-import { deleteTransaksi, viewTransaksi } from '../../../utils/api/Transaksi'
+import { deleteTransaksi } from '../../../utils/api/Transaksi'
+import { transactionKeys, useTransactions } from '../../../hooks/queries/transactions'
 import { formatRupiah } from '../../../utils/formatters'
 
 type TransactionStatus = 'approved' | 'pending' | 'rejected'
@@ -75,21 +77,20 @@ function formatDate(dateString?: string): string {
 
 const Transaksi: React.FC = () => {
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [transactions, setTransactions] = useState<TransactionItem[]>([])
   const [filterStatus, setFilterStatus] = useState<'all' | TransactionStatus>('all')
   const [transactionToDelete, setTransactionToDelete] = useState<TransactionItem | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const fetchTransactions = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await viewTransaksi()
-      const rawList = Array.isArray(response?.data) ? response.data : []
+  const queryClient = useQueryClient()
+  const transactionsQuery = useTransactions()
+  const rawList = transactionsQuery.data
+  const loading = transactionsQuery.isPending || transactionsQuery.isFetching
+  const error = transactionsQuery.isError ? 'Gagal memuat data transaksi' : null
+  const fetchTransactions = () => transactionsQuery.refetch()
 
-      const transformed: TransactionItem[] = rawList.map((item: Record<string, unknown>) => {
+  const transactions: TransactionItem[] = useMemo(
+    () =>
+      (rawList ?? []).map((item: Record<string, unknown>) => {
         const orig = Number(item.original_price) || 0
         const price = Number(item.price) || 0
         return {
@@ -103,26 +104,19 @@ const Transaksi: React.FC = () => {
           finalAmount: price,
           status: normalizeStatus(String(item.payment_status || '')),
         }
-      })
-      setTransactions(transformed)
-    } catch {
-      setError('Gagal memuat data transaksi')
-      setTransactions([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchTransactions()
-  }, [])
+      }),
+    [rawList],
+  )
 
   const confirmDeleteTransaction = async () => {
     if (!transactionToDelete) return
     try {
       setDeleting(true)
       await deleteTransaksi(transactionToDelete.id)
-      setTransactions((prev) => prev.filter((t) => t.id !== transactionToDelete.id))
+      // Hapus langsung dari cache; daftar tetap dimuat ulang otomatis setelah mutasi
+      queryClient.setQueryData<Record<string, unknown>[]>(transactionKeys.all, (prev) =>
+        (prev ?? []).filter((t) => t.id !== transactionToDelete.id),
+      )
       setTransactionToDelete(null)
       toast.success('Transaksi berhasil dihapus')
     } catch {
