@@ -3,12 +3,16 @@
 
 import axios from 'axios'
 import { API_BASE_URL, getHeaders } from '../config'
+import { attachAuthRefresh } from '../config/tokenRefresh'
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: getHeaders(),
   timeout: 10000,
 })
+
+// Header di atas dibaca sekali saat modul dimuat; attachAuthRefresh mengganti token lama/kedaluwarsa
+attachAuthRefresh(api)
 
 /**
  * Ambil SEMUA course milik mentor yang sedang login (role mentor) via endpoint /courses-mentor

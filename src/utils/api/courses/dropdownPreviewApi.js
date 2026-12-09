@@ -3,6 +3,7 @@
 
 import axios from 'axios'
 import { API_BASE_URL, getHeaders } from '../config'
+import { attachAuthRefresh } from '../config/tokenRefresh'
 import getAssetUrl from '../../url/getAssetUrl'
 
 // Local axios client with basic timeout
@@ -10,6 +11,9 @@ const client = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
 })
+
+// Refresh token otomatis; dipasang sebelum interceptor header di bawah
+attachAuthRefresh(client)
 
 // Ensure fresh auth headers on every request
 client.interceptors.request.use((config) => {
