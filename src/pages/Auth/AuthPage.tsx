@@ -14,6 +14,9 @@ import RoleSelectionModal from './components/RoleSelectionModal'
 
 const AUTH_HERO_IMAGE =
   'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80'
+const DEFAULT_LOGIN_TITLE = 'Build. Learn. Grow.'
+const DEFAULT_LOGIN_SUBTITLE =
+  'Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.'
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register'
@@ -24,12 +27,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   const location = useLocation()
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
+  const [pageLoading, setPageLoading] = useState(true)
   const [heroImgError, setHeroImgError] = useState(false)
-  const [loginHeroUrl, setLoginHeroUrl] = useState<string>(AUTH_HERO_IMAGE)
-  const [loginHeroTitle, setLoginHeroTitle] = useState<string>('Build. Learn. Grow.')
-  const [loginHeroSubtitle, setLoginHeroSubtitle] = useState<string>(
-    'Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.',
-  )
+  const [loginHeroUrl, setLoginHeroUrl] = useState<string>('')
+  const [loginHeroTitle, setLoginHeroTitle] = useState<string>('')
+  const [loginHeroSubtitle, setLoginHeroSubtitle] = useState<string>('')
   const [googleLoading, setGoogleLoading] = useState(false)
   const [loginErrors, setLoginErrors] = useState({ email: '', password: '' })
   const [regRole, setRegRole] = useState<'participant' | 'mentor'>('participant')
@@ -41,22 +43,49 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
 
   useEffect(() => {
     let active = true
-    getPublicSystemComponents('login_image').then((list) => {
+    let timeoutId: ReturnType<typeof setTimeout> | null = null
+
+    const finishWith = (url: string, title?: string | null, subtitle?: string | null) => {
       if (!active) return
-      const item = list.find((i) => i.is_active && i.value)
-      if (item?.value) {
-        setLoginHeroUrl(resolveSystemAssetUrl(item.value))
-        setHeroImgError(false)
+      if (timeoutId) {
+        clearTimeout(timeoutId)
+        timeoutId = null
       }
-      if (item?.title) {
-        setLoginHeroTitle(item.title)
-      }
-      if (item?.subtitle) {
-        setLoginHeroSubtitle(item.subtitle)
-      }
-    })
+      setLoginHeroUrl(url)
+      setLoginHeroTitle(title?.trim() || DEFAULT_LOGIN_TITLE)
+      setLoginHeroSubtitle(subtitle?.trim() || DEFAULT_LOGIN_SUBTITLE)
+      setHeroImgError(false)
+      setPageLoading(false)
+    }
+
+    getPublicSystemComponents('login_image')
+      .then((list) => {
+        if (!active) return
+        const item = list.find((i) => i.is_active && i.value)
+        const resolvedUrl = item?.value ? resolveSystemAssetUrl(item.value) : ''
+
+        if (!resolvedUrl) {
+          finishWith(AUTH_HERO_IMAGE, item?.title, item?.subtitle)
+          return
+        }
+
+        // shortcut: 5s cap prevents permanent skeleton on stalled image hosts; make configurable if needed
+        timeoutId = setTimeout(() => {
+          finishWith(AUTH_HERO_IMAGE, item?.title, item?.subtitle)
+        }, 5000)
+
+        const img = new Image()
+        img.onload = () => finishWith(resolvedUrl, item?.title, item?.subtitle)
+        img.onerror = () => finishWith(AUTH_HERO_IMAGE, item?.title, item?.subtitle)
+        img.src = resolvedUrl
+      })
+      .catch(() => {
+        finishWith(AUTH_HERO_IMAGE, null, null)
+      })
+
     return () => {
       active = false
+      if (timeoutId) clearTimeout(timeoutId)
     }
   }, [])
 
@@ -277,15 +306,50 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  if (pageLoading) {
+    return (
+      <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-white flex flex-col lg:flex-row animate-pulse">
+        <div className="hidden lg:flex lg:w-1/2 lg:h-full bg-[#F0F7E0] p-10 xl:p-12 flex-col justify-end gap-3 shrink-0">
+          <div className="h-11 w-3/4 rounded-xl bg-[#DDEADD]" />
+          <div className="h-4 w-2/3 rounded bg-[#DDEADD]/80" />
+          <div className="h-4 w-1/2 rounded bg-[#DDEADD]/60" />
+        </div>
+        <div className="w-full lg:w-1/2 lg:h-full flex flex-col items-center justify-center py-8 px-4 sm:px-8 lg:px-12">
+          <div className="w-full max-w-[440px] space-y-6">
+            <div className="flex items-center justify-between border-b border-[#DDEADD] pb-3">
+              <div className="flex gap-6">
+                <div className="h-5 w-14 rounded bg-[#DDEADD]" />
+                <div className="h-5 w-16 rounded bg-[#F0F7E0]" />
+              </div>
+              <div className="h-8 w-8 rounded-full bg-[#F0F7E0]" />
+            </div>
+            <div className="space-y-4">
+              <div className="h-11 w-full rounded-lg bg-[#F7FAF7] border border-[#DDEADD]" />
+              <div className="h-11 w-full rounded-lg bg-[#F7FAF7] border border-[#DDEADD]" />
+              <div className="h-11 w-full rounded-lg bg-[#DDEADD]" />
+              <div className="h-11 w-full rounded-lg bg-[#F0F7E0]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-white text-[#1A1F1A] flex flex-col lg:flex-row">
       {/* Left Side: Full-Height Fixed Visual Banner */}
       <div className="hidden lg:flex lg:w-1/2 lg:h-full relative overflow-hidden bg-gradient-to-br from-[#1A4602] via-[#587B18] to-[#081501] shrink-0">
-        {!heroImgError && (
+        {!heroImgError && loginHeroUrl && (
           <img
             src={loginHeroUrl}
             alt="Belajar bersama di Digital Agtech Indonesia"
-            onError={() => setHeroImgError(true)}
+            onError={() => {
+              if (loginHeroUrl !== AUTH_HERO_IMAGE) {
+                setLoginHeroUrl(AUTH_HERO_IMAGE)
+              } else {
+                setHeroImgError(true)
+              }
+            }}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
