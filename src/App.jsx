@@ -71,7 +71,6 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ defa
 // Layout Components
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
-import Sidebar from './components/Sidebar'
 import SidebarProvider from './components/SidebarProvider'
 import ProtectedRoute from './routes/ProtectedRoute'
 
@@ -199,13 +198,9 @@ const DashboardComponent = ({ hideNavbarFooter }) => {
   return <DashboardComponent hideNavbarFooter={hideNavbarFooter} />
 }
 
-// Layout untuk dashboard dengan sidebar
-const DashboardLayout = ({ children }) => (
-  <div className="dashboard-layout bg-white">
-    <Sidebar />
-    <div className="dashboard-content">{children}</div>
-  </div>
-)
+// Halaman dashboard sudah memasang sidebar sendiri lewat components/DashboardLayout;
+// sebelumnya di sini juga dipasang <Sidebar /> sehingga sidebar ter-render dua kali.
+const DashboardLayout = ({ children }) => <div className="bg-white">{children}</div>
 
 // Hook untuk mengecek apakah navbar/footer harus disembunyikan
 const useHideNavFooter = () => {

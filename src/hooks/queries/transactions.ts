@@ -10,9 +10,10 @@ export const transactionKeys = {
   detail: (id: string | number) => ['transactions', 'detail', String(id)] as const,
 }
 
-export function useTransactions() {
+export function useTransactions({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: transactionKeys.all,
+    enabled,
     queryFn: async () => {
       const response = (await viewTransaksi()) as { data?: unknown }
       return (Array.isArray(response?.data) ? response.data : []) as Record<string, unknown>[]
