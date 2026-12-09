@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react'
 import { FiUsers, FiBookOpen, FiAward } from 'react-icons/fi'
 import { Badge } from '../../components/ui/badge'
+import {
+  getLandingStats,
+  LandingStats,
+} from '../../utils/api/systemComponents/systemComponentApi'
 
 const useCountUp = (end: number, duration = 1200, isPercent = false): number => {
   const [count, setCount] = useState(0)
   useEffect(() => {
+    if (end <= 0) {
+      setCount(0)
+      return
+    }
     let start = 0
     const increment = end / (duration / 16)
     let raf = 0
@@ -23,10 +31,30 @@ const useCountUp = (end: number, duration = 1200, isPercent = false): number => 
   return count
 }
 
-const Pengalaman: React.FC = () => {
-  const students = useCountUp(10000, 1200)
-  const courses = useCountUp(200, 1200)
-  const satisfaction = useCountUp(95, 3500, true)
+interface PengalamanProps {
+  initialStats?: LandingStats | null
+}
+
+const Pengalaman: React.FC<PengalamanProps> = ({ initialStats }) => {
+  const hasPreloaded = initialStats !== undefined
+  const [stats, setStats] = useState<LandingStats | null>(() =>
+    hasPreloaded ? initialStats : null,
+  )
+
+  useEffect(() => {
+    if (hasPreloaded) return
+    let active = true
+    getLandingStats().then((res) => {
+      if (active) setStats(res)
+    })
+    return () => {
+      active = false
+    }
+  }, [hasPreloaded])
+
+  const students = useCountUp(stats?.total_participants ?? 0, 1200)
+  const courses = useCountUp(stats?.total_courses ?? 0, 1200)
+  const satisfaction = useCountUp(stats?.satisfaction_rate ?? 0, 1500, true)
 
   return (
     <section className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#F7FAF7]">
@@ -66,7 +94,7 @@ const Pengalaman: React.FC = () => {
               </span>
               <div>
                 <div className="text-3xl sm:text-4xl font-bold tracking-tight mb-1">
-                  {courses}+
+                  {courses.toLocaleString('id-ID')}+
                 </div>
                 <div className="text-[#4A5A4A] text-xs sm:text-sm font-semibold uppercase tracking-wider">
                   Kursus Tersedia

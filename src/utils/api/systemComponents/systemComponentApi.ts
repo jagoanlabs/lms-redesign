@@ -131,3 +131,26 @@ export async function deleteSystemComponent(id: string): Promise<void> {
     throw new Error(extractErrorMessage(err, 'Gagal menghapus komponen sistem'))
   }
 }
+
+export interface LandingStats {
+  total_participants: number
+  total_courses: number
+  satisfaction_rate: number
+}
+
+export async function getLandingStats(): Promise<LandingStats | null> {
+  try {
+    const res = await axios.get(`${API_BASE_URL}/landing-stats`, {
+      headers: { Accept: 'application/json' },
+    })
+    const d = res.data?.data
+    if (!d) return null
+    return {
+      total_participants: Number(d.total_participants) || 0,
+      total_courses: Number(d.total_courses) || 0,
+      satisfaction_rate: Number(d.satisfaction_rate) || 0,
+    }
+  } catch {
+    return null
+  }
+}

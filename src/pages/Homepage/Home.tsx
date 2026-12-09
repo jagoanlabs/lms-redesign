@@ -6,7 +6,9 @@ import { getCourseCategories } from '../../utils/api/courses/categoryCourseApi'
 import { getAllFAQ, getAllPartners } from '../../utils/api/management'
 import { getAllTestimonials } from '../../utils/api/management/testimoni'
 import {
+  getLandingStats,
   getPublicSystemComponents,
+  LandingStats,
   resolveSystemAssetUrl,
 } from '../../utils/api/systemComponents/systemComponentApi'
 import HeroSection, { HeroSlideItem } from './HeroSection'
@@ -25,6 +27,7 @@ interface LandingData {
   faqs: any[]
   testimonials: any[]
   partners: any[]
+  landingStats: LandingStats | null
 }
 
 const RevealSection: React.FC<{
@@ -54,12 +57,13 @@ export const Home: React.FC = () => {
     faqs: [],
     testimonials: [],
     partners: [],
+    landingStats: null,
   })
 
   useEffect(() => {
     let active = true
     const loadLanding = async () => {
-      const [sysRes, coursesRes, catsRes, faqRes, testiRes, partnersRes] =
+      const [sysRes, coursesRes, catsRes, faqRes, testiRes, partnersRes, statsRes] =
         await Promise.allSettled([
           getPublicSystemComponents('hero_image'),
           getAllCourses(),
@@ -67,6 +71,7 @@ export const Home: React.FC = () => {
           getAllFAQ(),
           getAllTestimonials(),
           getAllPartners(),
+          getLandingStats(),
         ])
 
       if (!active) return
@@ -114,6 +119,9 @@ export const Home: React.FC = () => {
           ? partnersRes.value
           : []
 
+      const landingStats =
+        statsRes.status === 'fulfilled' ? statsRes.value : null
+
       setData({
         heroSlides,
         courses: rawCourses,
@@ -121,6 +129,7 @@ export const Home: React.FC = () => {
         faqs: rawFaqs,
         testimonials: rawTestimonials,
         partners: rawPartners,
+        landingStats,
       })
       setLoading(false)
     }
@@ -182,7 +191,7 @@ export const Home: React.FC = () => {
             />
           </RevealSection>
           <RevealSection>
-            <Pengalaman />
+            <Pengalaman initialStats={data.landingStats} />
           </RevealSection>
           <RevealSection>
             <FAQ initialFaqs={data.faqs} />

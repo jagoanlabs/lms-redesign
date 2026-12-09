@@ -26,6 +26,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [heroImgError, setHeroImgError] = useState(false)
   const [loginHeroUrl, setLoginHeroUrl] = useState<string>(AUTH_HERO_IMAGE)
+  const [loginHeroTitle, setLoginHeroTitle] = useState<string>('Build. Learn. Grow.')
   const [loginHeroSubtitle, setLoginHeroSubtitle] = useState<string>(
     'Bergabung di ekosistem Digital Agtech Indonesia untuk belajar dari mentor profesional dan mengembangkan potensimu.',
   )
@@ -46,6 +47,9 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
       if (item?.value) {
         setLoginHeroUrl(resolveSystemAssetUrl(item.value))
         setHeroImgError(false)
+      }
+      if (item?.title) {
+        setLoginHeroTitle(item.title)
       }
       if (item?.subtitle) {
         setLoginHeroSubtitle(item.subtitle)
@@ -289,7 +293,18 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
 
         <div className="relative z-10 mt-auto p-10 xl:p-12 text-white">
           <h2 className="text-4xl xl:text-5xl font-bold tracking-tight leading-tight">
-            Build. <span className="text-[#C9D829]">Learn.</span> Grow.
+            {(() => {
+              const words = loginHeroTitle.trim().split(/\s+/)
+              if (words.length === 3) {
+                return (
+                  <>
+                    {words[0]} <span className="text-[#C9D829]">{words[1]}</span>{' '}
+                    {words[2]}
+                  </>
+                )
+              }
+              return loginHeroTitle
+            })()}
           </h2>
           <p className="text-white/85 text-base xl:text-lg max-w-md mt-3 leading-relaxed">
             {loginHeroSubtitle}

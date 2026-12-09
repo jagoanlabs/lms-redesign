@@ -154,18 +154,18 @@ const SystemComponents: React.FC = () => {
       fd.append('key', keyName.trim())
       fd.append('value', valueUrl.trim())
       if (selectedIcon) fd.append('icon', selectedIcon)
-    } else if (activeTab === 'hero_image') {
+    } else {
       if (imageFile) fd.append('image', imageFile)
       if (title.trim()) fd.append('title', title.trim())
       if (subtitle.trim()) fd.append('subtitle', subtitle.trim())
-      if (description.trim()) fd.append('description', description.trim())
-    } else {
-      if (imageFile) fd.append('image', imageFile)
+      if (activeTab === 'hero_image' && description.trim()) {
+        fd.append('description', description.trim())
+      }
     }
 
     try {
       setSubmitting(true)
-      if (editingItem && activeTab !== 'login_image') {
+      if (editingItem) {
         await updateSystemComponent(editingItem.id, fd)
         toast.success('Komponen sistem berhasil diperbarui')
       } else {
@@ -397,16 +397,14 @@ const SystemComponents: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DDEADD]">
-                    {activeTab !== 'login_image' && (
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDEADD] text-xs font-semibold text-[#1A1F1A] hover:bg-[#F0F7E0]"
-                      >
-                        <FiEdit2 className="w-3.5 h-3.5" />
-                        <span>Edit</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(item)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDEADD] text-xs font-semibold text-[#1A1F1A] hover:bg-[#F0F7E0]"
+                    >
+                      <FiEdit2 className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(item)}
@@ -525,45 +523,51 @@ const SystemComponents: React.FC = () => {
                     )}
                   </label>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                    Judul (title)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={
+                      activeTab === 'login_image'
+                        ? 'Contoh: Build. Learn. Grow.'
+                        : 'Contoh: Temukan Potensi Anda'
+                    }
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                    Subjudul (subtitle)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={
+                      activeTab === 'login_image'
+                        ? 'Contoh: Bergabung di ekosistem Digital Agtech Indonesia...'
+                        : 'Contoh: di Digital Agtech Indonesia'
+                    }
+                    value={subtitle}
+                    onChange={(e) => setSubtitle(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                  />
+                </div>
                 {activeTab === 'hero_image' && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                        Judul (title)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Contoh: Temukan Potensi Anda"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                        Subjudul (subtitle)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Contoh: di Digital Agtech Indonesia"
-                        value={subtitle}
-                        onChange={(e) => setSubtitle(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
-                        Deskripsi (description)
-                      </label>
-                      <textarea
-                        rows={3}
-                        placeholder="Deskripsi lengkap hero section..."
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                      />
-                    </div>
-                  </>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#1A1F1A] mb-1">
+                      Deskripsi (description)
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Deskripsi lengkap hero section..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
+                    />
+                  </div>
                 )}
               </>
             )}
