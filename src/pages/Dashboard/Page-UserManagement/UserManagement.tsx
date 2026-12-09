@@ -19,7 +19,7 @@ import DashboardLayout from '../../../components/DashboardLayout'
 import MetricCard from '../../../components/MetricCard'
 import { Badge } from '../../../components/ui/badge'
 import { Button } from '../../../components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
+import { Card, CardContent, CardHeader } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
 import { useUserManagement } from './hooks/useUserManagement'
 
@@ -192,7 +192,7 @@ const UserManagement: React.FC = () => {
     closeConfirmModal,
     closeNotificationModal,
     handleSearch,
-  } = useUserManagement() as UseUserManagementReturn
+  } = useUserManagement() as unknown as UseUserManagementReturn
 
   useEffect(() => {
     if (successMsg) toast.success(successMsg)

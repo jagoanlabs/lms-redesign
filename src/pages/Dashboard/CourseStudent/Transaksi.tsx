@@ -112,7 +112,7 @@ const Transaksi: React.FC = () => {
     if (!transactionToDelete) return
     try {
       setDeleting(true)
-      await deleteTransaksi(transactionToDelete.id)
+      await deleteTransaksi(String(transactionToDelete.id))
       // Hapus langsung dari cache; daftar tetap dimuat ulang otomatis setelah mutasi
       queryClient.setQueryData<Record<string, unknown>[]>(transactionKeys.all, (prev) =>
         (prev ?? []).filter((t) => t.id !== transactionToDelete.id),

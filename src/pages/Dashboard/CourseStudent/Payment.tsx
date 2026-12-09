@@ -272,7 +272,7 @@ const Payment: React.FC = () => {
       setCouponStatus((prev) => ({ ...prev, isValidating: true, error: null }))
       try {
         const result = await applyCoupon(code, courseId, courseData?.price || 0)
-        if (result?.valid) {
+        if (result?.success) {
           setCouponStatus({
             isValidating: false,
             isValid: true,
@@ -284,10 +284,10 @@ const Payment: React.FC = () => {
           setCouponStatus({
             isValidating: false,
             isValid: false,
-            error: result?.error || 'Kupon tidak valid',
+            error: ('error' in result && result.error) || 'Kupon tidak valid',
             discount: 0,
           })
-          toast.error(result?.error || 'Kupon tidak valid')
+          toast.error(('error' in result && result.error) || 'Kupon tidak valid')
         }
       } catch {
         setCouponStatus({

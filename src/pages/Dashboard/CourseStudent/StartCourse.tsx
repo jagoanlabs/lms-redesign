@@ -236,7 +236,7 @@ const StartCourse: React.FC = () => {
 
       if (!targetLecture?.id) return
       try {
-        await completeSubChapterWithTime(targetLecture.id, isCompleted)
+        await completeSubChapterWithTime(targetLecture.id)
       } catch {
         setPendingCompletions((prev) => [
           ...prev.filter((p) => p.sub_chapter_id !== targetLecture.id),

@@ -44,7 +44,7 @@ interface UseSubcategoriesReturn {
   addCategoryId: string | number
   addError: string | null
   addLoading: boolean
-  deleteLoading: boolean
+  deleteLoading: 'bulk' | null
   selectedIds: Array<string | number>
   confirmModal: ConfirmModalState
   filteredSubcategories: SubcategoryItem[]
@@ -160,7 +160,7 @@ const Subcategories: React.FC = () => {
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={deleteLoading}
+                  disabled={Boolean(deleteLoading)}
                   onClick={() => openConfirmModal('bulk')}
                   className="gap-1.5"
                 >
@@ -419,7 +419,7 @@ const Subcategories: React.FC = () => {
                 type="button"
                 variant="destructive"
                 size="sm"
-                disabled={deleteLoading}
+                disabled={Boolean(deleteLoading)}
                 onClick={handleConfirmDelete}
               >
                 {deleteLoading ? 'Menghapus...' : 'Ya, Hapus'}

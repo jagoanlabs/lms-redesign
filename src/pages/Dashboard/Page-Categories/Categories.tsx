@@ -33,7 +33,7 @@ interface UseCategoriesReturn {
   addNames: string[]
   addError: string | null
   addLoading: boolean
-  deleteLoading: boolean
+  deleteLoading: 'bulk' | null
   selectedIds: Array<string | number>
   confirmModal: ConfirmModalState
   filteredCategories: CategoryItem[]
@@ -132,7 +132,7 @@ const Categories: React.FC = () => {
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={deleteLoading}
+                  disabled={Boolean(deleteLoading)}
                   onClick={() => openConfirmModal('bulk')}
                   className="gap-1.5"
                 >
@@ -351,7 +351,7 @@ const Categories: React.FC = () => {
                 type="button"
                 variant="destructive"
                 size="sm"
-                disabled={deleteLoading}
+                disabled={Boolean(deleteLoading)}
                 onClick={handleConfirmDelete}
               >
                 {deleteLoading ? 'Menghapus...' : 'Ya, Hapus'}

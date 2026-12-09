@@ -33,7 +33,7 @@ export const toStorageUrl = (path) => {
 
 /**
  * Resolve profile image URL dari berbagai format data
- * @param {Object} data - Data user/profile
+ * @param {Object|null|undefined} data - Data user/profile
  * @returns {string} URL foto profil atau empty string
  */
 export const resolveProfileImage = (data) => {
