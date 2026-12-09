@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { FiUsers, FiBookOpen, FiAward } from 'react-icons/fi'
 import { Badge } from '../../components/ui/badge'
-import {
-  getLandingStats,
-  LandingStats,
-} from '../../utils/api/systemComponents/systemComponentApi'
+import type { LandingStats } from '../../utils/api/systemComponents/systemComponentApi'
 
 const useCountUp = (end: number, duration = 1200, isPercent = false): number => {
   const [count, setCount] = useState(0)
@@ -36,21 +33,8 @@ interface PengalamanProps {
 }
 
 const Pengalaman: React.FC<PengalamanProps> = ({ initialStats }) => {
-  const hasPreloaded = initialStats !== undefined
-  const [stats, setStats] = useState<LandingStats | null>(() =>
-    hasPreloaded ? initialStats : null,
-  )
-
-  useEffect(() => {
-    if (hasPreloaded) return
-    let active = true
-    getLandingStats().then((res) => {
-      if (active) setStats(res)
-    })
-    return () => {
-      active = false
-    }
-  }, [hasPreloaded])
+  // Data dimuat oleh Home lewat useLandingData (TanStack Query)
+  const stats: LandingStats | null = initialStats ?? null
 
   const students = useCountUp(stats?.total_participants ?? 0, 1200)
   const courses = useCountUp(stats?.total_courses ?? 0, 1200)

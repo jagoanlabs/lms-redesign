@@ -71,14 +71,47 @@ export function invalidateRequestCache(prefix) {
 
 const MUTATING_METHODS = ['post', 'put', 'patch', 'delete']
 
+const mutationListeners = new Set()
+
+/**
+ * Daftarkan callback yang dipanggil SETELAH request pengubah data selesai (sukses/gagal).
+ * Dipakai TanStack Query untuk menyegarkan query; dipanggil setelah response agar
+ * refetch tidak mendahului perubahan di server. Mengembalikan fungsi untuk berhenti.
+ */
+export function onDataMutated(listener) {
+  mutationListeners.add(listener)
+  return () => mutationListeners.delete(listener)
+}
+
+const isMutating = (config) => MUTATING_METHODS.includes(String(config?.method || 'get').toLowerCase())
+
+function notifyMutated(config) {
+  if (!isMutating(config)) return
+  mutationListeners.forEach((listener) => {
+    try {
+      listener(config)
+    } catch {
+      // listener yang error tidak boleh mengganggu request
+    }
+  })
+}
+
 /** Pasang interceptor yang mengosongkan cache setiap ada request yang mengubah data. */
 export function attachCacheInvalidation(instance) {
   instance.interceptors.request.use((config) => {
-    if (MUTATING_METHODS.includes(String(config.method || 'get').toLowerCase())) {
-      invalidateRequestCache()
-    }
+    if (isMutating(config)) invalidateRequestCache()
     return config
   })
+  instance.interceptors.response.use(
+    (response) => {
+      notifyMutated(response.config)
+      return response
+    },
+    (error) => {
+      notifyMutated(error?.config)
+      return Promise.reject(error)
+    },
+  )
 }
 
 // Banyak modul memakai axios global (bukan instance `api`), jadi pasang juga di sana.

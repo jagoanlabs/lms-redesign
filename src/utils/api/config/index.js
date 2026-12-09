@@ -9,5 +9,5 @@
 
 export { API_BASE_URL, getToken, getHeaders } from './baseApi'
 export { default as api } from './api'
-export { cachedRequest, invalidateRequestCache, userCacheKey } from './requestCache'
+export { cachedRequest, invalidateRequestCache, onDataMutated, userCacheKey } from './requestCache'
 export { refreshAccessToken, attachAuthRefresh, getTokenExpiry, isTokenExpired } from './tokenRefresh'

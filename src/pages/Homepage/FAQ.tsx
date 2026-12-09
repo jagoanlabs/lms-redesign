@@ -1,7 +1,5 @@
-import React, { useState, useEffect } from 'react'
-import { getAllFAQ } from '../../utils/api/management'
+import React from 'react'
 import { Badge } from '../../components/ui/badge'
-import { Button } from '../../components/ui/button'
 import {
   Accordion,
   AccordionContent,
@@ -19,55 +17,10 @@ interface FAQProps {
   initialFaqs?: FaqItem[]
 }
 
+// Data dimuat oleh Home lewat useLandingData (TanStack Query) dan diteruskan lewat props,
+// sehingga pembaruan di belakang layar langsung tampil.
 const FAQ: React.FC<FAQProps> = ({ initialFaqs }) => {
-  const hasPreloaded = initialFaqs !== undefined
-  const [faqData, setFaqData] = useState<FaqItem[]>(() =>
-    hasPreloaded && Array.isArray(initialFaqs) ? initialFaqs : [],
-  )
-  const [loading, setLoading] = useState(!hasPreloaded)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (hasPreloaded) return
-    const fetchFAQ = async () => {
-      try {
-        setLoading(true)
-        const data = await getAllFAQ()
-        setFaqData(Array.isArray(data) ? data : [])
-        setError(null)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Gagal memuat data FAQ')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchFAQ()
-  }, [hasPreloaded])
-
-  if (loading) {
-    return (
-      <section id="faq" className="w-full py-16 lg:py-24 bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#587B18] mx-auto" />
-          <p className="mt-4 text-[#4A5A4A]">Memuat data FAQ...</p>
-        </div>
-      </section>
-    )
-  }
-
-  if (error) {
-    return (
-      <section id="faq" className="w-full py-16 lg:py-24 bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-red-600 mb-4">Error: {error}</p>
-          <Button variant="primary" onClick={() => window.location.reload()}>
-            Coba Lagi
-          </Button>
-        </div>
-      </section>
-    )
-  }
+  const faqData: FaqItem[] = Array.isArray(initialFaqs) ? initialFaqs : []
 
   return (
     <section

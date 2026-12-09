@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cachedRequest, invalidateRequestCache, userCacheKey } from './requestCache'
+import { cachedRequest, invalidateRequestCache, onDataMutated, userCacheKey } from './requestCache'
 
 describe('requestCache', () => {
   beforeEach(() => {
@@ -92,5 +92,36 @@ describe('requestCache', () => {
     const peserta = userCacheKey('/auth/me')
 
     expect(admin).not.toBe(peserta)
+  })
+
+  it('memberi tahu listener SETELAH request pengubah data selesai, bukan sebelumnya', async () => {
+    const events = []
+    const stop = onDataMutated((config) => events.push('mutated ' + config.method))
+    const adapter = vi.fn(async (config) => {
+      events.push('server ' + config.method)
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config }
+    })
+
+    await axios.get('/faqs', { adapter })
+    await axios.put('/faqs/1', { question: 'x' }, { adapter })
+    stop()
+    await axios.delete('/faqs/1', { adapter })
+
+    // GET tidak memicu; PUT memicu setelah server menjawab; setelah stop() tidak dipanggil lagi
+    expect(events).toEqual(['server get', 'server put', 'mutated put', 'server delete'])
+  })
+
+  it('tetap memberi tahu listener saat request pengubah data gagal', async () => {
+    const listener = vi.fn()
+    const stop = onDataMutated(listener)
+    const adapter = vi.fn(async (config) => {
+      const error = new Error('gagal')
+      error.config = config
+      throw error
+    })
+
+    await expect(axios.post('/partners', {}, { adapter })).rejects.toThrow('gagal')
+    stop()
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

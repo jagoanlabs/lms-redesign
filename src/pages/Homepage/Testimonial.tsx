@@ -1,9 +1,7 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { User } from 'lucide-react'
-import { getAllTestimonials } from '../../utils/api/management/testimoni'
 import getAssetUrl from '../../utils/url/getAssetUrl'
 import { Badge } from '../../components/ui/badge'
-import { Button } from '../../components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar'
 import {
   Carousel,
@@ -100,32 +98,13 @@ const mapTestimonialItems = (apiItems: any[]): TestimonialItem[] => {
 }
 
 const Testimonial: React.FC<TestimonialProps> = ({ initialTestimonials }) => {
-  const hasPreloaded = initialTestimonials !== undefined
-  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(() =>
-    hasPreloaded ? mapTestimonialItems(Array.isArray(initialTestimonials) ? initialTestimonials : []) : [],
+  // Data dimuat oleh Home lewat useLandingData (TanStack Query) dan diteruskan lewat props
+  const testimonials = useMemo<TestimonialItem[]>(
+    () => mapTestimonialItems(Array.isArray(initialTestimonials) ? initialTestimonials : []),
+    [initialTestimonials],
   )
-  const [loading, setLoading] = useState(!hasPreloaded)
-  const [error, setError] = useState<string | null>(null)
   const [api, setApi] = useState<CarouselApiLike | null>(null)
   const [current, setCurrent] = useState(0)
-
-  const fetchTestimonials = useCallback(async () => {
-    try {
-      setLoading(true)
-      const response = await getAllTestimonials()
-      const apiItems = Array.isArray(response?.data) ? response.data : []
-      setTestimonials(mapTestimonialItems(apiItems))
-    } catch {
-      setError('Gagal memuat testimoni')
-      setTestimonials(getFallbackTestimonials())
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!hasPreloaded) fetchTestimonials()
-  }, [hasPreloaded, fetchTestimonials])
 
   useEffect(() => {
     if (!api) return
@@ -140,63 +119,6 @@ const Testimonial: React.FC<TestimonialProps> = ({ initialTestimonials }) => {
     }, 4000)
     return () => clearTimeout(timer)
   }, [api, current])
-
-  if (loading) {
-    return (
-      <section
-        id="testimonial"
-        className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#F7FAF7]"
-      >
-        <div className="max-w-[1360px] mx-auto">
-          <div className="flex flex-col gap-3 mb-10 text-left">
-            <Badge variant="eyebrow" className="w-fit">
-              TESTIMONI
-            </Badge>
-            <h2 className="text-3xl md:text-4xl lg:text-[40px] font-bold text-[#1A1F1A] tracking-tight lg:max-w-xl">
-              What Our Students Say
-            </h2>
-            <p className="text-[#4A5A4A] max-w-2xl text-sm sm:text-base">
-              Hear from our satisfied students about their learning experience
-            </p>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {[...Array(2)].map((_, idx) => (
-              <div
-                key={idx}
-                className="bg-white border border-[#DDEADD] rounded-[20px] p-6 min-h-[240px] animate-pulse flex flex-col justify-between"
-              >
-                <div className="w-8 h-8 rounded-full bg-[#F0F7E0]" />
-                <div className="space-y-2">
-                  <div className="h-4 bg-[#F0F7E0] rounded w-3/4" />
-                  <div className="h-4 bg-[#F0F7E0] rounded w-1/2" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 bg-[#F0F7E0] rounded-full" />
-                  <div className="h-3 bg-[#F0F7E0] rounded w-24" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  if (error && testimonials.length === 0) {
-    return (
-      <section
-        id="testimonial"
-        className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#F7FAF7]"
-      >
-        <div className="max-w-[1360px] mx-auto text-center py-8">
-          <p className="text-red-500 mb-4">{error}</p>
-          <Button variant="primary" onClick={fetchTestimonials}>
-            Coba Lagi
-          </Button>
-        </div>
-      </section>
-    )
-  }
 
   return (
     <section
