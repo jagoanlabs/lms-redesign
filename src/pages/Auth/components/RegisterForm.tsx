@@ -9,22 +9,34 @@ import {
   Check,
   GraduationCap,
   Briefcase,
-  ChevronRight,
+  Clock,
   AlertCircle,
   Loader2,
 } from 'lucide-react'
 import { register as registerApi } from '../../../utils/api/auth'
 import { persistAuthSession } from '../utils/authStorage'
+import type { GoogleNotice } from '../utils/googleAuthOutcome'
 import GoogleAuthButton from './GoogleAuthButton'
+import AuthDivider from './AuthDivider'
+import AuthNotice from './AuthNotice'
 import PasswordStrengthIndicator from './PasswordStrengthIndicator'
 import type { RegisterFormState } from '../../../types/auth'
 
+type Role = 'participant' | 'mentor'
+
+const ROLE_OPTIONS = [
+  { value: 'participant', title: 'Belajar', hint: 'Sebagai peserta', Icon: GraduationCap },
+  { value: 'mentor', title: 'Mengajar', hint: 'Sebagai mentor', Icon: Briefcase },
+] as const satisfies ReadonlyArray<{ value: Role; title: string; hint: string; Icon: unknown }>
+
 interface RegisterFormProps {
-  role: 'participant' | 'mentor'
-  onOpenRoleModal: () => void
+  role: Role
+  onRoleChange: (role: Role) => void
   googleLoading: boolean
   onGoogleAuth: (e: React.MouseEvent<HTMLButtonElement>) => void
   onSwitchToLogin: () => void
+  notice?: GoogleNotice | null
+  initialEmail?: string
 }
 
 const checkPasswordStrength = (password: string): number => {
@@ -39,16 +51,18 @@ const checkPasswordStrength = (password: string): number => {
 
 const RegisterForm: React.FC<RegisterFormProps> = ({
   role,
-  onOpenRoleModal,
+  onRoleChange,
   googleLoading,
   onGoogleAuth,
   onSwitchToLogin,
+  notice,
+  initialEmail = '',
 }) => {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [form, setForm] = useState<Omit<RegisterFormState, 'role'>>({
     name: '',
-    email: '',
+    email: initialEmail,
     password: '',
     confirm: '',
   })
@@ -284,45 +298,67 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-        <div>
-          <label className="block text-xs font-semibold text-[#1A1F1A] mb-1.5">
-            Daftar Sebagai
-          </label>
-          <button
-            type="button"
-            onClick={onOpenRoleModal}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#DDEADD] bg-[#F7FAF7] hover:bg-[#F0F7E0]/60 hover:border-[#587B18]/40 transition-colors text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#F0F7E0] border border-[#D6DFBD] flex items-center justify-center text-[#587B18]">
-                {role === 'participant' ? (
-                  <GraduationCap className="w-4 h-4" />
-                ) : (
-                  <Briefcase className="w-4 h-4" />
-                )}
-              </div>
-              <div>
-                <div className="text-sm font-semibold text-[#1A1F1A]">
-                  {role === 'participant' ? 'Participant' : 'Mentor'}
-                </div>
-                <div className="text-[11px] text-[#4A5A4A]">
-                  {role === 'participant'
-                    ? 'Belajar dari berbagai kursus berkualitas'
-                    : 'Buat dan ajarkan kursus Anda'}
-                </div>
-              </div>
-            </div>
-            <span className="text-xs font-semibold text-[#587B18] flex items-center gap-0.5">
-              Ubah <ChevronRight className="w-3.5 h-3.5" />
-            </span>
-          </button>
-        </div>
+      {notice && <AuthNotice notice={notice} />}
 
+      <fieldset className="mb-4">
+        <legend className="block text-[13px] font-semibold text-[#1A1F1A] mb-2">
+          Saya ingin
+        </legend>
+        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Peran akun">
+          {ROLE_OPTIONS.map(({ value, title, hint, Icon }) => {
+            const selected = role === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => onRoleChange(value)}
+                className={`relative flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#587B18]/40 ${
+                  selected
+                    ? 'border-[#587B18] bg-[#F0F7E0] ring-1 ring-[#587B18]'
+                    : 'border-[#DDEADD] bg-white hover:border-[#587B18]/50 hover:bg-[#F7FAF7]'
+                }`}
+              >
+                <span
+                  className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${
+                    selected ? 'bg-[#587B18] text-white' : 'bg-[#F0F7E0] text-[#587B18]'
+                  }`}
+                >
+                  <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#1A1F1A]">{title}</span>
+                  <span className="block text-xs text-[#4A5A4A]">{hint}</span>
+                </span>
+                {selected && (
+                  <Check className="w-4 h-4 text-[#587B18] absolute top-2 right-2" aria-hidden="true" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+        {role === 'mentor' && (
+          <p className="mt-2 text-xs text-[#4A5A4A] flex items-start gap-1.5">
+            <Clock className="w-3.5 h-3.5 mt-px shrink-0 text-[#587B18]" aria-hidden="true" />
+            Akun mentor perlu disetujui admin sebelum Anda bisa membuat kursus.
+          </p>
+        )}
+      </fieldset>
+
+      <GoogleAuthButton
+        loading={googleLoading}
+        onClick={onGoogleAuth}
+        label={role === 'mentor' ? 'Daftar sebagai Mentor dengan Google' : 'Daftar dengan Google'}
+      />
+
+      <AuthDivider label="atau daftar dengan email" />
+
+      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
         <div>
           <label
             htmlFor="reg-name"
-            className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+            className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
           >
             Nama Lengkap <span className="text-red-500">*</span>
           </label>
@@ -332,12 +368,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
               id="reg-name"
               type="text"
               name="name"
+              autoComplete="name"
               placeholder="Masukkan nama lengkap"
               value={form.name}
               onChange={handleChange}
               onBlur={handleBlur}
               required
-              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                 errors.name && touched.name
                   ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                   : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -355,7 +392,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
         <div>
           <label
             htmlFor="reg-email"
-            className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+            className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
           >
             Alamat Email <span className="text-red-500">*</span>
           </label>
@@ -365,12 +402,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
               id="reg-email"
               type="email"
               name="email"
+              autoComplete="email"
               placeholder="nama@email.com"
               value={form.email}
               onChange={handleChange}
               onBlur={handleBlur}
               required
-              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                 errors.email && touched.email
                   ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                   : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -389,7 +427,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
           <div>
             <label
               htmlFor="reg-password"
-              className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+              className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
             >
               Kata Sandi <span className="text-red-500">*</span>
             </label>
@@ -399,13 +437,14 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
                 id="reg-password"
                 type={showPassword ? 'text' : 'password'}
                 name="password"
+                autoComplete="new-password"
                 placeholder="Min. 8 karakter"
                 value={form.password}
                 onChange={handleChange}
                 onBlur={handleBlur}
                 minLength={8}
                 required
-                className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+                className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                   errors.password && touched.password
                     ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                     : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -435,7 +474,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
           <div>
             <label
               htmlFor="reg-confirm"
-              className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+              className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
             >
               Konfirmasi <span className="text-red-500">*</span>
             </label>
@@ -445,13 +484,14 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
                 id="reg-confirm"
                 type={showConfirm ? 'text' : 'password'}
                 name="confirm"
+                autoComplete="new-password"
                 placeholder="Ulangi sandi"
                 value={form.confirm}
                 onChange={handleChange}
                 onBlur={handleBlur}
                 minLength={8}
                 required
-                className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+                className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                   errors.confirm && touched.confirm
                     ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                     : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -512,19 +552,6 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
           Masuk
         </button>
       </p>
-
-      <div className="relative my-4">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#DDEADD]" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="px-3 bg-white text-[#8E9B8E] font-medium uppercase">
-            atau
-          </span>
-        </div>
-      </div>
-
-      <GoogleAuthButton loading={googleLoading} onClick={onGoogleAuth} />
     </>
   )
 }

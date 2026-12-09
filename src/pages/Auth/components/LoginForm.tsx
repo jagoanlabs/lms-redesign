@@ -12,6 +12,9 @@ import {
 import { login as loginApi, getMe } from '../../../utils/api/auth'
 import { persistAuthSession } from '../utils/authStorage'
 import GoogleAuthButton from './GoogleAuthButton'
+import AuthDivider from './AuthDivider'
+import AuthNotice from './AuthNotice'
+import type { GoogleNotice } from '../utils/googleAuthOutcome'
 import type { LoginFormState } from '../../../types/auth'
 
 interface LoginFormProps {
@@ -23,6 +26,7 @@ interface LoginFormProps {
   setExternalErrors: React.Dispatch<
     React.SetStateAction<{ email: string; password: string }>
   >
+  notice?: GoogleNotice | null
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({
@@ -32,6 +36,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   onSwitchToRegister,
   externalErrors,
   setExternalErrors,
+  notice,
 }) => {
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
@@ -252,11 +257,17 @@ const LoginForm: React.FC<LoginFormProps> = ({
         </p>
       </div>
 
+      {notice && <AuthNotice notice={notice} />}
+
+      <GoogleAuthButton loading={googleLoading} onClick={onGoogleAuth} label="Masuk dengan Google" />
+
+      <AuthDivider label="atau masuk dengan email" />
+
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label
             htmlFor="login-email"
-            className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+            className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
           >
             Alamat Email <span className="text-red-500">*</span>
           </label>
@@ -273,7 +284,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
               onBlur={handleBlur}
               required
               aria-invalid={!!(externalErrors.email && touched.email)}
-              className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+              className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                 externalErrors.email
                   ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                   : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -291,7 +302,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
         <div>
           <label
             htmlFor="login-password"
-            className="block text-xs font-semibold text-[#1A1F1A] mb-1.5"
+            className="block text-[13px] font-semibold text-[#1A1F1A] mb-1.5"
           >
             Kata Sandi <span className="text-red-500">*</span>
           </label>
@@ -308,7 +319,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
               onBlur={handleBlur}
               required
               aria-invalid={!!(externalErrors.password && touched.password)}
-              className={`w-full pl-10 pr-11 py-3 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#8E9B8E] outline-none transition-all ${
+              className={`w-full pl-10 pr-11 py-3 rounded-xl border text-sm text-[#1A1F1A] placeholder:text-[#7C8A7C] outline-none transition-all ${
                 externalErrors.password
                   ? 'bg-red-50/40 border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/15'
                   : 'bg-[#F7FAF7] border-[#DDEADD] focus:bg-[#F0F7E0]/60 focus:border-[#587B18] focus:ring-2 focus:ring-[#587B18]/15'
@@ -376,19 +387,6 @@ const LoginForm: React.FC<LoginFormProps> = ({
           Daftar
         </button>
       </p>
-
-      <div className="relative my-5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#DDEADD]" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="px-3 bg-white text-[#8E9B8E] font-medium uppercase">
-            atau
-          </span>
-        </div>
-      </div>
-
-      <GoogleAuthButton loading={googleLoading} onClick={onGoogleAuth} />
     </>
   )
 }
