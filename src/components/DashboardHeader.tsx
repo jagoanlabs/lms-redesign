@@ -58,10 +58,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
   const [profilePic, setProfilePic] = useState<string>('')
 
   // Badge lonceng: query bersama dengan halaman Notifikasi, diperbarui tiap 30 detik
-  const notificationsQuery = useNotifications(
-    { role: userRole, userId: user?.id ?? localStorage.getItem('userId') },
-    { enabled: Boolean(user) },
-  )
+  const notificationsQuery = useNotifications({ enabled: Boolean(user) })
   const unreadCount = countUnread(notificationsQuery.data ?? [])
 
   const userInitials = userName
