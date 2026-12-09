@@ -96,8 +96,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
     key: 'account',
     title: 'Akun',
     items: [
-      { key: 'profile', label: 'Profile', to: '/profile', icon: User, hint: 'Data diri dan foto profil' },
-      { key: 'settings', label: 'Settings', to: '/settings', icon: Settings, hint: 'Kata sandi dan preferensi' },
+      { key: 'profile', label: 'Profil', to: '/profile', icon: User, hint: 'Data diri dan foto profil' },
+      { key: 'settings', label: 'Pengaturan', to: '/settings', icon: Settings, hint: 'Kata sandi dan preferensi' },
     ],
   }
 
@@ -108,7 +108,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
           key: 'learning',
           title: 'Belajar',
           items: [
-            { key: 'courses', label: 'Courses', to: '/student/course', icon: BookOpen, hint: 'Kursus yang Anda ikuti' },
+            { key: 'courses', label: 'Kursus Saya', to: '/student/course', icon: BookOpen, hint: 'Kursus yang Anda ikuti' },
             {
               key: 'transaksi',
               label: 'Transaksi',
@@ -129,8 +129,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             key: 'teaching',
             title: 'Mengajar',
             items: [
-              { key: 'courses', label: 'Courses', to: '/courses-dashboard', icon: BookOpen, hint: 'Kelola kursus Anda' },
-              { key: 'resources', label: 'Resource', to: '/resources', icon: FolderOpen, hint: 'Berkas dan materi pendukung' },
+              { key: 'courses', label: 'Kursus', to: '/courses-dashboard', icon: BookOpen, hint: 'Kelola kursus Anda' },
+              { key: 'resources', label: 'Materi Pendukung', to: '/resources', icon: FolderOpen, hint: 'Berkas dan materi pendukung' },
               { key: 'student-management', label: 'Daftar Siswa', to: '/student-management', icon: Users, hint: 'Peserta di kursus Anda' },
               {
                 key: 'enrollment',
@@ -158,11 +158,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             key: 'content',
             title: 'Konten Kursus',
             items: [
-              { key: 'courses', label: 'Courses', to: '/courses-dashboard', icon: BookOpen, hint: 'Semua kursus di platform' },
-              { key: 'categories', label: 'Categories', to: '/categories', icon: FolderTree, hint: 'Kategori kursus' },
-              { key: 'subcategories', label: 'Sub Categories', to: '/subcategories', icon: Layers, hint: 'Subkategori di bawah kategori' },
-              { key: 'languages', label: 'Languages', to: '/languages', icon: Globe, hint: 'Bahasa pengantar kursus' },
-              { key: 'resources', label: 'Resource', to: '/resources', icon: FolderOpen, hint: 'Berkas dan materi pendukung' },
+              { key: 'courses', label: 'Kursus', to: '/courses-dashboard', icon: BookOpen, hint: 'Semua kursus di platform' },
+              { key: 'categories', label: 'Kategori', to: '/categories', icon: FolderTree, hint: 'Kategori kursus' },
+              { key: 'subcategories', label: 'Subkategori', to: '/subcategories', icon: Layers, hint: 'Subkategori di bawah kategori' },
+              { key: 'languages', label: 'Bahasa', to: '/languages', icon: Globe, hint: 'Bahasa pengantar kursus' },
+              { key: 'resources', label: 'Materi Pendukung', to: '/resources', icon: FolderOpen, hint: 'Berkas dan materi pendukung' },
             ],
           },
           {
@@ -171,7 +171,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             items: [
               {
                 key: 'user-management',
-                label: 'Manage Users',
+                label: 'Kelola Pengguna',
                 to: '/user-management',
                 icon: UserCog,
                 hint: 'Akun, role, dan persetujuan mentor',
@@ -186,7 +186,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             items: [
               {
                 key: 'system-components',
-                label: 'System Components',
+                label: 'Komponen Situs',
                 to: '/system-components',
                 icon: SlidersHorizontal,
                 hint: 'Hero, gambar login, dan media sosial',

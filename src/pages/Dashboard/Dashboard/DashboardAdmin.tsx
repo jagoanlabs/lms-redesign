@@ -25,6 +25,7 @@ import MetricCard from '../../../components/MetricCard'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { DashboardAdminApi } from '../../../utils/api/dashboard'
+import NeedsAttentionPanel from './NeedsAttentionPanel'
 
 interface MonthlyPoint {
   month: string
@@ -162,6 +163,8 @@ const DashboardAdmin: React.FC = () => {
             </select>
           </div>
         </div>
+
+        <NeedsAttentionPanel />
 
         {error && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs font-medium text-amber-900 flex items-center justify-between gap-3">

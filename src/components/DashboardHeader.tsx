@@ -24,20 +24,21 @@ interface DashboardHeaderProps {
 
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
-  '/courses-dashboard': 'Courses',
-  '/student/course': 'My Courses',
+  '/courses-dashboard': 'Kursus',
+  '/student/course': 'Kursus Saya',
   '/transaksi': 'Transaksi',
   '/bank': 'Akun Bank',
   '/student-management': 'Daftar Siswa',
-  '/categories': 'Categories',
-  '/subcategories': 'Sub Categories',
-  '/languages': 'Languages',
-  '/user-management': 'Manage Users',
-  '/resources': 'Resource',
+  '/categories': 'Kategori',
+  '/subcategories': 'Subkategori',
+  '/languages': 'Bahasa',
+  '/user-management': 'Kelola Pengguna',
+  '/system-components': 'Komponen Situs',
+  '/resources': 'Materi Pendukung',
   '/enrollment-dashboard': 'Pendaftaran',
   '/notifications': 'Notifikasi',
-  '/profile': 'Profile',
-  '/settings': 'Settings',
+  '/profile': 'Profil',
+  '/settings': 'Pengaturan',
 }
 
 const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
@@ -218,7 +219,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
                 className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#1A1F1A] hover:bg-[#F7FAF7]"
               >
                 <User className="w-3.5 h-3.5 text-[#587B18]" />
-                <span>Profile</span>
+                <span>Profil</span>
               </Link>
               <Link
                 to="/settings"
@@ -226,7 +227,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
                 className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#1A1F1A] hover:bg-[#F7FAF7]"
               >
                 <Settings className="w-3.5 h-3.5 text-[#587B18]" />
-                <span>Settings</span>
+                <span>Pengaturan</span>
               </Link>
               <div className="my-1 border-t border-[#DDEADD]" />
               <button

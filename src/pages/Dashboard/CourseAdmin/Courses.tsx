@@ -387,7 +387,7 @@ const CoursesDashboard: React.FC = () => {
   }
 
   return (
-    <DashboardLayout title="Courses">
+    <DashboardLayout title="Kursus">
       {editingCourseId !== null && (
         <div
           role="progressbar"

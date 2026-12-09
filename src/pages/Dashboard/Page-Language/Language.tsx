@@ -80,12 +80,12 @@ const Language: React.FC = () => {
   }, [error])
 
   return (
-    <DashboardLayout title="Languages">
+    <DashboardLayout title="Bahasa">
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
-              Languages
+              Bahasa
             </h2>
             <p className="text-sm text-[#4A5A4A] mt-1">
               Kelola daftar bahasa yang tersedia untuk kursus.

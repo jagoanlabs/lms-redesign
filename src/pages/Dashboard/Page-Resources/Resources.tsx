@@ -117,7 +117,7 @@ const Resources: React.FC = () => {
   }
 
   return (
-    <DashboardLayout title="Resource">
+    <DashboardLayout title="Materi Pendukung">
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

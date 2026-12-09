@@ -43,7 +43,10 @@ export const useUserManagement = () => {
   const pendingLoading = isAdminViewer && pendingQuery.isFetching
   const [pendingActionError, setPendingError] = useState(null)
   const pendingError = pendingActionError || (pendingQuery.isError ? pendingQuery.error?.message : null)
-  const [activeTab, setActiveTab] = useState('users') // 'users' atau 'pending'
+  // 'users' atau 'pending'; ?tab=pending membuka langsung tab mentor pending (dari Dashboard admin)
+  const [activeTab, setActiveTab] = useState(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'pending' ? 'pending' : 'users',
+  )
   const [approveLoading, setApproveLoading] = useState(null) // id yang sedang di-approve
   const [rejectLoading, setRejectLoading] = useState(null) // id yang sedang di-reject
 

@@ -101,7 +101,7 @@ const Profile: React.FC = () => {
     .slice(0, 2)
 
   return (
-    <DashboardLayout title="Profile">
+    <DashboardLayout title="Profil">
       <div className="w-full space-y-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">

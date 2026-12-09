@@ -227,12 +227,12 @@ const UserManagement: React.FC = () => {
     paginatedList.every((u) => selectedIds.includes(u.id))
 
   return (
-    <DashboardLayout title="Manage Users">
+    <DashboardLayout title="Kelola Pengguna">
       <div className="w-full space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1F1A]">
-              Manajemen Pengguna
+              Kelola Pengguna
             </h2>
             <p className="text-sm text-[#4A5A4A] mt-1">
               Kelola akun peserta, mentor, hak akses, dan persetujuan mentor baru.
