@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   FiBell,
@@ -18,75 +19,41 @@ import { useAuth } from '../../hook/useAuth'
 import {
   clearAllNotifications,
   deleteNotification,
-  getAllNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from '../../utils/api/content/Notification'
-
-interface NotificationRecord {
-  id: string
-  type: string
-  notifiable_id?: string | number
-  data?: {
-    title?: string
-    message?: string
-    mentor_name?: string
-    course_title?: string
-    student_name?: string
-    [key: string]: unknown
-  }
-  read_at?: string | null
-  created_at?: string
-}
+import {
+  countUnread,
+  notificationKeys,
+  useNotifications,
+  type NotificationRecord,
+} from '../../hooks/queries/notifications'
 
 const Notifications: React.FC = () => {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [notifications, setNotifications] = useState<NotificationRecord[]>([])
-  const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'mentor' | 'payment'>('all')
 
   const userRole = localStorage.getItem('role') || user?.role || 'participant'
   const isAdmin = userRole === 'admin'
-  const isMentor = userRole === 'mentor'
 
-  const fetchNotifications = useCallback(async () => {
-    try {
-      setLoading(true)
-      const raw = await getAllNotifications()
-      const list: NotificationRecord[] = Array.isArray(raw) ? raw : []
+  const queryClient = useQueryClient()
+  // Query bersama dengan badge di header: perubahan di sini langsung terlihat di badge
+  const notificationsQuery = useNotifications({
+    role: userRole,
+    userId: user?.id ?? localStorage.getItem('userId'),
+  })
+  const notifications: NotificationRecord[] = notificationsQuery.data ?? []
+  const loading = notificationsQuery.isPending || notificationsQuery.isFetching
 
-      let filtered = list
-      if (isAdmin) {
-        filtered = list.filter(
-          (n) =>
-            n.type === 'App\\Notifications\\NewMentorRegister' ||
-            n.type === 'App\\Notifications\\NewEnrollment',
-        )
-      } else if (isMentor) {
-        filtered = list.filter((n) => n.type === 'App\\Notifications\\NewEnrollment')
-      } else {
-        const userId = user?.id || localStorage.getItem('userId')
-        filtered = list.filter(
-          (n) =>
-            n.type === 'App\\Notifications\\NewEnrollment' &&
-            String(n.notifiable_id) === String(userId),
-        )
-      }
+  // Perbarui cache langsung agar daftar dan badge berubah seketika;
+  // query tetap dimuat ulang otomatis setelah mutasi API.
+  const updateCache = (update: (list: NotificationRecord[]) => NotificationRecord[]) =>
+    queryClient.setQueryData<NotificationRecord[]>(notificationKeys.all, (prev) =>
+      update(prev ?? []),
+    )
 
-      setNotifications(filtered)
-    } catch {
-      toast.error('Gagal memuat notifikasi')
-    } finally {
-      setLoading(false)
-    }
-  }, [isAdmin, isMentor, user])
-
-  useEffect(() => {
-    fetchNotifications()
-  }, [fetchNotifications])
-
-  const unreadCount = notifications.filter((n) => !n.read_at).length
+  const unreadCount = countUnread(notifications)
 
   const visibleNotifications = notifications.filter((n) => {
     if (activeTab === 'unread') return !n.read_at
@@ -98,7 +65,7 @@ const Notifications: React.FC = () => {
   const handleMarkAsRead = async (id: string) => {
     try {
       await markNotificationAsRead(id)
-      setNotifications((prev) =>
+      updateCache((prev) =>
         prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)),
       )
       toast.success('Ditandai sudah dibaca')
@@ -110,7 +77,7 @@ const Notifications: React.FC = () => {
   const handleDelete = async (id: string) => {
     try {
       await deleteNotification(id)
-      setNotifications((prev) => prev.filter((n) => n.id !== id))
+      updateCache((prev) => prev.filter((n) => n.id !== id))
       toast.success('Notifikasi dihapus')
     } catch {
       toast.error('Gagal menghapus notifikasi')
@@ -120,7 +87,7 @@ const Notifications: React.FC = () => {
   const handleMarkAll = async () => {
     try {
       await markAllNotificationsAsRead()
-      setNotifications((prev) =>
+      updateCache((prev) =>
         prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString() })),
       )
       toast.success('Semua notifikasi ditandai sudah dibaca')
@@ -132,7 +99,7 @@ const Notifications: React.FC = () => {
   const handleClearAll = async () => {
     try {
       await clearAllNotifications()
-      setNotifications([])
+      updateCache(() => [])
       toast.success('Semua notifikasi dihapus')
     } catch {
       toast.error('Gagal menghapus semua notifikasi')
@@ -153,7 +120,7 @@ const Notifications: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={fetchNotifications} disabled={loading}>
+            <Button variant="outline" size="sm" onClick={() => notificationsQuery.refetch()} disabled={loading}>
               <FiRefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Muat Ulang</span>
             </Button>
