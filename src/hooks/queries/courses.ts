@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
-import { getAllCourses } from '../../utils/api/courses/courseApi'
+import { getAllCourses, getPublicCourseDetail } from '../../utils/api/courses/courseApi'
 import { getCourseCategories } from '../../utils/api/courses/categoryCourseApi'
 import { getCoursesByCategory } from '../../utils/api/courses/filterByCategoryApi'
 
@@ -13,7 +13,25 @@ export const courseKeys = {
   all: ['courses'] as const,
   list: ['courses', 'list'] as const,
   byCategory: (categoryId: string | number) => ['courses', 'category', String(categoryId)] as const,
+  detail: (courseId: string | number) => ['courses', 'detail', String(courseId)] as const,
   categories: ['course-categories'] as const,
+}
+
+// 4xx (mis. kursus tidak ditemukan) tidak perlu diulang; gangguan jaringan/5xx diulang sekali
+const retryUnlessClientError = (failureCount: number, error: unknown) => {
+  const status = (error as { status?: number })?.status
+  return !(status && status >= 400 && status < 500) && failureCount < 1
+}
+
+export const courseDetailQuery = (courseId: string | number) =>
+  queryOptions({
+    queryKey: courseKeys.detail(courseId),
+    queryFn: () => getPublicCourseDetail(courseId),
+    retry: retryUnlessClientError,
+  })
+
+export function useCourseDetail(courseId: string | number | undefined) {
+  return useQuery({ ...courseDetailQuery(courseId ?? ''), enabled: Boolean(courseId) })
 }
 
 export const coursesQuery = queryOptions({
