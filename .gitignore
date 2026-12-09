@@ -25,3 +25,8 @@ env
 *.njsproj
 *.sln
 *.sw?
+# Proyek ini memakai npm (package-lock.json). Jangan commit lockfile manajer paket lain.
+bun.lock
+bun.lockb
+yarn.lock
+pnpm-lock.yaml
