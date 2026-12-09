@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   createCoupon,
   getCouponsByCourseId,
@@ -18,9 +19,36 @@ export const useCoupons = (courseId) => {
 
   // Initializing useCoupons
 
-  const [coupons, setCoupons] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [courseInfo, setCourseInfo] = useState(null) // Tambahkan state untuk info kursus
+  // Kupon dan info kursus dari TanStack Query (key per kursus, jadi otomatis berganti saat courseId berubah)
+  const couponsQuery = useQuery({
+    queryKey: ['coupons', String(courseId)],
+    queryFn: async () => {
+      const response = await getCouponsByCourseId(courseId)
+      // API: { message, data: [...] }; backend sudah membatasi kupon per kursus
+      return response?.data || []
+    },
+  })
+  const courseInfoQuery = useQuery({
+    queryKey: ['courses', 'manage', String(courseId)],
+    queryFn: async () => {
+      const response = await getCourseById(courseId)
+      const courseData = response?.data || response || {}
+      return {
+        id: courseData.id || courseId,
+        title: courseData.title || 'Kursus Tidak Diketahui',
+        description: courseData.description || '',
+        thumbnail: courseData.thumbnail || null,
+      }
+    },
+  })
+  const coupons = couponsQuery.data ?? []
+  // Bila info kursus gagal dimuat, pakai info default seperti sebelumnya
+  const courseInfo = courseInfoQuery.isError
+    ? { id: courseId, title: 'Kursus Tidak Diketahui', description: '', thumbnail: null }
+    : (courseInfoQuery.data ?? null)
+  // loading aksi (simpan/hapus/ubah status) digabung dengan loading memuat daftar
+  const [actionLoading, setLoading] = useState(false)
+  const loading = actionLoading || couponsQuery.isPending
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -35,61 +63,12 @@ export const useCoupons = (courseId) => {
   const [isEditing, setIsEditing] = useState(false)
   const [editingCouponId, setEditingCouponId] = useState(null)
 
-  // Load course info
-  const loadCourseInfo = useCallback(async () => {
-    try {
-      // Loading course info
-      const response = await getCourseById(courseId)
-      // Course info response received
-
-      // Extract course info dari response
-      const courseData = response.data || response
-      setCourseInfo({
-        id: courseData.id || courseId,
-        title: courseData.title || 'Kursus Tidak Diketahui',
-        description: courseData.description || '',
-        thumbnail: courseData.thumbnail || null,
-      })
-
-      // Course info loaded
-    } catch {
-      // Error loading course info
-      // Fallback ke default info jika gagal
-      setCourseInfo({
-        id: courseId,
-        title: 'Kursus Tidak Diketahui',
-        description: '',
-        thumbnail: null,
-      })
-    }
-  }, [courseId])
-
-  // Load coupons
-  const loadCoupons = useCallback(async () => {
-    try {
-      setLoading(true)
-      // Loading coupons
-      const response = await getCouponsByCourseId(courseId)
-      // Sesuai dengan API response: { message, data: [...] }
-      // API Response received
-
-      // API sudah mengembalikan kupon yang benar untuk courseId ini
-      // Tidak perlu filtering karena backend sudah handle isolation
-      const couponsForThisCourse = response.data || []
-      // Raw coupons from API
-
-      // Langsung gunakan response dari API tanpa filtering
-      const filteredCoupons = couponsForThisCourse
-
-      setCoupons(filteredCoupons)
-      // Coupons loaded
-    } catch {
-      // Error loading coupons
-      toast.error(`Gagal memuat data kupon untuk kursus ${courseId}`)
-    } finally {
-      setLoading(false)
-    }
-  }, [courseId])
+  // Muat ulang kupon setelah aksi dan tunggu sampai data baru tersedia
+  const { refetch: refetchCoupons, isError: couponsFailed } = couponsQuery
+  const loadCoupons = () => refetchCoupons()
+  useEffect(() => {
+    if (couponsFailed) toast.error(`Gagal memuat data kupon untuk kursus ${courseId}`)
+  }, [couponsFailed, courseId])
 
   // Reset form
   const resetForm = () => {
@@ -310,18 +289,6 @@ export const useCoupons = (courseId) => {
     }
   }
 
-  // Load course info and coupons on mount
-  useEffect(() => {
-    // useEffect triggered for courseId
-
-    // Clear previous data when courseId changes
-    setCoupons([])
-    setCourseInfo(null)
-
-    // Load new data for this course
-    loadCourseInfo()
-    loadCoupons()
-  }, [courseId, loadCoupons, loadCourseInfo])
 
   return {
     coupons,

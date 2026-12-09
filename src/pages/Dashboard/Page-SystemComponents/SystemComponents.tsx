@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   FiEdit2,
   FiExternalLink,
@@ -49,10 +50,18 @@ const TABS: Array<{
   },
 ]
 
+// Array kosong tetap agar dependensi hook tidak berubah di setiap render
+const NO_ITEMS: SystemComponentItem[] = []
+
 const SystemComponents: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SystemComponentType>('hero_image')
-  const [items, setItems] = useState<SystemComponentItem[]>([])
-  const [loading, setLoading] = useState(true)
+  // Item per tab dari TanStack Query; berpindah tab kembali langsung tampil dari cache
+  const itemsQuery = useQuery({
+    queryKey: ['system-components', 'admin', activeTab],
+    queryFn: () => getAdminSystemComponents(activeTab) as Promise<SystemComponentItem[]>,
+  })
+  const items: SystemComponentItem[] = itemsQuery.data ?? NO_ITEMS
+  const loading = itemsQuery.isPending || itemsQuery.isFetching
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<SystemComponentItem | null>(null)
@@ -71,21 +80,15 @@ const SystemComponents: React.FC = () => {
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [selectedIcon, setSelectedIcon] = useState<string>('FaInstagram')
 
-  const fetchItems = useCallback(async () => {
-    try {
-      setLoading(true)
-      const data = await getAdminSystemComponents(activeTab)
-      setItems(data)
-    } catch (err: unknown) {
-      toast.error((err as { message?: string })?.message || 'Gagal memuat komponen sistem')
-    } finally {
-      setLoading(false)
-    }
-  }, [activeTab])
-
+  const { refetch: refetchItems, isError: itemsFailed, error: itemsError } = itemsQuery
+  const fetchItems = () => {
+    refetchItems()
+  }
   useEffect(() => {
-    fetchItems()
-  }, [fetchItems])
+    if (itemsFailed) {
+      toast.error((itemsError as { message?: string })?.message || 'Gagal memuat komponen sistem')
+    }
+  }, [itemsFailed, itemsError])
 
   const resetForm = () => {
     setEditingItem(null)
