@@ -18,6 +18,7 @@ const DashboardStudent = lazy(() => import('./pages/Dashboard/Dashboard/Dashboar
 const Profile = lazy(() => import('./pages/Dashboard/Page-Profile'))
 const Categories = lazy(() => import('./pages/Dashboard/Page-Categories'))
 const CoursesDashboard = lazy(() => import('./pages/Dashboard/CourseAdmin/Courses'))
+const CourseInsight = lazy(() => import('./pages/Dashboard/CourseAdmin/insights/CourseInsight'))
 const UserManagement = lazy(() => import('./pages/Dashboard/Page-UserManagement'))
 const Subcategories = lazy(() => import('./pages/Dashboard/Page-Subcategories'))
 const Setting = lazy(() => import('./pages/Dashboard/Setting/index'))
@@ -103,6 +104,7 @@ const ROUTES = {
 
   // Admin routes
   COURSES_DASHBOARD: '/courses-dashboard',
+  COURSE_INSIGHT: '/courses-dashboard/:courseId',
   ADD_COURSE: '/dashboard/courses/add',
   USER_MANAGEMENT: '/user-management',
   CATEGORIES: '/categories',
@@ -292,6 +294,7 @@ const createRouteGroups = () => ({
   // Admin routes dengan layout
   adminRoutes: [
     { path: ROUTES.COURSES_DASHBOARD, element: <CoursesDashboard /> },
+    { path: ROUTES.COURSE_INSIGHT, element: <CourseInsight /> },
     {
       path: ROUTES.ADD_COURSE,
       element: <AddCourse />,

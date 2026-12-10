@@ -1,5 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -13,6 +14,8 @@ import {
   Plus,
   Search,
   Star,
+  Timer,
+  TrendingUp,
   Trash2,
   Users,
   X,
@@ -31,6 +34,8 @@ import { getMe } from '../../../utils/api/auth'
 import { BASE_URL } from '../../../utils/api/config/baseApi'
 import { sanitizeHtml } from '../../../utils/sanitizeHtml'
 import { normalizeRichText } from '../../../utils/richText'
+import { useCourseInsights } from '../../../hooks/queries/courseInsights'
+import { formatDuration, platformTotals, relativeTime, type CourseInsightRow } from './insights/insightUtils'
 import {
   bulkPublishCourses,
   bulkUnpublishCourses,
@@ -170,7 +175,18 @@ const CoursesDashboard: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState<'default' | 'participants' | 'completion' | 'rating' | 'activity'>('default')
   const pageSize = 10
+
+  // Database kursus (admin): peserta, penyelesaian, rating, aktivitas per kursus
+  const { data: insightRows = [], isLoading: insightsLoading } = useCourseInsights({ enabled: isAdmin })
+  const insightById = useMemo(() => {
+    const map = new Map<string, CourseInsightRow>()
+    insightRows.forEach((r) => map.set(String(r.course_id), r))
+    return map
+  }, [insightRows])
+  const totals = useMemo(() => platformTotals(insightRows), [insightRows])
+  const openInsight = (course: CourseItem) => navigate(`/courses-dashboard/${course.id}`)
 
   const [selectedIds, setSelectedIds] = useState<Array<string | number>>([])
   const [bulkLoading, setBulkLoading] = useState(false)
@@ -326,7 +342,7 @@ const CoursesDashboard: React.FC = () => {
 
   const filteredCourses = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return courses.filter((c) => {
+    const list = courses.filter((c) => {
       if (filterCategory && c.category !== filterCategory) return false
       if (filterStatus === 'published' && !c.is_published) return false
       if (filterStatus === 'draft' && c.is_published) return false
@@ -337,7 +353,17 @@ const CoursesDashboard: React.FC = () => {
         (c.created_by || '').toLowerCase().includes(q)
       )
     })
-  }, [courses, search, filterCategory, filterStatus])
+    if (sortBy === 'default') return list
+    const metric = (c: CourseItem): number => {
+      const r = insightById.get(String(c.id))
+      if (!r) return -1
+      if (sortBy === 'participants') return r.participants
+      if (sortBy === 'completion') return r.participants ? r.completion_rate : -1
+      if (sortBy === 'rating') return r.rating ?? -1
+      return r.last_activity ? new Date(r.last_activity).getTime() : -1
+    }
+    return [...list].sort((a, b) => metric(b) - metric(a))
+  }, [courses, search, filterCategory, filterStatus, sortBy, insightById])
 
   const totalPages = Math.max(1, Math.ceil(filteredCourses.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -440,6 +466,35 @@ const CoursesDashboard: React.FC = () => {
 
         <MentorApprovalNotice />
 
+        {isAdmin ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <MetricCard
+              variant="hero"
+              title="Total Kursus"
+              value={courses.length}
+              subtitle={`${publishedCount} published · ${draftCount} draft`}
+              icon={BookOpen}
+            />
+            <MetricCard
+              title="Jumlah Peserta"
+              value={insightsLoading ? '–' : totals.participants}
+              subtitle={insightsLoading ? 'Memuat…' : `${totals.completed} sudah menyelesaikan kursus`}
+              icon={Users}
+            />
+            <MetricCard
+              title="Persentase Penyelesaian"
+              value={insightsLoading ? '–' : `${totals.completionRate}%`}
+              subtitle={insightsLoading ? 'Memuat…' : `Total waktu belajar ${formatDuration(totals.timeSpent)}`}
+              icon={TrendingUp}
+            />
+            <MetricCard
+              title="Rating Rata-rata"
+              value={insightsLoading ? '–' : totals.rating !== null ? totals.rating.toFixed(1) : '—'}
+              subtitle={insightsLoading ? 'Memuat…' : totals.reviews ? `Dari ${totals.reviews} ulasan` : 'Belum ada ulasan'}
+              icon={Star}
+            />
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
             variant="hero"
@@ -467,6 +522,7 @@ const CoursesDashboard: React.FC = () => {
             icon={Users}
           />
         </div>
+        )}
 
         <Card className="border-[#DDEADD] bg-white shadow-sm rounded-2xl">
           <CardHeader className="border-b border-[#DDEADD] pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -536,6 +592,24 @@ const CoursesDashboard: React.FC = () => {
                 ))}
               </select>
 
+              {isAdmin && (
+                <select
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value as typeof sortBy)
+                    setPage(1)
+                  }}
+                  aria-label="Urutkan kursus"
+                  className="h-9 rounded-lg border border-[#DDEADD] bg-white px-3 text-xs text-[#1A1F1A] focus:outline-none focus:ring-2 focus:ring-[#587B18]/30 focus:border-[#587B18]"
+                >
+                  <option value="default">Urutan default</option>
+                  <option value="participants">Peserta terbanyak</option>
+                  <option value="completion">Penyelesaian tertinggi</option>
+                  <option value="rating">Rating tertinggi</option>
+                  <option value="activity">Aktivitas terbaru</option>
+                </select>
+              )}
+
               <div className="relative w-full sm:w-60">
                 <Search className="w-4 h-4 text-[#4A5A4A] absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
@@ -596,11 +670,19 @@ const CoursesDashboard: React.FC = () => {
                             className="rounded border-[#DDEADD] text-[#587B18] focus:ring-[#587B18]"
                           />
                         </th>
-                        <th className="py-3 px-4 min-w-[260px]">Kursus</th>
+                        <th className="py-3 px-4 min-w-[220px]">Kursus</th>
                         <th className="py-3 px-4 w-32">Harga</th>
-                        <th className="py-3 px-4 w-24">Siswa</th>
-                        <th className="py-3 px-4 w-28">Status</th>
-                        <th className="py-3 px-4 w-36 text-right">Aksi</th>
+                        {isAdmin ? (
+                          <>
+                            <th className="py-3 px-4 min-w-[110px]">Peserta</th>
+                            <th className="py-3 px-4 min-w-[160px]">Penyelesaian</th>
+                            <th className="py-3 px-4 min-w-[100px]">Rating</th>
+                          </>
+                        ) : (
+                          <th className="py-3 px-4 w-24">Siswa</th>
+                        )}
+                        {!isAdmin && <th className="py-3 px-4 w-28">Status</th>}
+                        <th className="py-3 px-4 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DDEADD] text-sm">
@@ -626,10 +708,30 @@ const CoursesDashboard: React.FC = () => {
                                 className="w-12 h-9 rounded-lg object-cover border border-[#DDEADD] shrink-0 bg-[#F7FAF7]"
                               />
                               <div className="min-w-0">
-                                <p className="font-semibold text-[#1A1F1A] truncate max-w-xs">
-                                  {course.title}
-                                </p>
-                                <div className="flex items-center gap-2 mt-0.5 text-xs text-[#4A5A4A]">
+                                {isAdmin ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openInsight(course)}
+                                    className="line-clamp-2 max-w-[260px] text-left font-semibold leading-snug text-[#1A1F1A] hover:text-[#587B18] hover:underline"
+                                    title={`${course.title} — lihat performa kursus`}
+                                  >
+                                    {course.title}
+                                  </button>
+                                ) : (
+                                  <p className="font-semibold text-[#1A1F1A] truncate max-w-xs">
+                                    {course.title}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5 text-xs text-[#4A5A4A]">
+                                  {isAdmin && (
+                                    <span
+                                      className={`inline-flex items-center rounded-full px-2 py-0 text-[10px] font-semibold ${
+                                        course.is_published ? 'bg-[#F0F7E0] text-[#1A4602]' : 'bg-gray-100 text-gray-700'
+                                      }`}
+                                    >
+                                      {course.is_published ? 'Published' : 'Draft'}
+                                    </span>
+                                  )}
                                   {course.category && (
                                     <Badge variant="chip" className="text-[10px] px-2 py-0">
                                       {course.category}
@@ -643,22 +745,88 @@ const CoursesDashboard: React.FC = () => {
                             </div>
                           </td>
                           <td className="py-3.5 px-4">{formatPrice(course)}</td>
-                          <td className="py-3.5 px-4 text-[#4A5A4A]">
-                            {course.students_count || 0}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            {course.is_published ? (
-                              <Badge variant="eyebrow" className="text-[11px]">
-                                Published
-                              </Badge>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-700">
-                                Draft
-                              </span>
-                            )}
-                          </td>
+                          {isAdmin ? (
+                            (() => {
+                              const r = insightById.get(String(course.id))
+                              if (!r) {
+                                return (
+                                  <td colSpan={3} className="py-3.5 px-4 text-xs text-[#4A5A4A]">
+                                    {insightsLoading ? <span className="inline-block h-3 w-40 animate-pulse rounded bg-[#F7FAF7]" /> : '—'}
+                                  </td>
+                                )
+                              }
+                              return (
+                                <>
+                                  <td className="py-3.5 px-4">
+                                    <p className="font-semibold text-[#1A1F1A]">{r.participants}</p>
+                                    <p className="whitespace-nowrap text-[11px] text-[#4A5A4A]">
+                                      {r.last_activity ? `Aktif ${relativeTime(r.last_activity)}` : r.participants ? 'Belum ada aktivitas' : 'Belum ada peserta'}
+                                    </p>
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    {r.participants ? (
+                                      <>
+                                        <div className="flex items-center gap-2">
+                                          <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#F7FAF7]" title={`Rata-rata progres ${r.avg_progress}%`}>
+                                            <span className="block h-full rounded-full bg-[#587B18]" style={{ width: `${r.completion_rate}%` }} />
+                                          </span>
+                                          <span className="w-12 text-right text-xs font-semibold text-[#1A1F1A]">{r.completion_rate}%</span>
+                                        </div>
+                                        <p className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] text-[#4A5A4A]">
+                                          {r.completed} selesai · <Timer className="h-3 w-3" aria-hidden="true" /> {formatDuration(r.time_spent)}
+                                        </p>
+                                      </>
+                                    ) : (
+                                      <span className="text-xs text-[#C5D0C5]">—</span>
+                                    )}
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    {r.rating !== null ? (
+                                      <>
+                                        <p className="flex items-center gap-1 font-semibold text-[#1A1F1A]">
+                                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" /> {r.rating.toFixed(1)}
+                                        </p>
+                                        <p className="whitespace-nowrap text-[11px] text-[#4A5A4A]">{r.reviews} ulasan</p>
+                                      </>
+                                    ) : (
+                                      <span className="whitespace-nowrap text-xs text-[#4A5A4A]">Belum dinilai</span>
+                                    )}
+                                  </td>
+                                </>
+                              )
+                            })()
+                          ) : (
+                            <td className="py-3.5 px-4 text-[#4A5A4A]">
+                              {course.students_count || 0}
+                            </td>
+                          )}
+                          {/* Admin: status tampil sebagai label di bawah judul agar tabel muat */}
+                          {!isAdmin && (
+                            <td className="py-3.5 px-4">
+                              {course.is_published ? (
+                                <Badge variant="eyebrow" className="text-[11px]">
+                                  Published
+                                </Badge>
+                              ) : (
+                                <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-700">
+                                  Draft
+                                </span>
+                              )}
+                            </td>
+                          )}
                           <td className="py-3.5 px-4">
                             <div className="flex items-center justify-end gap-1">
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => openInsight(course)}
+                                  title="Performa kursus & peserta"
+                                  aria-label={`Performa ${course.title}`}
+                                  className="p-1.5 rounded-lg text-[#587B18] hover:bg-[#F0F7E0]"
+                                >
+                                  <BarChart3 className="w-4 h-4" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setDetailCourse(course)}

@@ -19,9 +19,9 @@ import {
   completeSubChapterWithTime,
   saveIndividualCompletions,
   submitCourseReview,
-  updateTimeSpent,
 } from '../../../utils/api/courses/StartCourseApi'
 import getAssetUrl from '../../../utils/url/getAssetUrl'
+import { useLearningHeartbeat } from '../../../hooks/useLearningHeartbeat'
 import BottomBar, { CourseLectureItem, CourseSectionItem } from './BottomBar'
 import RightBarCourse, { CompletedLectureRef } from './RightBarCourse'
 
@@ -37,15 +37,6 @@ function toYouTubeEmbed(url: string): string {
   return match
     ? `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`
     : url
-}
-
-function parseSavedSeconds(raw?: string | number | null): number {
-  if (!raw) return 0
-  if (typeof raw === 'number') return raw
-  const parts = raw.split(':').map((p) => parseInt(p, 10) || 0)
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  if (parts.length === 2) return parts[0] * 60 + parts[1]
-  return 0
 }
 
 const StartCourse: React.FC = () => {
@@ -69,8 +60,6 @@ const StartCourse: React.FC = () => {
   )
   const [isFullscreen, setIsFullscreen] = useState(false)
 
-  const [sessionStartTime, setSessionStartTime] = useState(() => Date.now())
-  const [totalTimeSpent, setTotalTimeSpent] = useState(0)
   const [hasProgress, setHasProgress] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [autoSaveDisabled, setAutoSaveDisabled] = useState(false)
@@ -156,8 +145,6 @@ const StartCourse: React.FC = () => {
 
         setSections(transformed)
         setHasProgress(true)
-        setTotalTimeSpent(parseSavedSeconds(data?.time_spent))
-        setSessionStartTime(Date.now())
       } catch (err: unknown) {
         setError((err as { message?: string })?.message || 'Gagal memuat kursus')
       } finally {
@@ -194,22 +181,12 @@ const StartCourse: React.FC = () => {
     return () => clearTimeout(timer)
   }, [activeSection, activeLecture, lecture?.videoUrl, lecture?.audioUrl])
 
-  const calculateSessionTime = useCallback(
-    () => Math.floor((Date.now() - sessionStartTime) / 1000),
-    [sessionStartTime],
-  )
-
-  const saveTimeSpent = useCallback(
-    async (timeSpent: number) => {
-      if (!id || !hasProgress || timeSpent < 5) return false
-      try {
-        const result = await updateTimeSpent(id, timeSpent)
-        return result?.success !== false
-      } catch {
-        return false
-      }
-    },
-    [id, hasProgress],
+  // Waktu belajar per kursus & per materi dicatat lewat detak tiap 30 detik.
+  // Sebelumnya total waktu dikirim saat keluar lalu ditambahkan lagi oleh server (terhitung ganda).
+  const { flush: flushActivity } = useLearningHeartbeat(
+    id,
+    lecture?.id !== undefined ? String(lecture.id) : undefined,
+    hasProgress,
   )
 
   const handleLectureComplete = useCallback(
@@ -308,10 +285,7 @@ const StartCourse: React.FC = () => {
   const handleBackToDashboard = async () => {
     try {
       setIsNavigatingBack(true)
-      const totalTime = totalTimeSpent + calculateSessionTime()
-      if (courseData?.id && totalTime >= 5) {
-        await saveTimeSpent(totalTime)
-      }
+      flushActivity()
       if (pendingCompletions.length > 0) {
         await saveAllPendingCompletions()
       }
@@ -379,10 +353,7 @@ const StartCourse: React.FC = () => {
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
           onSaveTimeBeforeLeave={async () => {
-            const totalTime = totalTimeSpent + calculateSessionTime()
-            if (courseData?.id && totalTime >= 5) {
-              await saveTimeSpent(totalTime)
-            }
+            flushActivity()
           }}
         />
       )}
