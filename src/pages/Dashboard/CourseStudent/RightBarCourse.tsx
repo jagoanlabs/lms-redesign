@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { IoChevronForward, IoClose } from 'react-icons/io5'
 import { FiCheck, FiDownload, FiFileText, FiPlayCircle } from 'react-icons/fi'
-import { Target } from 'lucide-react'
+import { ListChecks, Target } from 'lucide-react'
 import { CourseLectureItem, CourseSectionItem } from './BottomBar'
 import TargetChip from './targets/TargetChip'
 import type { TargetChapter } from './targets/targetUtils'
@@ -163,6 +163,8 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                         <div className="flex items-start gap-2.5">
                           <button
                             type="button"
+                            disabled={lec.originalContentType === 'quiz'}
+                            title={lec.originalContentType === 'quiz' ? 'Selesai otomatis setelah lulus kuis' : undefined}
                             onClick={() =>
                               onLectureComplete?.(sIdx, lIdx, !completed, lec)
                             }
@@ -192,7 +194,12 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                               {lec.title}
                             </p>
                             <span className="inline-flex items-center gap-1 text-[10px] text-[#4A5A4A] mt-0.5">
-                              {lec.videoUrl ? (
+                              {lec.originalContentType === 'quiz' ? (
+                                <>
+                                  <ListChecks className="w-3 h-3 text-[#587B18]" />
+                                  <span>Kuis</span>
+                                </>
+                              ) : lec.videoUrl ? (
                                 <>
                                   <FiPlayCircle className="w-3 h-3 text-[#587B18]" />
                                   <span>Video</span>

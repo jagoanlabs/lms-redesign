@@ -1,11 +1,11 @@
 ﻿import React, { useState, useEffect } from 'react'
-import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks } from 'react-icons/fa'
+import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaCheckCircle, FaClock, FaLightbulb, FaRandom } from 'react-icons/fa'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 
 const SUBCHAPTER_TYPES = [
   { id: 'lecture', label: 'Materi', icon: FaChalkboardTeacher, description: 'Video, artikel, slide presentasi, atau audio', available: true },
-  { id: 'quiz', label: 'Kuis', icon: FaQuestionCircle, description: 'Soal kuis interaktif', available: false },
+  { id: 'quiz', label: 'Kuis', icon: FaQuestionCircle, description: 'Pilihan ganda, banyak jawaban, benar/salah', available: true },
   { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Penugasan atau proyek', available: false }
 ]
 
@@ -35,12 +35,13 @@ const quillFormats = [
 ]
 
 /**
- * @param {{ isOpen: boolean, onClose: () => void, onSubmit: Function, initialData?: any, chapterId?: any, showError?: Function }} props
+ * @param {{ isOpen: boolean, onClose: () => void, onSubmit: Function, onStartQuiz?: Function, initialData?: any, chapterId?: any, showError?: Function }} props
  */
 const SubchapterForm = ({
   isOpen,
   onClose,
   onSubmit,
+  onStartQuiz,
   initialData = null,
   chapterId,
   showError
@@ -95,6 +96,11 @@ const SubchapterForm = ({
       newErrors.subchapter_type = 'Pilih jenis materi'
     }
 
+    if (formData.subchapter_type === 'quiz') {
+      setErrors(newErrors)
+      return Object.keys(newErrors).length === 0
+    }
+
     if (!formData.content_type) {
       newErrors.content_type = 'Pilih tipe konten'
     }
@@ -127,6 +133,12 @@ const SubchapterForm = ({
     e.preventDefault()
     
     if (!validateForm()) {
+      return
+    }
+
+    if (formData.subchapter_type === 'quiz') {
+      // Kuis disusun di penyusun kuis; materi baru dibuat saat kuis disimpan
+      onStartQuiz?.({ title: formData.title.trim(), description: formData.description, chapterId })
       return
     }
 
@@ -337,7 +349,24 @@ const SubchapterForm = ({
               </div>
             </div>
 
+            {formData.subchapter_type === 'quiz' && (
+              <div className="rounded-lg border border-[#D6DFBD] bg-[#F4F7EA] p-4">
+                <p className="text-sm font-semibold text-[#1A4602]">Langkah berikutnya: susun soal</p>
+                <p className="mt-1 text-sm text-[#4A5A4A]">
+                  Setelah klik <b>Lanjut susun soal</b>, Anda bisa menambah soal, menandai jawaban benar, dan mengatur aturan kuis.
+                </p>
+                <ul className="mt-3 grid gap-2 text-xs text-[#1A1F1A] sm:grid-cols-2">
+                  <li className="flex items-center gap-2"><FaCheckCircle className="h-3.5 w-3.5 text-[#587B18]" /> 3 jenis soal & poin per soal</li>
+                  <li className="flex items-center gap-2"><FaClock className="h-3.5 w-3.5 text-[#587B18]" /> Batas waktu & jumlah kesempatan</li>
+                  <li className="flex items-center gap-2"><FaLightbulb className="h-3.5 w-3.5 text-[#587B18]" /> Pembahasan setelah dikumpulkan</li>
+                  <li className="flex items-center gap-2"><FaRandom className="h-3.5 w-3.5 text-[#587B18]" /> Acak urutan soal</li>
+                </ul>
+                <p className="mt-3 text-xs text-[#4A5A4A]">Nilai dihitung otomatis. Peserta yang lulus kuis otomatis menyelesaikan materi ini.</p>
+              </div>
+            )}
+
             {/* Content Type Selection */}
+            {formData.subchapter_type !== 'quiz' && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
                 Tipe Konten *
@@ -369,6 +398,7 @@ const SubchapterForm = ({
               </div>
               {errors.content_type && <p className="text-red-500 text-sm mt-1">{errors.content_type}</p>}
             </div>
+            )}
 
             {/* Content Input Based on Type */}
             {formData.content_type === 'video' && (
@@ -487,7 +517,7 @@ const SubchapterForm = ({
                     Menyimpan...
                   </>
                 ) : (
-                  initialData ? 'Simpan Perubahan' : 'Simpan Materi'
+                  initialData ? 'Simpan Perubahan' : formData.subchapter_type === 'quiz' ? 'Lanjut susun soal' : 'Simpan Materi'
                 )}
               </button>
             </div>

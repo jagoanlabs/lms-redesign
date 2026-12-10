@@ -28,6 +28,7 @@ import {
   isPersisted,
   resolveFileUrl,
 } from './CurriculumUi'
+import QuizSummary from './QuizSummary'
 
 const quillModules = {
   toolbar: [
@@ -215,7 +216,10 @@ const PdfPreview = ({ file, link, title }) => {
   )
 }
 
-const ContentPreview = ({ sub }) => {
+const ContentPreview = ({ sub, onEditQuiz }) => {
+  if (sub.content_type === 'quiz') {
+    return isPersisted(sub.id) ? <QuizSummary subChapterId={sub.id} onEdit={onEditQuiz ? () => onEditQuiz(sub) : undefined} /> : null
+  }
   if (!hasContent(sub)) {
     return (
       <div className="flex items-start gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2.5 text-xs text-amber-900">
@@ -269,6 +273,7 @@ const SubchapterCard = ({
   onDeleteResource,
   onMoveUp,
   onMoveDown,
+  onEditQuiz,
   isFirst,
   isLast,
   reorderDisabled,
@@ -290,6 +295,7 @@ const SubchapterCard = ({
   const meta = getContentTypeMeta(subchapter.content_type)
   const TypeIcon = meta.icon
   const filled = hasContent(subchapter)
+  const isQuiz = subchapter.content_type === 'quiz'
   const isPreview = !!subchapter.is_preview
   const resources = subchapter.resources || []
   const descText = stripHtml(subchapter.description)
@@ -487,7 +493,10 @@ const SubchapterCard = ({
             >
               <Paperclip className="h-4 w-4" />
             </IconButton>
-            <IconButton label="Ubah judul & deskripsi" onClick={() => setIsEditing(true)}>
+            <IconButton
+              label={isQuiz && onEditQuiz ? 'Ubah kuis' : 'Ubah judul & deskripsi'}
+              onClick={() => (isQuiz && onEditQuiz ? onEditQuiz(subchapter) : setIsEditing(true))}
+            >
               <Pencil className="h-4 w-4" />
             </IconButton>
             <IconButton
@@ -506,7 +515,7 @@ const SubchapterCard = ({
         <div id={contentId} className="space-y-3 border-t border-[#EEF3EE] px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pl-[88px]">
           <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">Konten</p>
-            <ContentPreview sub={subchapter} />
+            <ContentPreview sub={subchapter} onEditQuiz={onEditQuiz} />
           </div>
 
           {resources.length > 0 && (

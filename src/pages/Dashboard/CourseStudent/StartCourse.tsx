@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { learningTargetKeys, useCourseTargets } from '../../../hooks/queries/learningTargets'
 import TargetPlanner from './targets/TargetPlanner'
 import TargetBar from './targets/TargetBar'
+import QuizPlayer from './quiz/QuizPlayer'
 
 interface PendingCompletion {
   sub_chapter_id: number | string
@@ -113,22 +114,23 @@ const StartCourse: React.FC = () => {
                 const cFile = sub.content_file ? String(sub.content_file) : null
                 const resolvedFile = cFile ? getAssetUrl(cFile) : null
                 const title = String(sub.title || '')
+                const isQuiz = cType === 'quiz'
 
                 const isVideo =
-                  cType === 'video' ||
+                  !isQuiz && (cType === 'video' ||
                   Boolean(cLink && (cLink.includes('youtube.com') || cLink.includes('youtu.be') || cLink.includes('drive.google.com'))) ||
-                  Boolean(cFile && /\.(mp4|avi|mov|webm|mkv)$/i.test(cFile))
+                  Boolean(cFile && /\.(mp4|avi|mov|webm|mkv)$/i.test(cFile)))
 
                 const isSlide =
-                  cType === 'slide' ||
+                  !isQuiz && (cType === 'slide' ||
                   title.toLowerCase().includes('slide') ||
                   Boolean(cFile && /\.(pdf|ppt|pptx)$/i.test(cFile)) ||
-                  Boolean(cLink && /\.(pdf|ppt|pptx)$/i.test(cLink))
+                  Boolean(cLink && /\.(pdf|ppt|pptx)$/i.test(cLink)))
 
                 const isAudio =
-                  cType === 'audio' ||
+                  !isQuiz && (cType === 'audio' ||
                   title.toLowerCase().includes('audio') ||
-                  Boolean(cFile && /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(cFile))
+                  Boolean(cFile && /\.(mp3|wav|ogg|aac|flac|m4a)$/i.test(cFile)))
 
                 return {
                   id: sub.id as number | string,
@@ -257,8 +259,38 @@ const StartCourse: React.FC = () => {
     [navigate, refreshTargets],
   )
 
+  // Materi kuis selesai lewat kelulusan kuis, bukan otomatis saat dibuka
+  const handleQuizPassed = useCallback(
+    (info: { fresh: boolean; certificate?: { id: string; certificate_number: string } | null }) => {
+      setCompletedLectures((prev) =>
+        prev.some((c) => c.section === activeSection && c.lecture === activeLecture)
+          ? prev
+          : [...prev, { section: activeSection, lecture: activeLecture }],
+      )
+      if (!info.fresh) return
+      refreshTargets()
+      if (info.certificate?.id) {
+        const cert = info.certificate
+        toast.success(
+          <div>
+            <p className="font-bold">Selamat, Anda lulus kursus! 🎉</p>
+            <p className="text-sm">Sertifikat {cert.certificate_number} sudah terbit.</p>
+            <button type="button" className="mt-1 text-sm font-semibold underline" onClick={() => navigate(`/student/certificates/${cert.id}`)}>
+              Lihat sertifikat
+            </button>
+          </div>,
+          { autoClose: 8000 },
+        )
+      } else {
+        toast.success('Kuis lulus — materi ditandai selesai.')
+      }
+    },
+    [activeSection, activeLecture, refreshTargets, navigate],
+  )
+
   useEffect(() => {
     if (!isLectureRead || !lecture) return
+    if (lecture.originalContentType === 'quiz') return
     const already = completedLectures.some(
       (c) => c.section === activeSection && c.lecture === activeLecture,
     )
@@ -437,6 +469,10 @@ const StartCourse: React.FC = () => {
                   </button>
                 </div>
 
+                {lecture.originalContentType === 'quiz' && (
+                  <QuizPlayer subChapterId={String(lecture.id)} onPassed={handleQuizPassed} />
+                )}
+
                 {/* Video Viewer */}
                 {lecture.videoUrl && (
                   <div className="bg-black rounded-xl overflow-hidden border border-[#DDEADD]">
@@ -495,7 +531,7 @@ const StartCourse: React.FC = () => {
                 )}
 
                 {/* Text / Description */}
-                {(lecture.contentText || lecture.description) && (
+                {lecture.originalContentType !== 'quiz' && (lecture.contentText || lecture.description) && (
                   <div className="bg-white rounded-xl border border-[#DDEADD] p-5 sm:p-6 space-y-4">
                     {lecture.contentText && (
                       <div
@@ -522,7 +558,8 @@ const StartCourse: React.FC = () => {
                 )}
 
                 {/* Fallback link if file exists but didn't match specific media viewers */}
-                {!lecture.videoUrl &&
+                {lecture.originalContentType !== 'quiz' &&
+                  !lecture.videoUrl &&
                   !lecture.slideUrl &&
                   !lecture.audioUrl &&
                   (lecture.originalContentFile || lecture.originalContentLink) && (
