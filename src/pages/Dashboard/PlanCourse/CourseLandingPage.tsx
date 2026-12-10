@@ -12,6 +12,7 @@ import { BASE_URL } from '../../../utils/api/config/baseApi'
 import { getAllCategories, getSubcategoriesByCategory } from '../../../utils/api/content'
 import { useLanguages } from '../../../hooks/queries/masterData'
 import { getCourseById, updateCourse } from '../../../utils/api/courses'
+import { THUMBNAIL_ACCEPT, formatFileSize, prepareThumbnail } from '../../../utils/prepareThumbnail'
 
 interface CourseData {
   id: string | number
@@ -104,6 +105,13 @@ const CourseLandingPage: React.FC = () => {
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
     resolveThumbUrl(course?.thumbnail),
   )
+  // Thumbnail yang sudah tersimpan di server; dipakai untuk kembali bila unggahan gagal.
+  const [savedThumbnailUrl, setSavedThumbnailUrl] = useState<string | null>(
+    resolveThumbUrl(course?.thumbnail),
+  )
+  const [thumbnailInfo, setThumbnailInfo] = useState<string>('')
+  const [processingThumb, setProcessingThumb] = useState(false)
+  const [thumbLoadError, setThumbLoadError] = useState(false)
 
   const [categories, setCategories] = useState<OptionItem[]>([])
   const [subcategories, setSubcategories] = useState<OptionItem[]>([])
@@ -135,6 +143,7 @@ const CourseLandingPage: React.FC = () => {
         setSubcategory(extractLabel(fresh.sub_category, fresh.sub_category_id))
         setTopic(fresh.topic || '')
         setThumbnailPreview(resolveThumbUrl(fresh.thumbnail))
+        setSavedThumbnailUrl(resolveThumbUrl(fresh.thumbnail))
         localStorage.setItem('lastCourse', JSON.stringify({ ...course, ...fresh }))
       })
       .catch(() => {})
@@ -156,11 +165,36 @@ const CourseLandingPage: React.FC = () => {
       .catch(() => setSubcategories([]))
   }, [category, categories])
 
-  const handleThumbChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const resetThumbnail = () => {
+    setThumbnail(null)
+    setThumbnailInfo('')
+    setThumbLoadError(false)
+    setThumbnailPreview(savedThumbnailUrl)
+  }
+
+  const handleThumbChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target
+    const file = input.files?.[0]
+    // Kosongkan agar memilih file yang sama lagi tetap memicu onChange.
+    input.value = ''
     if (!file) return
-    setThumbnail(file)
-    setThumbnailPreview(URL.createObjectURL(file))
+    setProcessingThumb(true)
+    try {
+      const prepared = await prepareThumbnail(file)
+      setThumbnail(prepared.file)
+      setThumbLoadError(false)
+      setThumbnailPreview(URL.createObjectURL(prepared.file))
+      setThumbnailInfo(
+        prepared.converted
+          ? `Dikompres otomatis dari ${formatFileSize(prepared.originalSize)} menjadi ${formatFileSize(prepared.file.size)}. Klik "Simpan Perubahan" untuk mengunggah.`
+          : `${formatFileSize(prepared.file.size)} · belum disimpan. Klik "Simpan Perubahan" untuk mengunggah.`,
+      )
+    } catch (err: unknown) {
+      resetThumbnail()
+      toast.error(err instanceof Error ? err.message : 'Gambar tidak bisa dipakai.')
+    } finally {
+      setProcessingThumb(false)
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -192,6 +226,21 @@ const CourseLandingPage: React.FC = () => {
       const res = await updateCourse(course.id, formData, categories, subcategories)
       const updated = res?.data || res
 
+      // Nama file thumbnail di server selalu sama per kursus, jadi tambahkan penanda versi
+      // agar browser/CDN tidak menampilkan gambar lama dari cache.
+      const serverThumb = resolveThumbUrl(updated?.thumbnail)
+      const freshThumb =
+        serverThumb && thumbnail
+          ? `${serverThumb}${serverThumb.includes('?') ? '&' : '?'}v=${Date.now()}`
+          : serverThumb
+      if (freshThumb) {
+        setSavedThumbnailUrl(freshThumb)
+        setThumbnailPreview(freshThumb)
+        setThumbLoadError(false)
+      }
+      setThumbnail(null)
+      setThumbnailInfo('')
+
       const savedSnapshot = {
         title: updated?.title || title.trim(),
         description: updated?.description || description.trim(),
@@ -200,7 +249,7 @@ const CourseLandingPage: React.FC = () => {
         category: updated?.category || category.trim(),
         subcategory: updated?.sub_category || subcategory.trim(),
         topic: updated?.topic || topic.trim(),
-        thumbnailPreview: resolveThumbUrl(updated?.thumbnail) || thumbnailPreview,
+        thumbnailPreview: freshThumb || savedThumbnailUrl,
       }
 
       localStorage.setItem(`landingPageForm_${course.id}_saved`, JSON.stringify(savedSnapshot))
@@ -216,7 +265,13 @@ const CourseLandingPage: React.FC = () => {
 
       toast.success('Detail kursus berhasil disimpan!')
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menyimpan detail kursus')
+      const message = err instanceof Error ? err.message : ''
+      if (thumbnail && /thumbnail/i.test(message)) {
+        toast.error('Thumbnail gagal diunggah. Gunakan JPG/PNG maksimal 2MB lalu simpan lagi.')
+        resetThumbnail()
+      } else {
+        toast.error(message || 'Gagal menyimpan detail kursus')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -370,29 +425,55 @@ const CourseLandingPage: React.FC = () => {
           </CardHeader>
           <CardContent className="pt-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <div className="w-full sm:w-56 h-32 rounded-xl border border-[#DDEADD] bg-[#F7FAF7] overflow-hidden flex items-center justify-center shrink-0">
-              {thumbnailPreview ? (
+              {thumbnailPreview && !thumbLoadError ? (
                 <img
                   src={thumbnailPreview}
                   alt="Thumbnail preview"
                   className="w-full h-full object-cover"
+                  onError={() => setThumbLoadError(true)}
                 />
               ) : (
-                <span className="text-xs text-[#4A5A4A]">Belum ada gambar</span>
+                <span className="px-3 text-center text-xs text-[#4A5A4A]">
+                  {thumbLoadError ? 'Gambar tidak dapat dimuat. Unggah ulang thumbnail.' : 'Belum ada gambar'}
+                </span>
               )}
             </div>
-            <div className="space-y-2">
-              <label className="inline-flex items-center gap-2 rounded-lg border border-[#DDEADD] bg-[#F7FAF7] hover:bg-[#F0F7E0] px-4 py-2 text-xs font-semibold text-[#1A4602] cursor-pointer transition-colors">
-                <Upload className="w-4 h-4 text-[#587B18]" />
-                <span>{thumbnail ? thumbnail.name : 'Pilih Gambar Thumbnail'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={handleThumbChange}
-                  className="sr-only"
-                />
-              </label>
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={`inline-flex max-w-full items-center gap-2 rounded-lg border border-[#DDEADD] bg-[#F7FAF7] hover:bg-[#F0F7E0] px-4 py-2 text-xs font-semibold text-[#1A4602] transition-colors ${
+                    processingThumb ? 'cursor-wait opacity-70' : 'cursor-pointer'
+                  }`}
+                >
+                  <Upload className="w-4 h-4 shrink-0 text-[#587B18]" />
+                  <span className="truncate">
+                    {processingThumb ? 'Memproses gambar...' : thumbnail ? thumbnail.name : 'Pilih Gambar Thumbnail'}
+                  </span>
+                  <input
+                    type="file"
+                    accept={THUMBNAIL_ACCEPT.join(',')}
+                    onChange={handleThumbChange}
+                    disabled={processingThumb}
+                    className="sr-only"
+                  />
+                </label>
+                {thumbnail && !processingThumb && (
+                  <button
+                    type="button"
+                    onClick={resetThumbnail}
+                    className="text-xs font-semibold text-[#4A5A4A] underline-offset-2 hover:text-red-600 hover:underline"
+                  >
+                    Batalkan
+                  </button>
+                )}
+              </div>
+              {thumbnailInfo && (
+                <p className="text-xs font-medium text-amber-700" role="status">
+                  {thumbnailInfo}
+                </p>
+              )}
               <p className="text-xs text-[#4A5A4A]">
-                Rekomendasi rasio 16:9 (PNG atau JPG, maksimal 2MB).
+                Rekomendasi rasio 16:9 (JPG, PNG, atau WebP). Gambar di atas 2MB dikompres otomatis.
               </p>
             </div>
           </CardContent>
