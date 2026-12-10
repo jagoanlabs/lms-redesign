@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Home } from 'lucide-react'
+import { Home, ShoppingBag } from 'lucide-react'
+import { describeAuthRedirect } from '../../utils/checkoutRedirect'
 import { getMe, clearUserData } from '../../utils/api/auth'
 import { API_BASE_URL } from '../../utils/api/config/baseApi'
 import { persistAuthSession } from './utils/authStorage'
@@ -103,7 +104,8 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   const switchMode = (nextMode: 'login' | 'register') => {
     setMode(nextMode)
     setGoogleNotice(null)
-    navigate(nextMode === 'login' ? '/login' : '/register', { replace: true })
+    // Bawa ?redirect=… agar tujuan (mis. pembayaran kursus) tidak hilang saat berpindah tab
+    navigate(`${nextMode === 'login' ? '/login' : '/register'}${location.search}`, { replace: true })
   }
 
   // Hide global Navbar & Footer on Auth page
@@ -137,6 +139,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
 
   const searchParams = new URLSearchParams(location.search)
   const redirectUrl = searchParams.get('redirect') || '/dashboard'
+  const redirectNotice = describeAuthRedirect(searchParams.get('redirect'))
 
   const handleGoogleAuth = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
@@ -417,6 +420,16 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
               ))}
             </div>
           </div>
+
+          {redirectNotice && !googleNotice && (
+            <div role="status" className="mb-5 flex gap-2.5 rounded-xl border border-[#D6DFBD] bg-[#F0F7E0] px-3.5 py-3 text-[#1A4602]">
+              <ShoppingBag className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="text-sm leading-snug">
+                <p className="font-semibold">{redirectNotice.title}</p>
+                <p className="mt-0.5 opacity-90">{redirectNotice.text}</p>
+              </div>
+            </div>
+          )}
 
           {mode === 'login' ? (
             <LoginForm
