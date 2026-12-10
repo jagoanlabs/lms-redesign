@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { IoChevronForward, IoClose } from 'react-icons/io5'
 import { FiCheck, FiDownload, FiFileText, FiPlayCircle } from 'react-icons/fi'
+import { Target } from 'lucide-react'
 import { CourseLectureItem, CourseSectionItem } from './BottomBar'
+import TargetChip from './targets/TargetChip'
+import type { TargetChapter } from './targets/targetUtils'
 
 export interface CompletedLectureRef {
   section: number
@@ -23,6 +26,9 @@ export interface RightBarCourseProps {
     isCompleted: boolean,
     lecture?: CourseLectureItem,
   ) => Promise<void> | void
+  /** Target belajar per bagian, kunci = id bab. */
+  targets?: Record<string, TargetChapter>
+  onOpenTargets?: () => void
 }
 
 function resolveFileUrl(path?: string): string {
@@ -43,6 +49,8 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
   isSidebarOpen = true,
   setIsSidebarOpen,
   onLectureComplete,
+  targets,
+  onOpenTargets,
 }) => {
   const [openSections, setOpenSections] = useState<number[]>([activeSection])
   const [openResourceKey, setOpenResourceKey] = useState<string | null>(null)
@@ -82,6 +90,15 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
             {sections.length} Bab Materi
           </p>
         </div>
+        {onOpenTargets && (
+          <button
+            type="button"
+            onClick={onOpenTargets}
+            className="ml-auto mr-1 inline-flex items-center gap-1 rounded-lg border border-[#D6DFBD] bg-white px-2 py-1 text-[11px] font-semibold text-[#1A4602] hover:bg-[#F0F7E0]"
+          >
+            <Target className="h-3.5 w-3.5" /> Target belajar
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setIsSidebarOpen(false)}
@@ -98,6 +115,7 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
           const doneCount = sec.lectures.filter((_, lIdx) =>
             isCompleted(sIdx, lIdx),
           ).length
+          const target = targets?.[String(sec.id)]
 
           return (
             <div key={sec.id || sIdx}>
@@ -113,6 +131,9 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                   <p className="text-[11px] text-[#4A5A4A]">
                     {doneCount}/{sec.lectures.length} selesai
                   </p>
+                  {target && target.status !== 'no_target' && target.status !== 'done' && (
+                    <TargetChip chapter={target} withDate className="mt-1" />
+                  )}
                 </div>
                 <IoChevronForward
                   className={`w-4 h-4 text-[#4A5A4A] shrink-0 transition-transform ${

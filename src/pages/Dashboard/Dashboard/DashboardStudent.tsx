@@ -6,6 +6,7 @@ import QuickActionCard from '../../../components/QuickActionCard'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { useMe } from '../../../hooks/queries/account'
 import { useEnrollments, useStudentProgress } from '../../../hooks/queries/student'
+import UpcomingTargetsCard from '../CourseStudent/targets/UpcomingTargetsCard'
 import DashboardStudentTabs, {
   type ChapterProgressItem,
   type CourseProgressItem,
@@ -156,6 +157,8 @@ const DashboardStudent: React.FC = () => {
                 icon={Clock}
               />
             </div>
+
+            <UpcomingTargetsCard />
 
             <Card className="border-[#DDEADD] bg-white shadow-sm rounded-2xl">
               <CardHeader className="border-b border-[#DDEADD] pb-4">
