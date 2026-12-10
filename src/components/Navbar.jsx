@@ -10,6 +10,7 @@ import { getAllSubcategories } from '../utils/api/content/subCategoryApi'
 import { getAllCourses } from '../utils/api/courses/courseApi'
 
 import logoNavbar from '../assets/logo/agtech-black.png'
+import PartnerStrip from './PartnerStrip'
 
 // Utility: smooth scroll to in-page section
 const scrollToSection = (sectionId) => {
@@ -53,6 +54,7 @@ const Navbar = () => {
 
   // Scroll appearance state (compact when scrolled)
   const [scrolled, setScrolled] = useState(false)
+  const scrolledRef = useRef(false)
   const [activeSection, setActiveSection] = useState('')
 
   // Measure nav height to create spacer so layout doesn't jump (since nav is fixed)
@@ -312,6 +314,7 @@ const Navbar = () => {
       const y = window.scrollY || 0
       if (!tickingRef.current) {
         window.requestAnimationFrame(() => {
+          scrolledRef.current = y > 8
           setScrolled(y > 8)
           lastScrollYRef.current = y
           tickingRef.current = false
@@ -330,7 +333,11 @@ const Navbar = () => {
     const el = navRef.current
     if (!el) return
 
-    const ro = new ResizeObserver(() => setNavHeight(el.offsetHeight))
+    // Spacer memakai tinggi penuh (strip mitra terbuka). Saat di-scroll navbar menyusut
+    // dan strip melipat; spacer tidak ikut mengecil agar konten tidak meloncat.
+    const ro = new ResizeObserver(() => {
+      if (!scrolledRef.current) setNavHeight(el.offsetHeight)
+    })
     ro.observe(el)
     setNavHeight(el.offsetHeight)
     return () => ro.disconnect()
@@ -381,14 +388,21 @@ const Navbar = () => {
       <nav
         ref={navRef}
         className={[
-          'w-full fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-8',
+          'w-full fixed top-0 left-0 right-0 z-50',
           'transition-all duration-300 ease-out bg-white/95 backdrop-blur-sm border-b border-[#DDEADD]',
-          scrolled ? 'py-2.5 shadow-[0_4px_20px_rgba(26,70,2,0.05)]' : 'py-3.5 sm:py-4',
+          scrolled ? 'shadow-[0_4px_20px_rgba(26,70,2,0.05)]' : '',
         ].join(' ')}
         role="navigation"
         aria-label="Primary"
       >
-        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-3">
+        <PartnerStrip collapsed={scrolled} />
+        <div
+          className={[
+            'max-w-[1360px] mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8',
+            'transition-[padding] duration-300 ease-out',
+            scrolled ? 'py-2.5' : 'py-3.5 sm:py-4',
+          ].join(' ')}
+        >
           {/* Logo & Search */}
           <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
             <Link
@@ -614,7 +628,7 @@ const Navbar = () => {
 
         {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="lg:hidden mt-3 pb-4 border-t border-[#DDEADD]">
+          <div className="lg:hidden pb-4 px-4 sm:px-6 border-t border-[#DDEADD]">
             {location.pathname !== '/courses' && (
               <div
                 className="relative w-full mt-3 mb-3"
