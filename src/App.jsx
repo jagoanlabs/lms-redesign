@@ -70,6 +70,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ defa
 
 // Layout Components
 import Navbar from './components/Navbar'
+import RouteSeoDefaults from './components/RouteSeoDefaults'
 import Footer from './components/Footer'
 import SidebarProvider from './components/SidebarProvider'
 import ProtectedRoute from './routes/ProtectedRoute'
@@ -379,6 +380,7 @@ const AppRoutes = () => {
     <SidebarProvider>
       <ToastContainer {...TOAST_CONFIG} />
       <ConfirmDialogHost />
+      <RouteSeoDefaults />
       {!hide && <Navbar />}
       {/* Container utama dengan flexbox untuk memastikan footer di posisi paling bawah */}
       <div className="app-container bg-white flex flex-col min-h-screen">

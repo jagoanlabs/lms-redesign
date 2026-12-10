@@ -7,6 +7,7 @@ import { useCourseCategories, useCourses } from '../../../../hooks/queries/cours
 import CourseCard from '../../../../components/common/CourseCard'
 import PageBanner from '../../../../components/common/PageBanner'
 import type { Course } from '../../../../types/course'
+import { useSeo } from '../../../../utils/seo'
 
 interface CategoryOption {
   id?: string | number
@@ -20,6 +21,8 @@ const PRIORITY_LABELS = ['IT & Programming', 'Business', 'Health & Fitness', 'Mu
 const SearchViewAllCourse: React.FC = () => {
   const [params] = useSearchParams()
   const q = (params.get('q') || '').trim()
+  // Hasil pencarian tidak diindeks agar Google tidak menyimpan ribuan variasi URL
+  useSeo({ title: q ? `Hasil pencarian "${q}"` : 'Cari Kursus', noindex: true })
   // Data dari TanStack Query, dipakai bersama homepage dan halaman Semua Kursus
   const coursesQuery = useCourses()
   const categoriesQuery = useCourseCategories()

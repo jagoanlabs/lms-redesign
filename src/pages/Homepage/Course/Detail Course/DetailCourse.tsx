@@ -14,6 +14,7 @@ import { useParams, Link } from 'react-router-dom'
 import { normalizeCourseForDropdownPreview } from '../../../../utils/api/courses/dropdownPreviewApi'
 import { coursesQuery, useCourseDetail } from '../../../../hooks/queries/courses'
 import getAssetUrl from '../../../../utils/url/getAssetUrl'
+import { buildCourseJsonLd, useSeo } from '../../../../utils/seo'
 import DOMPurify from 'dompurify'
 import PopUpTambahKeranjang from '../Keranjang/PopUpTambahKeranjang'
 import { useCart } from '../../../../context/CartContext'
@@ -113,6 +114,21 @@ const DetailCourse = () => {
         ? detailQuery.error.message
         : 'Terjadi kesalahan'
     : null
+  // Satu URL kanonis untuk dua route detail (/course/:id dan /courses/:id)
+  const canonicalPath = id ? `/courses/${id}` : undefined
+  const courseImage = course?.thumbnail ? getAssetUrl(course.thumbnail) : undefined
+  useSeo(
+    course
+      ? {
+          title: course.title,
+          description: course.description,
+          image: courseImage,
+          path: canonicalPath,
+          type: 'article',
+          jsonLd: buildCourseJsonLd(course, `${window.location.origin}${canonicalPath}`, courseImage),
+        }
+      : { title: error ? 'Kursus tidak ditemukan' : 'Detail Kursus', path: canonicalPath, noindex: !!error },
+  )
   // Bab yang sudah dinormalisasi untuk Dropdown & Preview
   const sections = useMemo<any[]>(
     () => (course ? normalizeCourseForDropdownPreview(course).sections : []),

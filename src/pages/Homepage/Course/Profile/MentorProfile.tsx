@@ -23,6 +23,7 @@ import { formatRupiah, stripHtml, truncateText } from '../../../../utils/formatt
 import { getCourseLessonsCount } from '../../../../utils/courseHelpers'
 import type { Course, Mentor } from '../../../../types/course'
 import AvatarCard from './AvatarCard'
+import { useSeo } from '../../../../utils/seo'
 
 const MentorProfileSkeleton: React.FC = () => {
   const Bar: React.FC<{ className: string }> = ({ className }) => (
@@ -243,6 +244,17 @@ const MentorProfile: React.FC = () => {
     return []
   })
 
+  const mentorAny = mentor as (Mentor & Record<string, any>) | null
+  useSeo({
+    title: mentorAny?.name ? `${mentorAny.name}, Mentor` : 'Profil Mentor',
+    description: mentorAny?.bio
+      ? mentorAny.bio
+      : mentorAny?.name
+        ? `Profil dan daftar kursus ${mentorAny.name} di Digital Agtech Indonesia.`
+        : undefined,
+    image: mentorAny?.profile ? getAssetUrl(mentorAny.profile) : undefined,
+    type: 'profile',
+  })
   const [lessonsMap, setLessonsMap] = useState<Record<string | number, number>>({})
   const [coursesLoading, setCoursesLoading] = useState(false)
   const [coursesError, setCoursesError] = useState<string | null>(null)

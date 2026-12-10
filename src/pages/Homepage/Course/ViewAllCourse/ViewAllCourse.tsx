@@ -15,6 +15,7 @@ import { Button } from '../../../../components/ui/button'
 import CourseCard from '../../../../components/common/CourseCard'
 import { sortCoursesNewest } from '../../../../utils/courseHelpers'
 import type { Course } from '../../../../types/course'
+import { useSeo } from '../../../../utils/seo'
 
 interface CategoryOption {
   id: string | number
@@ -48,6 +49,12 @@ const getSubcategoryNameAndId = (c: any) => {
 }
 
 const ViewAllCourse: React.FC = () => {
+  useSeo({
+    title: 'Semua Kursus',
+    description:
+      'Jelajahi kursus online agrikultur digital dari mentor profesional: pertanian presisi, teknologi pangan, bisnis tani, dan lainnya. Pilih kelas dan mulai belajar.',
+    path: '/courses',
+  })
   // Data dari TanStack Query: dari homepage ke halaman ini langsung memakai cache
   const coursesQuery = useCourses()
   const categoriesQuery = useCourseCategories()
