@@ -25,7 +25,7 @@ const FAQ: React.FC<FAQProps> = ({ initialFaqs }) => {
   return (
     <section
       id="faq"
-      className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-white scroll-mt-20"
+      className="w-full py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-white"
     >
       <div className="mx-auto w-full max-w-[1360px]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
