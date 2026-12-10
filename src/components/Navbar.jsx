@@ -333,14 +333,25 @@ const Navbar = () => {
     const el = navRef.current
     if (!el) return
 
-    // Spacer memakai tinggi penuh (strip mitra terbuka). Saat di-scroll navbar menyusut
-    // dan strip melipat; spacer tidak ikut mengecil agar konten tidak meloncat.
+    // Spacer memakai tinggi navbar di posisi paling atas. Saat di-scroll navbar sedikit
+    // menyusut; spacer tidak ikut mengecil agar konten tidak meloncat.
+    // Lompatan ke bagian halaman (#about, #faq, ...) berhenti tepat di bawah navbar,
+    // termasuk strip mitra, berapa pun tingginya di desktop maupun mobile.
+    const root = document.documentElement
+    const syncScrollPadding = () => {
+      root.style.scrollPaddingTop = `${el.offsetHeight}px`
+    }
     const ro = new ResizeObserver(() => {
       if (!scrolledRef.current) setNavHeight(el.offsetHeight)
+      syncScrollPadding()
     })
     ro.observe(el)
     setNavHeight(el.offsetHeight)
-    return () => ro.disconnect()
+    syncScrollPadding()
+    return () => {
+      ro.disconnect()
+      root.style.removeProperty('scroll-padding-top')
+    }
   }, [])
 
   // Active section highlight (Home/Courses/About/FAQ)
@@ -395,7 +406,7 @@ const Navbar = () => {
         role="navigation"
         aria-label="Primary"
       >
-        <PartnerStrip collapsed={scrolled} />
+        <PartnerStrip />
         <div
           className={[
             'max-w-[1360px] mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8',

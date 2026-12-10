@@ -74,10 +74,10 @@ export const Home: React.FC = () => {
           <section id="home">
             <HeroSection initialSlides={data.heroSlides} />
           </section>
-          <RevealSection id="about" className="scroll-mt-20">
+          <RevealSection id="about">
             <Mengapa />
           </RevealSection>
-          <RevealSection id="courses" className="scroll-mt-22">
+          <RevealSection id="courses">
             <Courses />
           </RevealSection>
           <RevealSection>

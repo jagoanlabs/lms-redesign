@@ -12,17 +12,9 @@ const PARTNERS = [
   { name: 'Beanstalk', src: beanstalk, h: 'h-5 sm:h-6' },
 ]
 
-/**
- * Strip mitra di atas navbar. Melipat saat halaman di-scroll supaya navbar tetap ringkas.
- */
-const PartnerStrip = ({ collapsed = false }) => (
-  <div
-    className={[
-      'bg-[#F4F7F0] border-b border-[#DDEADD] overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
-      collapsed ? 'max-h-0 opacity-0 border-b-0' : 'max-h-24 opacity-100',
-    ].join(' ')}
-    aria-hidden={collapsed || undefined}
-  >
+/** Strip mitra di atas navbar; selalu tampil, termasuk saat halaman di-scroll. */
+const PartnerStrip = () => (
+  <div className="bg-[#F4F7F0] border-b border-[#DDEADD]">
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-center gap-x-4 sm:gap-x-6 gap-y-1 flex-wrap">
       <span className="text-[11px] sm:text-xs text-[#4A5A4A] whitespace-nowrap">
         Collaborative Initiative by
