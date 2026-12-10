@@ -135,6 +135,7 @@ const DetailCourse = () => {
     () => (course ? normalizeCourseForDropdownPreview(course).sections : []),
     [course],
   )
+  const lessonCount = sections.reduce((acc, ch) => acc + (ch.sub_chapters ? ch.sub_chapters.length : 0), 0)
 
   // Cart context
   const { addItemToCart, isInCart } = useCart()
@@ -799,11 +800,13 @@ const DetailCourse = () => {
 
           {/* Right Sticky Sidebar */}
           {!openPopUpUlasan && (
-            <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24">
+            <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-32">
               <CardDetailCourse
                 course={course}
                 formatRupiah={(v: unknown) => formatRupiah(v as number | string | null | undefined)}
                 onAddedToCart={handleAddedToCart}
+                sectionCount={sections.length}
+                lessonCount={lessonCount}
               />
             </aside>
           )}
