@@ -166,12 +166,12 @@
 .prose h3 { font-size: 1rem; }
 
 .prose a {
-  color: #e11d48;
+  color: #587B18;
   text-decoration: underline;
 }
 
 .prose a:hover {
-  color: #be185d;
+  color: #1A4602;
 }
 
 .prose strong {
@@ -345,6 +345,17 @@
   list-style-type: decimal;
   margin: 0.5rem 0;
   padding-left: 1.5rem;
+}
+
+/* Preflight Tailwind menghapus bullet; kembalikan agar list dari editor tetap terbaca. */
+.prose ul {
+  list-style-type: disc;
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.prose > :first-child {
+  margin-top: 0;
 }
 
 .prose li {

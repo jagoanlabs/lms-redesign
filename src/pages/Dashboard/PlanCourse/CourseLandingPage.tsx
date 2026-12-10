@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useRef, useState } from 'react'
 import { Save, Upload } from 'lucide-react'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
@@ -13,6 +13,7 @@ import { getAllCategories, getSubcategoriesByCategory } from '../../../utils/api
 import { useLanguages } from '../../../hooks/queries/masterData'
 import { getCourseById, updateCourse } from '../../../utils/api/courses'
 import { THUMBNAIL_ACCEPT, formatFileSize, prepareThumbnail } from '../../../utils/prepareThumbnail'
+import { looksLikeStructuredText, normalizeRichText, plainTextToHtml } from '../../../utils/richText'
 
 interface CourseData {
   id: string | number
@@ -91,7 +92,31 @@ const CourseLandingPage: React.FC = () => {
   })()
 
   const [title, setTitle] = useState<string>(course?.title || '')
-  const [description, setDescription] = useState<string>(course?.description || '')
+  const [description, setDescription] = useState<string>(normalizeRichText(course?.description))
+  const quillRef = useRef<ReactQuill | null>(null)
+
+  // Tempelan teks biasa/Markdown (baris baru, **tebal**, list "1." / "-") dikonversi ke HTML
+  // agar tidak dilebur Quill menjadi satu paragraf dengan tanda ** yang tampil apa adanya.
+  useEffect(() => {
+    const editor = quillRef.current?.getEditor()
+    if (!editor) return
+    const root = editor.root
+    const onPaste = (e: ClipboardEvent) => {
+      const data = e.clipboardData
+      if (!data) return
+      const html = data.getData('text/html')
+      const text = data.getData('text/plain')
+      if (!text || (html && !/\*\*[^*]+\*\*/.test(html)) || !looksLikeStructuredText(text)) return
+      e.preventDefault()
+      e.stopPropagation()
+      const range = editor.getSelection(true)
+      const index = range ? range.index : editor.getLength()
+      if (range && range.length) editor.deleteText(range.index, range.length, 'user')
+      editor.clipboard.dangerouslyPasteHTML(index, plainTextToHtml(text), 'user')
+    }
+    root.addEventListener('paste', onPaste, true)
+    return () => root.removeEventListener('paste', onPaste, true)
+  }, [])
   const [language, setLanguage] = useState<string>(course?.language || 'Indonesia')
   const [level, setLevel] = useState<string>(normalizeLevel(course?.level))
   const [category, setCategory] = useState<string>(
@@ -136,7 +161,7 @@ const CourseLandingPage: React.FC = () => {
           typeof res === 'object' && 'data' in res && res.data ? res.data : res
         if (!fresh?.id) return
         setTitle(fresh.title || '')
-        setDescription(fresh.description || '')
+        setDescription(normalizeRichText(fresh.description))
         setLanguage(fresh.language || 'Indonesia')
         setLevel(normalizeLevel(fresh.level))
         setCategory(extractLabel(fresh.category, fresh.category_id))
@@ -203,7 +228,7 @@ const CourseLandingPage: React.FC = () => {
       toast.error('Kursus tidak ditemukan.')
       return
     }
-    if (!title.trim() || !description.trim()) {
+    if (!title.trim() || !description.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()) {
       toast.error('Judul dan deskripsi kursus wajib diisi.')
       return
     }
@@ -320,6 +345,7 @@ const CourseLandingPage: React.FC = () => {
               </label>
               <div className="rounded-lg border border-[#DDEADD] overflow-hidden bg-white">
                 <ReactQuill
+                  ref={quillRef}
                   theme="snow"
                   value={description}
                   onChange={setDescription}

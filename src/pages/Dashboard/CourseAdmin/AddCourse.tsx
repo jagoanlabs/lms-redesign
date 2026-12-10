@@ -26,6 +26,7 @@ import {
 import { addCourse } from '../../../utils/api/courses'
 import { toast } from 'react-toastify'
 import { useMentorApproval } from '../../../hooks/useMentorApproval'
+import { plainTextToHtml } from '../../../utils/richText'
 
 interface CategoryOption {
   id: string | number
@@ -140,7 +141,7 @@ const AddCourse: React.FC = () => {
       setFormLoading(true)
       const formData = new FormData()
       formData.append('title', form.title.trim())
-      formData.append('description', form.description.trim())
+      formData.append('description', plainTextToHtml(form.description.trim()))
       formData.append('category_id', form.category_id)
       formData.append('sub_category_id', form.sub_category_id)
       formData.append('price', '0')
