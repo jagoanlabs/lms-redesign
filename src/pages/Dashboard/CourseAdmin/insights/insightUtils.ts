@@ -156,7 +156,7 @@ export function isInactive(row: LearnerRow, now: Date = new Date()): boolean {
   return now.getTime() - last.getTime() > INACTIVE_AFTER_DAYS * 86_400_000
 }
 
-export function filterLearners(rows: LearnerRow[], filter: LearnerFilter, query: string, now: Date = new Date()): LearnerRow[] {
+export function filterLearners<T extends LearnerRow>(rows: T[], filter: LearnerFilter, query: string, now: Date = new Date()): T[] {
   const q = query.trim().toLowerCase()
   return rows.filter((r) => {
     if (filter === 'inactive' ? !isInactive(r, now) : filter !== 'all' && r.status !== filter) return false
@@ -167,7 +167,7 @@ export function filterLearners(rows: LearnerRow[], filter: LearnerFilter, query:
 
 const t = (v: string | null) => toDate(v)?.getTime() ?? 0
 
-export function sortLearners(rows: LearnerRow[], sort: LearnerSort): LearnerRow[] {
+export function sortLearners<T extends LearnerRow>(rows: T[], sort: LearnerSort): T[] {
   const list = [...rows]
   switch (sort) {
     case 'progress_desc':

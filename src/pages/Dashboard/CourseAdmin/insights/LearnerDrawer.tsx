@@ -17,7 +17,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { useLearnerDetail } from '../../../../hooks/queries/courseInsights'
+import { useLearnerDetail, type LearnerScope } from '../../../../hooks/queries/courseInsights'
 import { STATUS_LABEL, formatDate, formatDuration, initials, relativeTime, type LearnerRow } from './insightUtils'
 import LearnerStatusBadge from './LearnerStatusBadge'
 
@@ -32,10 +32,12 @@ interface LearnerDrawerProps {
   heading?: { title: string; subtitle?: string | null }
   /** Kata untuk tombol navigasi, mis. "Peserta" atau "Kursus". */
   itemLabel?: string
+  /** Mentor hanya melihat peserta kursusnya sendiri, tanpa tautan ke halaman Siswa admin. */
+  scope?: LearnerScope
 }
 
-export default function LearnerDrawer({ courseId, learner, position, onPrev, onNext, onClose, heading, itemLabel = 'Peserta' }: LearnerDrawerProps) {
-  const { data, isLoading, error } = useLearnerDetail(courseId, learner.participant_id)
+export default function LearnerDrawer({ courseId, learner, position, onPrev, onNext, onClose, heading, itemLabel = 'Peserta', scope = 'admin' }: LearnerDrawerProps) {
+  const { data, isLoading, error } = useLearnerDetail(courseId, learner.participant_id, scope)
   const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({})
   const now = new Date()
 
@@ -117,7 +119,7 @@ export default function LearnerDrawer({ courseId, learner, position, onPrev, onN
             </div>
           </div>
 
-          {!heading && (
+          {!heading && scope === 'admin' && (
             <Link
               to={`/students/${row.participant_id}`}
               className="flex items-center gap-2 rounded-xl border border-[#DDEADD] px-3 py-2 text-sm font-semibold text-[#587B18] hover:bg-[#F7FAF7]"

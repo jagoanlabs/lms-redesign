@@ -6,11 +6,14 @@ import type {
   LearnerDetailData,
 } from '../../pages/Dashboard/CourseAdmin/insights/insightUtils'
 
+/** admin: semua kursus; mentor: hanya peserta di kursusnya sendiri. */
+export type LearnerScope = 'admin' | 'mentor'
+
 /** Database Kursus (admin): performa kursus dan peserta. */
 export const courseInsightKeys = {
   list: ['admin', 'course-insights'] as const,
   detail: (courseId: string) => ['admin', 'course-insights', courseId] as const,
-  learner: (courseId: string, participantId: string) => ['admin', 'course-insights', courseId, 'learner', participantId] as const,
+  learner: (courseId: string, participantId: string, scope: LearnerScope = 'admin') => [scope, 'course-insights', courseId, 'learner', participantId] as const,
 }
 
 export function useCourseInsights({ enabled = true }: { enabled?: boolean } = {}) {
@@ -35,12 +38,13 @@ export function useCourseInsightDetail(courseId: string | undefined) {
   })
 }
 
-export function useLearnerDetail(courseId: string | undefined, participantId: string | undefined) {
+export function useLearnerDetail(courseId: string | undefined, participantId: string | undefined, scope: LearnerScope = 'admin') {
   return useQuery({
-    queryKey: courseInsightKeys.learner(courseId ?? '', participantId ?? ''),
+    queryKey: courseInsightKeys.learner(courseId ?? '', participantId ?? '', scope),
     enabled: Boolean(courseId && participantId),
     queryFn: async (): Promise<LearnerDetailData> => {
-      const res = await api.get(`/admin/course-insights/${courseId}/participants/${participantId}`)
+      const url = scope === 'mentor' ? `/mentor/learners/${courseId}/${participantId}` : `/admin/course-insights/${courseId}/participants/${participantId}`
+      const res = await api.get(url)
       return res.data?.data as LearnerDetailData
     },
   })
