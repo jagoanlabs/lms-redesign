@@ -20,11 +20,19 @@ import { mentorChecklist, toList, waitingLabel, type PendingMentor } from './men
 
 type Decision = 'approve' | 'reject'
 
+const REASON_MAX = 1000
+// Titik awal catatan yang sering dipakai; admin tetap bisa menulis bebas
+const REASON_SUGGESTIONS = [
+  { label: 'Profil belum lengkap', text: 'Profil belum lengkap. Silakan lengkapi bio, keahlian, dan pengalaman lalu daftar ulang.' },
+  { label: 'Keahlian belum sesuai', text: 'Bidang keahlian belum sesuai dengan topik kursus di platform ini.' },
+  { label: 'Data belum terverifikasi', text: 'Data identitas atau pengalaman belum dapat kami verifikasi.' },
+]
+
 interface Props {
   mentor: PendingMentor
   busy: boolean
   onClose: () => void
-  onDecide: (decision: Decision, mentor: PendingMentor) => Promise<void> | void
+  onDecide: (decision: Decision, mentor: PendingMentor, reason?: string) => Promise<void> | void
 }
 
 const formatDate = (iso?: string | null) => {
@@ -78,6 +86,13 @@ function Chips({ items, empty }: { items: string[]; empty: string }) {
 export default function MentorReviewPanel({ mentor, busy, onClose, onDecide }: Props) {
   const [confirm, setConfirm] = useState<Decision | null>(null)
   const [photoFailed, setPhotoFailed] = useState(false)
+  // Disimpan walau konfirmasi dibatalkan, supaya tulisan admin tidak hilang
+  const [reason, setReason] = useState('')
+  const reasonRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (confirm === 'reject') reasonRef.current?.focus()
+  }, [confirm])
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -266,6 +281,45 @@ export default function MentorReviewPanel({ mentor, busy, onClose, onDecide }: P
                     : 'Mentor tidak akan bisa masuk ke akunnya lagi. Email pemberitahuan penolakan dikirim ke alamat di atas.'}
                 </p>
               </div>
+              {confirm === 'reject' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="mentor-reject-reason" className="block text-xs font-medium text-[#2E3A2E]">
+                    Catatan untuk mentor <span className="font-normal text-[#8A988A]">(opsional)</span>
+                  </label>
+                  <textarea
+                    id="mentor-reject-reason"
+                    ref={reasonRef}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value.slice(0, REASON_MAX))}
+                    rows={3}
+                    disabled={busy}
+                    placeholder="Jelaskan alasan penolakan atau apa yang perlu diperbaiki."
+                    aria-describedby="mentor-reject-reason-help"
+                    className="w-full resize-y rounded-lg border border-[#DDEADD] bg-white px-3 py-2 text-sm text-[#1A1F1A] placeholder:text-[#8A988A] focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-300 disabled:opacity-60"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {REASON_SUGGESTIONS.map(({ label, text }) => (
+                      <button
+                        key={label}
+                        title={text}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setReason((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text).slice(0, REASON_MAX))
+                          reasonRef.current?.focus()
+                        }}
+                        className="rounded-full border border-[#DDEADD] bg-white px-2 py-0.5 text-[11px] text-[#4A5A4A] hover:bg-[#F1F6EC] disabled:opacity-50"
+                      >
+                        + {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p id="mentor-reject-reason-help" className="flex justify-between gap-2 text-[11px] text-[#8A988A]">
+                    <span>Dikirim di email penolakan dan ditampilkan saat mentor mencoba masuk.</span>
+                    <span className="shrink-0 tabular-nums">{reason.length}/{REASON_MAX}</span>
+                  </p>
+                </div>
+              )}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirm(null)}>
                   Batal
@@ -275,7 +329,7 @@ export default function MentorReviewPanel({ mentor, busy, onClose, onDecide }: P
                   size="sm"
                   variant={confirm === 'approve' ? 'primary' : 'destructive'}
                   disabled={busy}
-                  onClick={() => onDecide(confirm, mentor)}
+                  onClick={() => onDecide(confirm, mentor, confirm === 'reject' ? reason.trim() || undefined : undefined)}
                 >
                   {busy ? 'Memproses...' : confirm === 'approve' ? 'Ya, setujui' : 'Ya, tolak'}
                 </Button>

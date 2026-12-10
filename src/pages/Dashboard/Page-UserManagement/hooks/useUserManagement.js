@@ -180,11 +180,11 @@ export const useUserManagement = () => {
   }
 
   // Handle reject mentor
-  const handleRejectMentor = async (id) => {
+  const handleRejectMentor = async (id, reason) => {
     const mentor = mentorsPending.find((m) => m.id === id)
     setRejectLoading(id)
     try {
-      await rejectMentor(id)
+      await rejectMentor(id, reason)
       fetchMentorsPending() // Refresh list
       fetchUsers() // Sync user table status
       showNotification('Berhasil!', `Pengajuan ${mentor?.name || 'mentor'} ditolak.`, 'success', mentor)

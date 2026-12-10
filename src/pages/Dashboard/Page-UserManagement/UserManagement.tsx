@@ -115,7 +115,7 @@ interface UseUserManagementReturn {
   handleBulkDelete: () => void
   handleUndoDelete: () => void
   handleApproveMentor: (id: string | number) => void
-  handleRejectMentor: (id: string | number) => void
+  handleRejectMentor: (id: string | number, reason?: string) => Promise<void> | void
   handleConfirmAction: () => void
   closeConfirmModal: () => void
   closeNotificationModal: () => void
@@ -197,9 +197,9 @@ const UserManagement: React.FC = () => {
 
   const [reviewMentor, setReviewMentor] = useState<PendingMentor | null>(null)
 
-  const decideMentor = async (decision: 'approve' | 'reject', mentor: PendingMentor) => {
+  const decideMentor = async (decision: 'approve' | 'reject', mentor: PendingMentor, reason?: string) => {
     if (decision === 'approve') await handleApproveMentor(mentor.id)
-    else await handleRejectMentor(mentor.id)
+    else await handleRejectMentor(mentor.id, reason)
     setReviewMentor(null)
   }
 
