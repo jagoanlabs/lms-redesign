@@ -12,6 +12,7 @@ import {
   Globe,
   UserCog,
   GraduationCap,
+  Presentation,
   FolderOpen,
   ClipboardList,
   User,
@@ -173,6 +174,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
             title: 'Pengguna',
             items: [
               { key: 'students', label: 'Siswa', to: '/students', icon: GraduationCap, hint: 'Progres dan performa belajar siswa' },
+              { key: 'mentors', label: 'Mentor', to: '/mentors', icon: Presentation, hint: 'Kursus, peserta, rating, dan pendapatan mentor' },
               {
                 key: 'user-management',
                 label: 'Kelola Pengguna',

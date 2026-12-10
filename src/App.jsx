@@ -18,6 +18,8 @@ const DashboardStudent = lazy(() => import('./pages/Dashboard/Dashboard/Dashboar
 const Profile = lazy(() => import('./pages/Dashboard/Page-Profile'))
 const Categories = lazy(() => import('./pages/Dashboard/Page-Categories'))
 const CoursesDashboard = lazy(() => import('./pages/Dashboard/CourseAdmin/Courses'))
+const Mentors = lazy(() => import('./pages/Dashboard/Mentors/Mentors'))
+const MentorInsight = lazy(() => import('./pages/Dashboard/Mentors/MentorProfile'))
 const Students = lazy(() => import('./pages/Dashboard/Students/Students'))
 const StudentProfile = lazy(() => import('./pages/Dashboard/Students/StudentProfile'))
 const CourseInsight = lazy(() => import('./pages/Dashboard/CourseAdmin/insights/CourseInsight'))
@@ -109,6 +111,8 @@ const ROUTES = {
   COURSE_INSIGHT: '/courses-dashboard/:courseId',
   STUDENTS: '/students',
   STUDENT_PROFILE: '/students/:participantId',
+  MENTORS: '/mentors',
+  MENTOR_INSIGHT: '/mentors/:mentorId',
   ADD_COURSE: '/dashboard/courses/add',
   USER_MANAGEMENT: '/user-management',
   CATEGORIES: '/categories',
@@ -165,6 +169,7 @@ const HIDE_NAV_FOOTER_PATHS = [
   '/system-components',
   '/courses-dashboard',
   '/students',
+  '/mentors',
   '/dashboard/courses/add',
   '/plan-course',
   '/plan-course/curriculum',
@@ -302,6 +307,8 @@ const createRouteGroups = () => ({
     { path: ROUTES.COURSE_INSIGHT, element: <CourseInsight /> },
     { path: ROUTES.STUDENTS, element: <Students /> },
     { path: ROUTES.STUDENT_PROFILE, element: <StudentProfile /> },
+    { path: ROUTES.MENTORS, element: <Mentors /> },
+    { path: ROUTES.MENTOR_INSIGHT, element: <MentorInsight /> },
     {
       path: ROUTES.ADD_COURSE,
       element: <AddCourse />,
