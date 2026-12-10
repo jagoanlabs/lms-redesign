@@ -16,10 +16,10 @@
 import api from '../config/api'
 import { cachedRequest } from '../config/requestCache'
 import { API_BASE_URL } from '../config/baseApi'
+import { getAllLanguages } from '../content/languageApi'
 
 // PERBAIKAN: Konstanta untuk validasi level yang konsisten
 const VALID_LEVELS = ['beginner', 'intermediate', 'advanced']
-const VALID_LANGUAGES = ['Indonesia', 'English', 'Jawa', 'Malay', 'Sunda', 'Bali']
 
 // PERBAIKAN: Helper function untuk normalisasi level
 const normalizeLevel = (level) => {
@@ -179,28 +179,11 @@ const validateLevel = (level) => {
   return VALID_LEVELS.includes(normalized) ? normalized : 'beginner'
 }
 
-// PERBAIKAN: Helper function untuk validasi language
+// Nama bahasa dari form; kosong berarti Indonesia. Daftar bahasa dikelola admin di
+// menu Languages, jadi nama tidak dicocokkan dengan daftar tetap.
 const validateLanguage = (language) => {
-  if (!language || typeof language !== 'string') return 'Indonesia'
-
-  const trimmedLanguage = language.trim()
-
-  // PERBAIKAN: Jangan override language yang valid dari user
-  if (VALID_LANGUAGES.includes(trimmedLanguage)) {
-    return trimmedLanguage
-  }
-
-  return 'Indonesia'
-}
-
-// PERBAIKAN: Mapping language string ke language_id
-const LANGUAGE_TO_ID_MAP = {
-  'Indonesia': 1,
-  'English': 2,
-  'Jawa': 3,
-  'Malay': 4,
-  'Sunda': 5,
-  'Bali': 6,
+  if (!language || typeof language !== 'string' || !language.trim()) return 'Indonesia'
+  return language.trim()
 }
 
 // PERBAIKAN: Mapping category name ke category_id (akan diisi dari API)
@@ -209,15 +192,24 @@ let CATEGORY_TO_ID_MAP = {}
 // PERBAIKAN: Mapping subcategory name ke sub_category_id (akan diisi dari API)
 let SUBCATEGORY_TO_ID_MAP = {}
 
-// PERBAIKAN: Helper function untuk convert language string ke ID
-const getLanguageId = (language) => {
-  const normalizedLanguage = validateLanguage(language)
-  const languageId = LANGUAGE_TO_ID_MAP[normalizedLanguage]
+const LANGUAGES_CACHE_TTL = 5 * 60 * 1000
 
-  if (languageId) {
-    return languageId
-  } else {
-    return 1 // Default ke Indonesia
+/**
+ * ID bahasa berdasarkan nama, dari daftar bahasa di server (/languages).
+ * ID berbeda antar database (mis. Indonesia = 1 di production, 2 di data development),
+ * jadi tidak boleh ditulis tetap. Mengembalikan null bila tidak ditemukan atau daftar
+ * gagal dimuat; pemanggil lalu tidak mengirim language_id (backend memakai default).
+ */
+const getLanguageId = async (language) => {
+  const name = validateLanguage(language).toLowerCase()
+  try {
+    const list = await cachedRequest('/languages', () => getAllLanguages(), LANGUAGES_CACHE_TTL)
+    const found = (Array.isArray(list) ? list : []).find(
+      (l) => String(l?.name ?? '').trim().toLowerCase() === name,
+    )
+    return found?.id ?? null
+  } catch {
+    return null
   }
 }
 
@@ -425,8 +417,8 @@ export async function addCourse(data) {
         // PERBAIKAN: Validasi dan transformasi untuk language
         else if (key === 'language' && value) {
           const validatedLanguage = validateLanguage(value)
-          const languageId = getLanguageId(validatedLanguage)
-          validatedFormData.append('language_id', languageId)
+          const languageId = await getLanguageId(validatedLanguage)
+          if (languageId != null) validatedFormData.append('language_id', languageId)
           validatedFormData.append(key, validatedLanguage)
         } else {
           validatedFormData.append(key, value)
@@ -456,7 +448,8 @@ export async function addCourse(data) {
       // PERBAIKAN: Validasi language untuk object data
       if (validatedData.language) {
         validatedData.language = validateLanguage(validatedData.language)
-        validatedData.language_id = getLanguageId(validatedData.language)
+        const languageId = await getLanguageId(validatedData.language)
+        if (languageId != null) validatedData.language_id = languageId
       }
 
       // PERBAIKAN: Tambahkan user ID ke object data jika belum ada
@@ -552,8 +545,8 @@ export async function updateCourse(id, data, categories = [], subcategories = []
           formData.append(key, validatedLevel)
         } else if (key === 'language' && value) {
           const validatedLanguage = validateLanguage(value)
-          const languageId = getLanguageId(validatedLanguage)
-          formData.append('language_id', languageId)
+          const languageId = await getLanguageId(validatedLanguage)
+          if (languageId != null) formData.append('language_id', languageId)
           formData.append(key, validatedLanguage)
         } else if (key === 'category' && value) {
           formData.append(key, value)
@@ -593,8 +586,8 @@ export async function updateCourse(id, data, categories = [], subcategories = []
             formData.append(key, validatedLevel)
           } else if (key === 'language') {
             const validatedLanguage = validateLanguage(value)
-            const languageId = getLanguageId(validatedLanguage)
-            formData.append('language_id', languageId)
+            const languageId = await getLanguageId(validatedLanguage)
+            if (languageId != null) formData.append('language_id', languageId)
             formData.append(key, validatedLanguage)
           } else if (key === 'category') {
             formData.append(key, value)
@@ -644,11 +637,6 @@ export async function updateCourse(id, data, categories = [], subcategories = []
     const finalLevel = formData.get('level')
     if (finalLevel && !VALID_LEVELS.includes(finalLevel)) {
       formData.set('level', 'beginner')
-    }
-
-    const finalLanguage = formData.get('language')
-    if (finalLanguage && !VALID_LANGUAGES.includes(finalLanguage)) {
-      formData.set('language', 'Indonesia')
     }
 
     if (!formData.get('_method')) {
@@ -707,10 +695,6 @@ export async function updateCourse(id, data, categories = [], subcategories = []
               : messages
             if (field === 'level') {
               return `${fieldName}: ${messageText}. Valid levels: ${VALID_LEVELS.join(
-                ', ',
-              )}`
-            } else if (field === 'language') {
-              return `${fieldName}: ${messageText}. Valid languages: ${VALID_LANGUAGES.join(
                 ', ',
               )}`
             }
@@ -805,6 +789,4 @@ export {
   getCategoryId,
   getSubcategoryId,
   VALID_LEVELS,
-  VALID_LANGUAGES,
-  LANGUAGE_TO_ID_MAP,
 }
