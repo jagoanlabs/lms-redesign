@@ -106,8 +106,16 @@ const Payment: React.FC = () => {
   const stateCourse = (location.state as { course?: CourseInfo } | null)?.course || null
 
   const [courseData, setCourseData] = useState<CourseInfo | null>(stateCourse)
-  const [couponCode, setCouponCode] = useState('')
-  const [showCoupon, setShowCoupon] = useState(false)
+  // Kupon yang sudah diterapkan di halaman detail kursus (state navigasi atau ?coupon= setelah login)
+  const initialCoupon = (
+    (location.state as { couponCode?: string } | null)?.couponCode ||
+    new URLSearchParams(location.search).get('coupon') ||
+    ''
+  )
+    .trim()
+    .toUpperCase()
+  const [couponCode, setCouponCode] = useState(initialCoupon)
+  const [showCoupon, setShowCoupon] = useState(Boolean(initialCoupon))
   const [couponStatus, setCouponStatus] = useState<{
     isValidating: boolean
     isValid: boolean

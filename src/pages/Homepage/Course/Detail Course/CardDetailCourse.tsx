@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import ValidateCoupon from './ValidateCoupon'
+import ValidateCoupon, { type AppliedCoupon } from './ValidateCoupon'
 import getAssetUrl from '../../../../utils/url/getAssetUrl'
 import { getAllEnrollments } from '../../../../utils/api/courses/enrollmentApi'
 import { RxCross2 } from 'react-icons/rx'
@@ -67,6 +67,12 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
   const navigate = useNavigate()
   const [enrollmentStatus, setEnrollmentStatus] = useState<string | null>(null)
   const [showRoleError, setShowRoleError] = useState(false)
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null)
+
+  // Kupon berlaku per kursus; kosongkan saat pindah ke kursus lain
+  useEffect(() => {
+    setAppliedCoupon(null)
+  }, [course?.id])
 
   const isFreeCourse = (price: unknown): boolean => {
     const numericPrice = Number(price)
@@ -134,6 +140,28 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
   }, [course?.id])
   
   if (!course) return null
+
+  // Harga: harga asli → diskon kursus → potongan kupon (sama dengan halaman pembayaran)
+  // original_price 0/kosong berarti tidak ada harga coret: pakai price (sama dengan halaman pembayaran).
+  // Sebelumnya `??` membuat original_price 0 menampilkan kursus berbayar sebagai FREE.
+  const listedOriginal = parsePriceToNumber(course.original_price)
+  const originalPriceNum = listedOriginal > 0 ? listedOriginal : parsePriceToNumber(course.price)
+  const discountPct = Number(course.discount) || 0
+  const hasDiscount = discountPct > 0 && !isNaN(originalPriceNum) && originalPriceNum > 0
+  const discountedPriceNum = hasDiscount
+    ? Math.max(0, Math.round(originalPriceNum - (originalPriceNum * discountPct) / 100))
+    : originalPriceNum
+  const couponDiscount =
+    appliedCoupon && !isNaN(discountedPriceNum) ? Math.min(appliedCoupon.discount_amount, discountedPriceNum) : 0
+  const finalPriceNum = isNaN(discountedPriceNum) ? discountedPriceNum : Math.max(0, discountedPriceNum - couponDiscount)
+  const isFreeBeforeCoupon = !isNaN(discountedPriceNum) && discountedPriceNum === 0
+  const showStrike = !isFreeBeforeCoupon && (hasDiscount || couponDiscount > 0)
+  const isEnrolled = enrollmentStatus === 'approved' || enrollmentStatus === 'enrolled'
+  const canUseCoupon = !isFreeCourse(course.price) && !isFreeBeforeCoupon && !isEnrolled
+  const couponForCheckout = canUseCoupon ? appliedCoupon?.code : undefined
+  const formatPlain = (value: number) =>
+    formatRupiah ? formatRupiah(value) : `Rp ${Number(value).toLocaleString('id-ID')}`
+
   const handleBuyNow = async () => {
     const token =
       localStorage.getItem('token') || sessionStorage.getItem('token')
@@ -216,7 +244,7 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
     const paidTarget = `/student/payment/${course.id}`
     if (token) {
       // Kirim state course agar halaman Payment bisa render instan tanpa fetch ulang
-      navigate(paidTarget, { state: { course } })
+      navigate(paidTarget, { state: { course, couponCode: couponForCheckout } })
     } else {
       // Include course data in redirect URL for better UX after login
       const courseData = {
@@ -228,7 +256,8 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
         thumbnail: course.thumbnail,
         mentor: course.mentor
       }
-      const redirectUrl = `${paidTarget}?courseData=${encodeURIComponent(JSON.stringify(courseData))}`
+      const couponParam = couponForCheckout ? `&coupon=${encodeURIComponent(couponForCheckout)}` : ''
+      const redirectUrl = `${paidTarget}?courseData=${encodeURIComponent(JSON.stringify(courseData))}${couponParam}`
       navigate(`/login?redirect=${encodeURIComponent(redirectUrl)}`)
     }
   }
@@ -248,46 +277,32 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
       {/* Desktop Content */}
       <div className="hidden lg:block p-6 w-full">
         <div className="flex flex-col w-full space-y-4">
-          {(() => {
-            const originalPriceNum = parsePriceToNumber(
-              course?.original_price ?? course?.price
-            )
-            const discountPct = Number(course?.discount) || 0
-            const hasDiscount =
-              discountPct > 0 && !isNaN(originalPriceNum) && originalPriceNum > 0
-            const discountedPriceNum = hasDiscount
-              ? Math.max(
-                  0,
-                  Math.round(
-                    originalPriceNum - (originalPriceNum * discountPct) / 100,
-                  ),
-                )
-              : originalPriceNum
-
-            // FREE if final price is 0
-            if (!isNaN(discountedPriceNum) && discountedPriceNum === 0) {
-              return (
-                <div className="text-[#1A4602] font-bold text-3xl w-full text-left">
-                  FREE
-                </div>
-              )
-            }
-
-            return (
-              <div className="w-full text-left">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-[#1A4602] font-bold text-3xl">
-                    {displayCoursePrice(discountedPriceNum)}
+          {isFreeBeforeCoupon ? (
+            <div className="text-[#1A4602] font-bold text-3xl w-full text-left">FREE</div>
+          ) : (
+            <div className="w-full text-left">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-[#1A4602] font-bold text-3xl">{displayCoursePrice(finalPriceNum)}</span>
+                {showStrike && (
+                  <span className="text-[#4A5A4A]/60 line-through text-base">
+                    {displayCoursePrice(originalPriceNum)}
                   </span>
+                )}
+              </div>
+              {(hasDiscount || couponDiscount > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
                   {hasDiscount && (
-                    <span className="text-[#4A5A4A]/60 line-through text-base">
-                      {displayCoursePrice(originalPriceNum)}
+                    <span className="rounded-full bg-[#F4F7EA] px-2.5 py-1 text-[#1A4602]">Diskon {discountPct}%</span>
+                  )}
+                  {couponDiscount > 0 && appliedCoupon && (
+                    <span className="rounded-full bg-[#C9D829] px-2.5 py-1 text-[#1A4602]">
+                      Kupon {appliedCoupon.code} −{formatPlain(couponDiscount)}
                     </span>
                   )}
                 </div>
-              </div>
-            )
-          })()}
+              )}
+            </div>
+          )}
           <div className="flex items-stretch gap-3">
             <button
               className="flex-1 px-5 py-3.5 bg-[#587B18] text-white font-semibold shadow-sm transition text-base rounded-full hover:bg-[#4A6A12] cursor-pointer"
@@ -306,21 +321,18 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
           </div>
         </div>
 
-        {/* Kupon section */}
-        <div className="w-full mt-4 pt-4 border-t border-[#DDEADD]">
-          <ValidateCoupon />
-
-          {/* Contoh Kupon */}
-          <div className="mt-3 border border-dashed border-[#D6DFBD] bg-[#F7FAF7] rounded-xl p-3">
-            <div className="flex flex-col space-y-0.5">
-              <div className="text-[#4A5A4A] text-sm">
-                <span className="font-bold text-[#1A4602]">SJAZ1001</span>{' '}
-                digunakan
-              </div>
-              <div className="text-[#4A5A4A]/75 text-xs">Kupon Digital Agtech Indonesia</div>
-            </div>
+        {/* Kupon: hanya untuk kursus berbayar yang belum dibeli */}
+        {canUseCoupon && (
+          <div className="w-full mt-4 pt-4 border-t border-[#DDEADD]">
+            <ValidateCoupon
+              courseId={String(course.id)}
+              basePrice={Number(course.price) || 0}
+              appliedCoupon={appliedCoupon}
+              onChange={setAppliedCoupon}
+              formatRupiah={formatPlain}
+            />
           </div>
-        </div>
+        )}
       </div>
 
       {/* Mobile/Tablet Content - Only show price and button */}
@@ -328,43 +340,18 @@ const CardDetailCourse: React.FC<CardDetailCourseProps> = ({
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex justify-between items-center gap-4">
-              {(() => {
-                const originalPriceNum = parsePriceToNumber(
-                  course?.original_price ?? course?.price
-                )
-                const discountPct = Number(course?.discount) || 0
-                const hasDiscount =
-                  discountPct > 0 && !isNaN(originalPriceNum) && originalPriceNum > 0
-                const discountedPriceNum = hasDiscount
-                  ? Math.max(
-                      0,
-                      Math.round(
-                        originalPriceNum - (originalPriceNum * discountPct) / 100,
-                      ),
-                    )
-                  : originalPriceNum
-
-                if (!isNaN(discountedPriceNum) && discountedPriceNum === 0) {
-                  return (
-                    <div className="font-bold text-xl text-[#1A4602] whitespace-nowrap">
-                      FREE
-                    </div>
-                  )
-                }
-
-                return (
-                  <div className="flex items-baseline gap-2 whitespace-nowrap">
-                    <span className="font-bold text-xl text-[#1A4602]">
-                      {displayCoursePrice(discountedPriceNum)}
+              {isFreeBeforeCoupon ? (
+                <div className="font-bold text-xl text-[#1A4602] whitespace-nowrap">FREE</div>
+              ) : (
+                <div className="flex items-baseline gap-2 whitespace-nowrap">
+                  <span className="font-bold text-xl text-[#1A4602]">{displayCoursePrice(finalPriceNum)}</span>
+                  {showStrike && (
+                    <span className="text-[#4A5A4A]/60 line-through text-sm">
+                      {displayCoursePrice(originalPriceNum)}
                     </span>
-                    {hasDiscount && (
-                      <span className="text-[#4A5A4A]/60 line-through text-sm">
-                        {displayCoursePrice(originalPriceNum)}
-                      </span>
-                    )}
-                  </div>
-                )
-              })()}
+                  )}
+                </div>
+              )}
             </div>
             <button
               className="flex-1 max-w-[220px] py-3 px-5 bg-[#587B18] text-white font-semibold shadow-sm transition text-sm sm:text-base rounded-full whitespace-nowrap text-center hover:bg-[#4A6A12] cursor-pointer"
@@ -417,12 +404,7 @@ export const CardDetailCourseSkeleton = () => {
             <div className="h-11 flex-1 bg-[#F7FAF7] rounded-xl" />
             <div className="h-11 w-[100px] bg-[#F0F7E0] rounded-xl" />
           </div>
-
-          {/* Example coupon skeleton */}
-          <div className="mt-3 border border-dashed border-[#D6DFBD] rounded-xl p-3">
-            <div className="h-4 bg-[#F0F7E0] rounded w-1/3 mb-1.5" />
-            <div className="h-3 bg-[#F7FAF7] rounded w-1/4" />
-          </div>
+          <div className="mt-2 h-3 bg-[#F7FAF7] rounded w-2/3" />
         </div>
       </div>
 
