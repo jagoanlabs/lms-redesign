@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, ChevronUp, FileText, Headphones, Presentation, FileType2, PlayCircle } from 'lucide-react'
+import { ChevronDown, ChevronUp, FileText, Headphones, ListChecks, Presentation, FileType2, PlayCircle } from 'lucide-react'
 import { BASE_URL } from '../../../../../utils/api/config/baseApi'
 
 /** Metadata tipe konten materi: label Bahasa Indonesia + ikon. */
@@ -9,6 +9,7 @@ export const CONTENT_TYPES = {
   google_slide: { label: 'Google Slide', icon: Presentation },
   text: { label: 'Artikel', icon: FileText },
   audio: { label: 'Audio', icon: Headphones },
+  quiz: { label: 'Kuis', icon: ListChecks },
 }
 
 export const getContentTypeMeta = (type) =>
@@ -28,6 +29,9 @@ export const hasContent = (sub) => {
       return !!str(sub.content_file) || !!str(sub.content_link)
     case 'audio':
       return !!str(sub.content_file)
+    case 'quiz':
+      // Kuis hanya bisa disimpan dengan minimal satu soal
+      return true
     default:
       return false
   }

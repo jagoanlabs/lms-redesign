@@ -24,6 +24,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ResourceModal from './components/ResourceModal'
 import SubchapterCard from './components/SubchapterCard'
 import SubchapterForm from './components/SubchapterForm'
+import QuizBuilder from './components/QuizBuilder'
 import { useCurriculumManager } from './hooks/useCurriculumManager'
 
 interface SubchapterItem {
@@ -50,7 +51,7 @@ const GUIDE_STEPS = [
   {
     icon: ListVideo,
     title: 'Tambah materi',
-    text: 'Isi tiap chapter dengan video, PDF, artikel, atau audio. Lampirkan file pendukung bila perlu.',
+    text: 'Isi tiap chapter dengan video, PDF, artikel, audio, atau kuis untuk menguji pemahaman.',
   },
   {
     icon: Globe,
@@ -132,6 +133,7 @@ const Curriculum: React.FC = () => {
   const [showSubchapterForm, setShowSubchapterForm] = useState(false)
   const [showResourceModal, setShowResourceModal] = useState(false)
   const [editingSubchapter, setEditingSubchapter] = useState<SubchapterItem | null>(null)
+  const [quizDraft, setQuizDraft] = useState<{ chapterId?: string | number | null; subChapterId?: string | number; title?: string; description?: string } | null>(null)
   const [selectedChapterId, setSelectedChapterId] = useState<string | number | null>(null)
   const [selectedSubchapterId, setSelectedSubchapterId] = useState<string | number | null>(null)
   const [newChapterTitle, setNewChapterTitle] = useState('')
@@ -518,7 +520,7 @@ const Curriculum: React.FC = () => {
                       <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[#DDEADD] bg-[#F7FAF7] px-4 py-6 text-center">
                         <p className="text-sm font-semibold text-[#1A1F1A]">Chapter ini belum punya materi</p>
                         <p className="max-w-sm text-xs text-[#4A5A4A]">
-                          Tambahkan video, PDF, artikel, atau audio. Materi baru akan muncul di urutan paling bawah.
+                          Tambahkan video, PDF, artikel, audio, atau kuis. Materi baru akan muncul di urutan paling bawah.
                         </p>
                         <Button
                           type="button"
@@ -546,6 +548,7 @@ const Curriculum: React.FC = () => {
                               setShowResourceModal(true)
                             }}
                             onDeleteResource={handleDeleteResource}
+                            onEditQuiz={(sub: SubchapterItem) => setQuizDraft({ subChapterId: sub.id })}
                             onMoveUp={(id: string | number) => handleMoveSubchapter(id, -1)}
                             onMoveDown={(id: string | number) => handleMoveSubchapter(id, 1)}
                             isFirst={subIndex === 0}
@@ -572,6 +575,26 @@ const Curriculum: React.FC = () => {
             initialData={editingSubchapter}
             chapterId={selectedChapterId}
             showError={showError}
+            onStartQuiz={(draft: { title: string; description: string; chapterId: string | number | null }) => {
+              setShowSubchapterForm(false)
+              setQuizDraft(draft)
+            }}
+          />
+
+          <QuizBuilder
+            open={quizDraft !== null}
+            chapterId={quizDraft?.chapterId}
+            subChapterId={quizDraft?.subChapterId}
+            initialTitle={quizDraft?.title}
+            initialDescription={quizDraft?.description}
+            onClose={() => {
+              setQuizDraft(null)
+              setSelectedChapterId(null)
+            }}
+            onSaved={async (data) => {
+              await fetchChapters()
+              if (!isChapterExpanded(data.sub_chapter.chapter_id)) toggleChapterExpansion(data.sub_chapter.chapter_id)
+            }}
           />
 
           <ResourceModal
