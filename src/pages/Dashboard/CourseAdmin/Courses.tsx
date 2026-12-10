@@ -21,6 +21,8 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import DashboardLayout from '../../../components/DashboardLayout'
 import MetricCard from '../../../components/MetricCard'
+import MentorApprovalNotice from '../../../components/MentorApprovalNotice'
+import { useMentorApproval } from '../../../hooks/useMentorApproval'
 import { Badge } from '../../../components/ui/badge'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
@@ -154,6 +156,8 @@ const CoursesDashboard: React.FC = () => {
   const navigate = useNavigate()
   const userRole = localStorage.getItem('role') || sessionStorage.getItem('role') || ''
   const isAdmin = userRole === 'admin'
+  const approval = useMentorApproval()
+  const awaitingApproval = approval.isMentor && !approval.canCreateCourse
 
   const [courses, setCourses] = useState<CourseItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -229,6 +233,10 @@ const CoursesDashboard: React.FC = () => {
   }
 
   const handleAddCourse = () => {
+    if (awaitingApproval) {
+      toast.info('Akun mentor Anda masih ditinjau admin. Kursus bisa dibuat setelah akun disetujui.')
+      return
+    }
     if (isProfileComplete()) {
       navigate('/dashboard/courses/add')
     } else {
@@ -408,12 +416,28 @@ const CoursesDashboard: React.FC = () => {
             </p>
           </div>
           {!isAdmin && (
-            <Button type="button" onClick={handleAddCourse} size="sm" className="gap-1.5 self-start sm:self-auto">
-              <Plus className="w-4 h-4" />
-              <span>Tambah Kursus</span>
-            </Button>
+            <div className="flex flex-col items-start sm:items-end gap-1 self-start sm:self-auto">
+              <Button
+                type="button"
+                onClick={handleAddCourse}
+                size="sm"
+                aria-disabled={awaitingApproval}
+                aria-describedby={awaitingApproval ? 'add-course-locked' : undefined}
+                className={`gap-1.5 ${awaitingApproval ? 'opacity-60 cursor-not-allowed' : ''}`}
+              >
+                {awaitingApproval ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                <span>Tambah Kursus</span>
+              </Button>
+              {awaitingApproval && !approval.loading && (
+                <span id="add-course-locked" className="text-xs text-[#4A5A4A]">
+                  Aktif setelah akun disetujui admin
+                </span>
+              )}
+            </div>
           )}
         </div>
+
+        <MentorApprovalNotice />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <MetricCard
@@ -543,9 +567,17 @@ const CoursesDashboard: React.FC = () => {
             ) : paginatedCourses.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#DDEADD] bg-[#F7FAF7] py-12 text-center">
                 <BookOpen className="w-8 h-8 text-[#587B18]/60 mx-auto mb-2" />
-                <p className="text-sm font-medium text-[#1A1F1A]">Tidak ada kursus ditemukan</p>
+                <p className="text-sm font-medium text-[#1A1F1A]">
+                  {courses.length === 0 ? 'Belum ada kursus' : 'Tidak ada kursus ditemukan'}
+                </p>
                 <p className="text-xs text-[#4A5A4A] mt-1">
-                  Coba ubah filter atau tambahkan kursus baru.
+                  {courses.length > 0
+                    ? 'Coba ubah filter atau kata kunci pencarian.'
+                    : awaitingApproval
+                      ? 'Kursus pertama Anda bisa dibuat setelah akun mentor disetujui admin.'
+                      : isAdmin
+                        ? 'Belum ada mentor yang membuat kursus.'
+                        : 'Klik Tambah Kursus untuk membuat kursus pertama Anda.'}
                 </p>
               </div>
             ) : (

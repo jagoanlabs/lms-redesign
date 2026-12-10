@@ -24,6 +24,8 @@ import QuickActionCard from '../../../components/QuickActionCard'
 import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/card'
 import { useMentorCompleteness } from '../../../hooks/useMentorCompleteness'
+import MentorApprovalNotice from '../../../components/MentorApprovalNotice'
+import { useMentorApproval } from '../../../hooks/useMentorApproval'
 import { useMentorDashboard } from '../../../hooks/queries/account'
 
 interface GrowthPoint {
@@ -79,6 +81,8 @@ const DashboardMentor: React.FC = () => {
     profileCompletion,
     hasBankAccount,
   } = useMentorCompleteness()
+  // Selama akun ditinjau, langkah lengkapi profil sudah tampil di kartu status
+  const awaitingApproval = !useMentorApproval().canCreateCourse
 
   const fetchDashboardData = dashboardQuery.refetch
 
@@ -143,9 +147,11 @@ const DashboardMentor: React.FC = () => {
           </div>
         </div>
 
+        <MentorApprovalNotice />
+
         {!completenessLoading && (
           <div className="space-y-3">
-            {profileCompletion && profileCompletion.completionPercentage < 100 && (
+            {!awaitingApproval && profileCompletion && profileCompletion.completionPercentage < 100 && (
               <QuickActionCard
                 title="Profile Belum Lengkap"
                 description={`Profile Anda baru ${profileCompletion.completionPercentage}% lengkap. Lengkapi data untuk meningkatkan kredibilitas sebagai mentor.`}

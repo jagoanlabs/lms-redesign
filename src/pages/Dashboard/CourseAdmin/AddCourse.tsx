@@ -24,6 +24,8 @@ import {
   getSubcategoriesByCategory,
 } from '../../../utils/api/content'
 import { addCourse } from '../../../utils/api/courses'
+import { toast } from 'react-toastify'
+import { useMentorApproval } from '../../../hooks/useMentorApproval'
 
 interface CategoryOption {
   id: string | number
@@ -55,6 +57,17 @@ const AddCourse: React.FC = () => {
   const [subcategoryLoading, setSubcategoryLoading] = useState(false)
   const [profileData, setProfileData] = useState<Record<string, unknown> | null>(null)
   const [profileLoading, setProfileLoading] = useState(true)
+  const approval = useMentorApproval()
+
+  // Dibuka lewat URL langsung oleh mentor yang belum disetujui: kembali ke daftar kursus
+  useEffect(() => {
+    if (approval.isMentor && !approval.loading && !approval.canCreateCourse) {
+      toast.info('Akun mentor Anda masih ditinjau admin. Kursus bisa dibuat setelah akun disetujui.', {
+        toastId: 'mentor-awaiting-approval',
+      })
+      navigate('/courses-dashboard', { replace: true })
+    }
+  }, [approval.isMentor, approval.loading, approval.canCreateCourse, navigate])
 
   useEffect(() => {
     getAllCategories()
