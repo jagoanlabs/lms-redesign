@@ -1,58 +1,267 @@
-import React, { useState } from 'react'
-import { FaEdit, FaTrash, FaEye, FaEyeSlash, FaFileAlt, FaVideo, FaFilePdf, FaFileAudio, FaImages, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaChevronDown, FaChevronRight, FaChevronUp, FaChevronDown as FaChevronDownIcon, FaEye as FaPreview } from 'react-icons/fa'
+import React, { useEffect, useState } from 'react'
+import {
+  AlertTriangle,
+  ChevronRight,
+  ExternalLink,
+  Eye,
+  FileType2,
+  Globe,
+  Link2,
+  Lock,
+  Paperclip,
+  Pencil,
+  Play,
+  Presentation,
+  Trash2,
+  X,
+} from 'lucide-react'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
-import { getYouTubeThumbnail } from '../utils/curriculumHelpers'
-import { BASE_URL } from '../../../../../utils/api/config/baseApi'
+import { getYouTubeEmbedUrl, getYouTubeThumbnail } from '../utils/curriculumHelpers'
 import { sanitizeHtml } from '../../../../../utils/sanitizeHtml'
+import {
+  IconButton,
+  ReorderControls,
+  getContentTypeMeta,
+  getFileName,
+  hasContent,
+  isPersisted,
+  resolveFileUrl,
+} from './CurriculumUi'
 
-const CONTENT_TYPE_ICONS = {
-  video: FaVideo,
-  text: FaFileAlt,
-  slide: FaFilePdf,
-  google_slide: FaImages,
-  audio: FaFileAudio
-}
-
-const CONTENT_TYPE_LABELS = {
-  video: 'Video',
-  text: 'Text Article',
-  slide: 'PDF Slide',
-  google_slide: 'Google Slide',
-  audio: 'Audio'
-}
-
-const SUBCHAPTER_TYPE_ICONS = {
-  lecture: FaChalkboardTeacher,
-  quiz: FaQuestionCircle,
-  tugas: FaTasks
-}
-
-const SUBCHAPTER_TYPE_LABELS = {
-  lecture: 'Lecture',
-  quiz: 'Quiz',
-  tugas: 'Tugas'
-}
-
-// React Quill configuration for inline editing
 const quillModules = {
   toolbar: [
-    [{ 'header': [1, 2, 3, false] }],
+    [{ header: [1, 2, 3, false] }],
     ['bold', 'italic', 'underline', 'strike'],
-    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-    [{ 'indent': '-1'}, { 'indent': '+1' }],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    [{ indent: '-1' }, { indent: '+1' }],
     ['link'],
-    ['clean']
+    ['clean'],
   ],
 }
 
-const quillFormats = [
-  'header', 'bold', 'italic', 'underline', 'strike',
-  'list', 'bullet', 'indent', 'link'
-]
+const quillFormats = ['header', 'bold', 'italic', 'underline', 'strike', 'list', 'bullet', 'indent', 'link']
+
+const stripHtml = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+
+const hostOf = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+const isImageUrl = (url) => /\.(jpe?g|png|gif|webp)(\?|$)/i.test(url || '')
+const isVideoUrl = (url) => /youtube\.com|youtu\.be|vimeo\.com/i.test(url || '')
+
+const resourceUrl = (resource) =>
+  resource.file_type === 'link' ? resource.link : resolveFileUrl(resource.file_path)
+
+/* ---------- Pratinjau konten ---------- */
+
+const OpenLink = ({ href, children }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DDEADD] bg-white px-3 text-xs font-semibold text-[#1A4602] transition-colors hover:bg-[#F0F7E0]"
+  >
+    {children}
+    <ExternalLink className="h-3.5 w-3.5" />
+  </a>
+)
+
+const VideoPreview = ({ url, title }) => {
+  const [playing, setPlaying] = useState(false)
+  const [thumbFailed, setThumbFailed] = useState(false)
+  const thumb = thumbFailed ? null : getYouTubeThumbnail(url)
+  const embed = getYouTubeEmbedUrl(url)
+
+  if (playing && embed) {
+    return (
+      <div className="space-y-2">
+        <div className="relative w-full max-w-2xl overflow-hidden rounded-lg bg-black pt-[56.25%]">
+          <iframe
+            src={`${embed}?autoplay=1&rel=0`}
+            title={`Video: ${title}`}
+            className="absolute inset-0 h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaying(false)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DDEADD] bg-white px-3 text-xs font-semibold text-[#4A5A4A] hover:bg-[#F7FAF7]"
+          >
+            <X className="h-3.5 w-3.5" /> Tutup video
+          </button>
+          <OpenLink href={url}>Buka di YouTube</OpenLink>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      {thumb ? (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          aria-label={`Putar video ${title}`}
+          className="group relative aspect-video w-full flex-shrink-0 overflow-hidden rounded-lg bg-[#1A1F1A] sm:w-48"
+        >
+          <img
+            src={thumb}
+            alt=""
+            className="h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+            loading="lazy"
+            onError={() => setThumbFailed(true)}
+            onLoad={(e) => {
+              // YouTube mengembalikan gambar abu-abu 120px bila video tidak ditemukan.
+              if (e.currentTarget.naturalWidth <= 120) setThumbFailed(true)
+            }}
+          />
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#1A4602] shadow-lg transition-transform group-hover:scale-110">
+              <Play className="ml-0.5 h-5 w-5 fill-current" />
+            </span>
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => embed && setPlaying(true)}
+          disabled={!embed}
+          aria-label={embed ? `Putar video ${title}` : 'Pratinjau tidak tersedia'}
+          className="flex aspect-video w-full flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg bg-[#F0F7E0] text-[#587B18] sm:w-48"
+        >
+          {embed ? <Play className="h-6 w-6 fill-current" /> : <Link2 className="h-6 w-6" />}
+          <span className="text-[11px] font-medium text-[#4A5A4A]">Thumbnail tidak tersedia</span>
+        </button>
+      )}
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-xs text-[#4A5A4A]">
+          Video dari <span className="font-semibold text-[#1A1F1A]">{hostOf(url)}</span>
+        </p>
+        <p className="truncate text-xs text-[#4A5A4A]/80" title={url}>
+          {url}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {embed && (
+            <button
+              type="button"
+              onClick={() => setPlaying(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#587B18] px-3 text-xs font-semibold text-white hover:bg-[#1A4602]"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" /> Putar di sini
+            </button>
+          )}
+          <OpenLink href={url}>Buka tautan</OpenLink>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const FilePreview = ({ icon: Icon, kind, name, url, extra }) => (
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-[#1A1F1A]" title={name}>
+          {name || 'File'}
+        </p>
+        <p className="text-xs text-[#4A5A4A]">{kind}</p>
+      </div>
+    </div>
+    {extra}
+    {url && <OpenLink href={url}>Buka {kind.split(' ')[0]}</OpenLink>}
+  </div>
+)
+
+const PdfPreview = ({ file, link, title }) => {
+  const [showInline, setShowInline] = useState(false)
+  const url = link || resolveFileUrl(file)
+  const name = link ? hostOf(link) : getFileName(file)
+  return (
+    <div className="space-y-3">
+      <FilePreview
+        icon={FileType2}
+        kind="PDF Slide"
+        name={name}
+        url={url}
+        extra={
+          url && (
+            <button
+              type="button"
+              onClick={() => setShowInline((v) => !v)}
+              aria-expanded={showInline}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DDEADD] bg-white px-3 text-xs font-semibold text-[#4A5A4A] hover:bg-[#F7FAF7]"
+            >
+              <Eye className="h-3.5 w-3.5" /> {showInline ? 'Sembunyikan' : 'Lihat di sini'}
+            </button>
+          )
+        }
+      />
+      {showInline && url && (
+        <iframe src={url} title={`PDF: ${title}`} className="h-[480px] w-full rounded-lg border border-[#DDEADD] bg-[#F7FAF7]" />
+      )}
+    </div>
+  )
+}
+
+const ContentPreview = ({ sub }) => {
+  if (!hasContent(sub)) {
+    return (
+      <div className="flex items-start gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2.5 text-xs text-amber-900">
+        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+        <span>
+          Materi ini belum punya konten. Peserta akan melihat halaman kosong — lengkapi konten sebelum kursus diterbitkan.
+        </span>
+      </div>
+    )
+  }
+
+  switch (sub.content_type) {
+    case 'video':
+      return <VideoPreview url={sub.content_link} title={sub.title} />
+    case 'slide':
+      return <PdfPreview file={sub.content_file} link={sub.content_link} title={sub.title} />
+    case 'google_slide':
+      return (
+        <FilePreview icon={Presentation} kind="Google Slide" name={hostOf(sub.content_link)} url={sub.content_link} />
+      )
+    case 'audio': {
+      const url = resolveFileUrl(sub.content_file)
+      return (
+        <div className="space-y-2">
+          <p className="truncate text-sm font-semibold text-[#1A1F1A]">{getFileName(sub.content_file)}</p>
+          {url && <audio controls preload="none" src={url} className="w-full max-w-md" />}
+        </div>
+      )
+    }
+    case 'text':
+      return (
+        <div
+          className="prose prose-sm max-h-48 max-w-none overflow-y-auto text-sm text-[#1A1F1A]"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(sub.content_text) }}
+        />
+      )
+    default:
+      return null
+  }
+}
+
+/* ---------- Kartu materi ---------- */
 
 const SubchapterCard = ({
   subchapter,
+  number,
   onInlineEdit,
   onDelete,
   onTogglePreview,
@@ -61,34 +270,35 @@ const SubchapterCard = ({
   onMoveUp,
   onMoveDown,
   isFirst,
-  isLast
+  isLast,
+  reorderDisabled,
 }) => {
   const [isEditing, setIsEditing] = useState(false)
   const [isExpanded, setIsExpanded] = useState(true)
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [editTitle, setEditTitle] = useState(subchapter.title || '')
   const [editDescription, setEditDescription] = useState(subchapter.description || '')
-  const [previewImage, setPreviewImage] = useState(null)
+  const [previewResource, setPreviewResource] = useState(null)
+  const [togglingPreview, setTogglingPreview] = useState(false)
 
-  // Update local state when subchapter prop changes
-  React.useEffect(() => {
+  useEffect(() => {
     setEditTitle(subchapter.title || '')
     setEditDescription(subchapter.description || '')
   }, [subchapter.title, subchapter.description])
 
-  const handleEdit = () => {
-    setIsEditing(true)
-  }
+  const persisted = isPersisted(subchapter.id)
+  const meta = getContentTypeMeta(subchapter.content_type)
+  const TypeIcon = meta.icon
+  const filled = hasContent(subchapter)
+  const isPreview = !!subchapter.is_preview
+  const resources = subchapter.resources || []
+  const descText = stripHtml(subchapter.description)
+  const longDesc = descText.length > 160
 
   const handleSave = () => {
-    if (editTitle.trim()) {
-      onInlineEdit({
-        ...subchapter,
-        title: editTitle.trim(),
-        description: editDescription.trim()
-      })
-      setIsEditing(false)
-    }
+    if (!editTitle.trim()) return
+    onInlineEdit({ ...subchapter, title: editTitle.trim(), description: editDescription.trim() })
+    setIsEditing(false)
   }
 
   const handleCancel = () => {
@@ -97,480 +307,297 @@ const SubchapterCard = ({
     setIsEditing(false)
   }
 
-  const handlePreviewImage = (resource) => {
-    // Generate preview URL for images and videos
-    let previewUrl = null
-    
-    if (resource.file_type === 'link' && resource.link) {
-      // For link resources, use the link directly
-      previewUrl = resource.link
-    } else if (resource.file_type === 'file' && resource.file_path) {
-      // For file resources, construct the URL
-      previewUrl = resource.file_path.startsWith('http')
-        ? resource.file_path
-        : `${BASE_URL}/storage/${resource.file_path}`
-    }
-    
-    if (previewUrl) {
-      setPreviewImage({
-        url: previewUrl,
-        name: resource.title
-      })
+  const handleTogglePreview = async () => {
+    if (!persisted || togglingPreview) return
+    setTogglingPreview(true)
+    try {
+      await onTogglePreview(subchapter.id, !isPreview)
+    } finally {
+      setTogglingPreview(false)
     }
   }
 
-
-  const isImageResource = (resource) => {
-    if (resource.file_type === 'link') {
-      return resource.link && (
-        resource.link.includes('.jpg') || 
-        resource.link.includes('.jpeg') || 
-        resource.link.includes('.png') || 
-        resource.link.includes('.gif') ||
-        resource.link.includes('.webp')
-      )
-    }
-    return false
-  }
-
-  const isVideoResource = (resource) => {
-    if (resource.file_type === 'link') {
-      const isVideo = resource.link && (
-        resource.link.includes('youtube.com') || 
-        resource.link.includes('youtu.be') ||
-        resource.link.includes('vimeo.com')
-      )
-      return isVideo
-    }
-    return false
-  }
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      handleSave()
-    } else if (e.key === 'Escape') {
-      handleCancel()
-    }
-  }
-
-  // Function to check if description needs truncation based on line count
-  const shouldTruncateDescription = (description) => {
-    if (!description) return false
-    
-    // Create a temporary element to measure the actual rendered height
-    const tempDiv = document.createElement('div')
-    tempDiv.style.cssText = `
-      position: absolute;
-      visibility: hidden;
-      width: 100%;
-      font-size: 12px;
-      line-height: 1.5;
-      font-family: inherit;
-    `
-    tempDiv.innerHTML = description
-    document.body.appendChild(tempDiv)
-    
-    // Calculate line height and number of lines
-    const computedStyle = window.getComputedStyle(tempDiv)
-    const lineHeight = parseFloat(computedStyle.lineHeight) || parseFloat(computedStyle.fontSize) * 1.5
-    const actualHeight = tempDiv.offsetHeight
-    const lineCount = Math.round(actualHeight / lineHeight)
-    
-    // Clean up
-    document.body.removeChild(tempDiv)
-    
-    
-    return lineCount > 2
-  }
-
-  const ContentIcon = CONTENT_TYPE_ICONS[subchapter.content_type] || FaFileAlt
-  const contentTypeLabel = CONTENT_TYPE_LABELS[subchapter.content_type] || 'Unknown'
-  
-  const SubchapterTypeIcon = SUBCHAPTER_TYPE_ICONS[subchapter.subchapter_type] || FaChalkboardTeacher
-  const subchapterTypeLabel = SUBCHAPTER_TYPE_LABELS[subchapter.subchapter_type] || 'Lecture'
+  const busyLabel = 'Materi sedang diproses…'
+  const contentId = `sub-content-${subchapter.id}`
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg mb-3 hover:bg-gray-100 transition-colors duration-200">
-      {/* Subchapter Header */}
-      <div className="p-3 sm:p-4 border-b border-gray-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="p-1 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
-              title={isExpanded ? "Collapse subchapter" : "Expand subchapter"}
-            >
-              <div className="transition-transform duration-300 ease-in-out">
-                {isExpanded ? (
-                  <FaChevronDown className="w-4 h-4 text-gray-600" />
-                ) : (
-                  <FaChevronRight className="w-4 h-4 text-gray-600" />
-                )}
-              </div>
-            </button>
-            
-            {isEditing ? (
-              <div className="flex-1 space-y-3">
+    <article
+      className={`rounded-xl border bg-[#FBFDFB] transition-colors ${
+        filled ? 'border-[#DDEADD]' : 'border-amber-200'
+      } hover:border-[#C9DDB0]`}
+    >
+      <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-start sm:p-4">
+        <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setIsExpanded((v) => !v)}
+            aria-expanded={isExpanded}
+            aria-controls={contentId}
+            aria-label={isExpanded ? 'Sembunyikan pratinjau konten' : 'Tampilkan pratinjau konten'}
+            title={isExpanded ? 'Sembunyikan pratinjau konten' : 'Tampilkan pratinjau konten'}
+            disabled={isEditing}
+            className="mt-1 inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-[#4A5A4A] hover:bg-[#F0F7E0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#587B18]/50 disabled:opacity-40"
+          >
+            <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
+          </button>
+
+          <span
+            className={`mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${
+              filled ? 'bg-[#F0F7E0] text-[#587B18]' : 'bg-amber-50 text-amber-600'
+            }`}
+            aria-hidden="true"
+          >
+            <TypeIcon className="h-[18px] w-[18px]" />
+          </span>
+
+          {isEditing ? (
+            <div className="min-w-0 flex-1 space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-[#4A5A4A]">Judul materi</span>
                 <input
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  placeholder="Subchapter title"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && e.ctrlKey) handleSave()
+                    else if (e.key === 'Escape') handleCancel()
+                  }}
+                  className="w-full rounded-lg border border-[#DDEADD] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]/50"
+                  placeholder="Judul materi"
                   autoFocus
                 />
-                <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-[#587B18]">
+              </label>
+              <div>
+                <span className="mb-1 block text-xs font-semibold text-[#4A5A4A]">Deskripsi</span>
+                <div className="rounded-lg border border-[#DDEADD] bg-white">
                   <ReactQuill
                     value={editDescription}
                     onChange={setEditDescription}
                     modules={quillModules}
                     formats={quillFormats}
-                    placeholder="Subchapter description..."
-                    style={{ 
-                      minHeight: '100px',
-                      backgroundColor: 'white'
-                    }}
-                    className="quill-editor"
+                    placeholder="Jelaskan singkat apa yang dipelajari di materi ini..."
+                    style={{ minHeight: '100px' }}
                   />
                 </div>
-                <div className="flex space-x-2">
-                  <button
-                    onClick={handleSave}
-                    className="px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] transition-colors"
-                  >
-                    Save
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
               </div>
-            ) : (
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center flex-wrap gap-2 mb-2">
-                  <SubchapterTypeIcon className="w-4 h-4 sm:w-5 sm:h-5 text-[#587B18] flex-shrink-0" />
-                  <h4 className="text-sm sm:text-base font-medium text-gray-900 truncate flex-1 min-w-0">{subchapter.title}</h4>
-                  <div className="flex flex-wrap gap-1">
-                    <span className="px-2 py-1 bg-[#F4F7EA] text-[#1A4602] text-xs rounded-full whitespace-nowrap">
-                      {subchapterTypeLabel}
-                    </span>
-                    <span className="px-2 py-1 bg-[#F0F7E0] text-[#1A4602] text-xs rounded-full whitespace-nowrap">
-                      {contentTypeLabel}
-                    </span>
-                    {subchapter.is_preview && (
-                      <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full whitespace-nowrap">
-                        Preview
-                      </span>
-                    )}
-                  </div>
-                </div>
-                
-                {subchapter.description && (
-                  <div className="text-gray-600 text-xs sm:text-sm">
-                    <div 
-                      className={`prose prose-sm max-w-none transition-all duration-300 ${
-                        shouldTruncateDescription(subchapter.description) && !isDescriptionExpanded
-                          ? 'line-clamp-2 overflow-hidden'
-                          : 'line-clamp-none'
-                      }`}
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(subchapter.description) }}
-                    />
-                    {shouldTruncateDescription(subchapter.description) && (
-                      <button
-                        onClick={() => {
-                          setIsDescriptionExpanded(!isDescriptionExpanded)
-                        }}
-                        className="text-[#587B18] hover:text-[#1A4602] text-xs font-medium mt-1 transition-colors"
-                      >
-                        {isDescriptionExpanded ? 'Lihat lebih sedikit' : 'Lihat selengkapnya'}
-                      </button>
-                    )}
-                  </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={!editTitle.trim()}
+                  className="inline-flex h-9 items-center rounded-lg bg-[#587B18] px-4 text-sm font-semibold text-white hover:bg-[#1A4602] disabled:opacity-50"
+                >
+                  Simpan
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="inline-flex h-9 items-center rounded-lg border border-[#DDEADD] bg-white px-4 text-sm font-semibold text-[#4A5A4A] hover:bg-[#F7FAF7]"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-xs font-bold tabular-nums text-[#587B18]">{number}</span>
+                <h4 className="min-w-0 break-words text-sm font-semibold text-[#1A1F1A] sm:text-base">
+                  {subchapter.title}
+                </h4>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                    filled
+                      ? 'border-[#DDEADD] bg-white text-[#1A4602]'
+                      : 'border-amber-200 bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {filled ? meta.label : 'Belum ada konten'}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                    isPreview
+                      ? 'border-[#C9DDB0] bg-[#F0F7E0] text-[#1A4602]'
+                      : 'border-[#DDEADD] bg-[#F7FAF7] text-[#4A5A4A]'
+                  }`}
+                >
+                  {isPreview ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                  {isPreview ? 'Pratinjau gratis' : 'Khusus peserta'}
+                </span>
+                {resources.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#DDEADD] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4A5A4A]">
+                    <Paperclip className="h-3 w-3" /> {resources.length} lampiran
+                  </span>
                 )}
               </div>
-            )}
+              {descText && (
+                <div className="mt-2 text-xs text-[#4A5A4A] sm:text-sm">
+                  <div
+                    className={`prose prose-sm max-w-none text-[#4A5A4A] ${
+                      longDesc && !isDescriptionExpanded ? 'line-clamp-2' : ''
+                    }`}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(subchapter.description) }}
+                  />
+                  {longDesc && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDescriptionExpanded((v) => !v)}
+                      className="mt-1 text-xs font-semibold text-[#587B18] hover:text-[#1A4602]"
+                    >
+                      {isDescriptionExpanded ? 'Lihat lebih sedikit' : 'Lihat selengkapnya'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {!isEditing && (
+          <div className="flex flex-shrink-0 items-center gap-1 self-end sm:self-start">
+            <ReorderControls
+              itemLabel="materi"
+              isFirst={isFirst}
+              isLast={isLast}
+              disabled={reorderDisabled || !persisted}
+              onUp={() => onMoveUp?.(subchapter.id)}
+              onDown={() => onMoveDown?.(subchapter.id)}
+            />
+            <IconButton
+              label={
+                !persisted
+                  ? busyLabel
+                  : isPreview
+                    ? 'Jadikan khusus peserta'
+                    : 'Jadikan pratinjau gratis'
+              }
+              tone={isPreview ? 'active' : 'default'}
+              pressed={isPreview}
+              disabled={!persisted || togglingPreview}
+              onClick={handleTogglePreview}
+            >
+              {isPreview ? <Globe className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+            </IconButton>
+            <IconButton
+              label={persisted ? 'Tambah lampiran' : busyLabel}
+              disabled={!persisted}
+              onClick={() => onAddResource(subchapter.id)}
+            >
+              <Paperclip className="h-4 w-4" />
+            </IconButton>
+            <IconButton label="Ubah judul & deskripsi" onClick={() => setIsEditing(true)}>
+              <Pencil className="h-4 w-4" />
+            </IconButton>
+            <IconButton
+              label={persisted ? 'Hapus materi' : busyLabel}
+              tone="danger"
+              disabled={!persisted}
+              onClick={() => onDelete(subchapter.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </IconButton>
+          </div>
+        )}
+      </div>
+
+      {isExpanded && !isEditing && (
+        <div id={contentId} className="space-y-3 border-t border-[#EEF3EE] px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pl-[88px]">
+          <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">Konten</p>
+            <ContentPreview sub={subchapter} />
           </div>
 
-          {!isEditing && (
-            <div className="flex items-center space-x-1 sm:space-x-2 ml-2 sm:ml-4 flex-shrink-0">
-              {/* Move Up/Down Buttons */}
-              <div className="flex flex-col space-y-1">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onMoveUp?.(subchapter.id)
-                  }}
-                  disabled={isFirst}
-                  className={`p-1 rounded transition-colors ${
-                    isFirst 
-                      ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
-                  }`}
-                  title="Move Up"
-                >
-                  <FaChevronUp className="w-3 h-3" />
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onMoveDown?.(subchapter.id)
-                  }}
-                  disabled={isLast}
-                  className={`p-1 rounded transition-colors ${
-                    isLast 
-                      ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0]'
-                  }`}
-                  title="Move Down"
-                >
-                  <FaChevronDownIcon className="w-3 h-3" />
-                </button>
-              </div>
-
-              {subchapter.id && !subchapter.id.startsWith('temp_') ? (
-                <button
-                  onClick={() => onTogglePreview(subchapter.id, !subchapter.is_preview)}
-                  className={`p-2 rounded transition-all duration-200 hover:scale-105 ${
-                    subchapter.is_preview 
-                      ? 'text-green-600 hover:bg-green-50 hover:text-green-700 hover:shadow-md' 
-                      : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700 hover:shadow-md'
-                  }`}
-                  title={subchapter.is_preview ? 'Remove from Preview' : 'Add to Preview'}
-                >
-                  {subchapter.is_preview ? <FaEye className="w-4 h-4" /> : <FaEyeSlash className="w-4 h-4" />}
-                </button>
-              ) : (
-                <div className="p-2 text-gray-400" title={subchapter.id?.startsWith('temp_') ? 'Subchapter sedang diproses...' : 'Subchapter ID not available'}>
-                  <FaEyeSlash className="w-4 h-4" />
-                </div>
-              )}
-              {subchapter.id && !subchapter.id.startsWith('temp_') ? (
-                <button
-                  onClick={() => onAddResource(subchapter.id)}
-                  className="p-2 text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0] hover:shadow-md rounded transition-all duration-200 hover:scale-105"
-                  title="Add Resource"
-                >
-                  <FaFileAlt className="w-4 h-4" />
-                </button>
-              ) : (
-                <div className="p-2 text-gray-400" title={subchapter.id?.startsWith('temp_') ? 'Subchapter sedang diproses...' : 'Subchapter ID not available'}>
-                  <FaFileAlt className="w-4 h-4" />
-                </div>
-              )}
-              <button
-                onClick={handleEdit}
-                className="p-2 text-gray-500 hover:text-[#587B18] hover:bg-[#F0F7E0] hover:shadow-md rounded transition-all duration-200 hover:scale-105"
-                title="Edit Subchapter"
-              >
-                <FaEdit className="w-4 h-4" />
-              </button>
-              {subchapter.id && !subchapter.id.startsWith('temp_') ? (
-                <button
-                  onClick={() => onDelete(subchapter.id)}
-                  className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 hover:shadow-md rounded transition-all duration-200 hover:scale-105"
-                  title="Delete Subchapter"
-                >
-                  <FaTrash className="w-4 h-4" />
-                </button>
-              ) : (
-                <div className="p-2 text-gray-400" title={subchapter.id?.startsWith('temp_') ? 'Subchapter sedang diproses...' : 'Subchapter ID not available'}>
-                  <FaTrash className="w-4 h-4" />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Subchapter Content - Expandable */}
-      <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
-        isExpanded && !isEditing ? 'max-h-screen opacity-100' : 'max-h-0 opacity-0'
-      }`}>
-        <div className="p-3 sm:p-4">
-          {/* Content Preview */}
-          {subchapter.content_type && (
-            <div className="bg-white border border-gray-200 rounded p-2 sm:p-3 mb-3">
-              <div className="text-xs sm:text-sm text-gray-500 mb-2">Content:</div>
-              {subchapter.content_type === 'video' && subchapter.content_link && (
-                <div>
-                  {/* Video URL - Clickable */}
-                  <div className="mb-3">
-                    <a
-                      href={subchapter.content_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs sm:text-sm text-[#587B18] break-all hover:text-[#1A4602] hover:underline transition-colors duration-200 cursor-pointer"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        window.open(subchapter.content_link, '_blank')
-                      }}
-                    >
-                      {subchapter.content_link}
-                    </a>
-                  </div>
-                </div>
-              )}
-              {subchapter.content_type === 'text' && subchapter.content_text && (
-                <div className="text-sm text-gray-700" dangerouslySetInnerHTML={{ __html: sanitizeHtml(subchapter.content_text) }} />
-              )}
-              {subchapter.content_type === 'slide' && subchapter.content_file && (
-                <div className="text-sm text-gray-700">
-                  PDF: {subchapter.content_file instanceof File ? subchapter.content_file.name : subchapter.content_file}
-                </div>
-              )}
-              {subchapter.content_type === 'google_slide' && subchapter.content_link && (
-                <div className="text-sm text-[#587B18] break-all">
-                  {subchapter.content_link}
-                </div>
-              )}
-              {subchapter.content_type === 'audio' && subchapter.content_file && (
-                <div className="text-sm text-gray-700">
-                  Audio: {subchapter.content_file instanceof File ? subchapter.content_file.name : subchapter.content_file}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Resources */}
-          {subchapter.resources && subchapter.resources.length > 0 && (
-            <div className="mb-3">
-              <div className="text-xs sm:text-sm text-gray-500 mb-2">Resources:</div>
-              <div className="space-y-1">
-                {subchapter.resources.map((resource, index) => {
+          {resources.length > 0 && (
+            <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">
+                Lampiran ({resources.length})
+              </p>
+              <ul className="divide-y divide-[#EEF3EE]">
+                {resources.map((resource, index) => {
+                  const url = resourceUrl(resource)
+                  const canPreview = isImageUrl(url) || isVideoUrl(url)
+                  const resPersisted = resource.id && resource.id !== 'undefined' && isPersisted(resource.id)
                   return (
-                    <div key={index} className="flex items-center justify-between text-xs sm:text-sm text-gray-600 bg-white border border-gray-200 rounded px-2 py-1 group">
-                      <span className="flex-1 truncate">{resource.title}</span>
-                      <div className="flex items-center space-x-1">
-                        {/* Preview button for image and video resources */}
-                        {(isImageResource(resource) || isVideoResource(resource)) && (
-                          <button
-                            onClick={() => {
-                              handlePreviewImage(resource)
-                            }}
-                            className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
-                            title={isVideoResource(resource) ? "Preview Video" : "Preview Image"}
-                          >
-                            <FaPreview className="w-3 h-3" />
-                          </button>
-                        )}
-                        {/* Delete button */}
-                        {onDeleteResource && resource.id && resource.id !== 'undefined' && !resource.id.startsWith('temp_') && (
-                          <button
-                            onClick={() => {
-                              onDeleteResource(resource.id)
-                            }}
-                            className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-all duration-200 hover:scale-105"
-                            title="Delete Resource"
-                          >
-                            <FaTrash className="w-3 h-3" />
-                          </button>
-                        )}
-                        {/* Syncing indicator */}
-                        {resource.id && resource.id.startsWith('temp_') && (
-                          <span className="px-2 py-1 text-xs text-gray-500 bg-gray-100 rounded">
-                            Syncing...
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    <li key={resource.id || index} className="flex items-center gap-2 py-1.5 text-sm">
+                      {resource.file_type === 'link' ? (
+                        <Link2 className="h-4 w-4 flex-shrink-0 text-[#587B18]" />
+                      ) : (
+                        <Paperclip className="h-4 w-4 flex-shrink-0 text-[#587B18]" />
+                      )}
+                      {url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-w-0 flex-1 truncate text-[#1A1F1A] hover:text-[#1A4602] hover:underline"
+                        >
+                          {resource.title}
+                        </a>
+                      ) : (
+                        <span className="min-w-0 flex-1 truncate text-[#1A1F1A]">{resource.title}</span>
+                      )}
+                      {canPreview && (
+                        <IconButton size="sm" label="Pratinjau lampiran" onClick={() => setPreviewResource({ url, name: resource.title })}>
+                          <Eye className="h-3.5 w-3.5" />
+                        </IconButton>
+                      )}
+                      {onDeleteResource && resPersisted && (
+                        <IconButton
+                          size="sm"
+                          tone="danger"
+                          label="Hapus lampiran"
+                          onClick={() => onDeleteResource(resource.id, resource.title)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </IconButton>
+                      )}
+                      {resource.id && !isPersisted(resource.id) && (
+                        <span className="rounded bg-[#F7FAF7] px-2 py-0.5 text-xs text-[#4A5A4A]">Menyinkronkan…</span>
+                      )}
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Image Preview Modal */}
-      {previewImage && (
+      {previewResource && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewResource(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau ${previewResource.name}`}
         >
-          <div
-            className="bg-white rounded-md max-w-4xl max-h-full overflow-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {previewImage.name}
-              </h3>
-              <button
-                onClick={() => setPreviewImage(null)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
+          <div className="max-h-full w-full max-w-3xl overflow-auto rounded-xl bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#DDEADD] p-4">
+              <h3 className="truncate text-base font-semibold text-[#1A1F1A]">{previewResource.name}</h3>
+              <IconButton label="Tutup pratinjau" onClick={() => setPreviewResource(null)}>
+                <X className="h-4 w-4" />
+              </IconButton>
             </div>
             <div className="p-4">
-              {/* Check if it's a YouTube video */}
-              {(() => {
-                const isYouTube = previewImage.url && (previewImage.url.includes('youtube.com') || previewImage.url.includes('youtu.be'))
-                return isYouTube
-              })() ? (
-                <div className="relative">
-                  <img
-                    src={getYouTubeThumbnail(previewImage.url)}
-                    alt={previewImage.name}
-                    className="w-full h-auto max-h-96 object-contain rounded"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                      e.target.nextSibling.style.display = 'flex'
-                    }}
+              {getYouTubeEmbedUrl(previewResource.url) ? (
+                <div className="relative w-full overflow-hidden rounded-lg bg-black pt-[56.25%]">
+                  <iframe
+                    src={getYouTubeEmbedUrl(previewResource.url)}
+                    title={previewResource.name}
+                    className="absolute inset-0 h-full w-full"
+                    allowFullScreen
                   />
-                  {/* Play button overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="bg-red-600 text-white rounded-full p-4 hover:bg-red-700 transition-colors cursor-pointer">
-                      <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z"/>
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="hidden w-full h-64 bg-gray-100 items-center justify-center rounded">
-                    <div className="text-center">
-                      <FaFileAlt className="w-16 h-16 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500">Thumbnail tidak dapat dimuat</p>
-                    </div>
-                  </div>
                 </div>
               ) : (
-                <img
-                  src={previewImage.url}
-                  alt={previewImage.name}
-                  className="w-full h-auto max-h-96 object-contain"
-                  onError={(e) => {
-                    e.target.style.display = 'none'
-                    e.target.nextSibling.style.display = 'flex'
-                  }}
-                />
+                <img src={previewResource.url} alt={previewResource.name} className="max-h-[70vh] w-full object-contain" />
               )}
-              <div className="hidden w-full h-64 bg-gray-100 items-center justify-center">
-                <div className="text-center">
-                  <FaFileAlt className="w-16 h-16 text-gray-400 mx-auto mb-2" />
-                  <p className="text-gray-500">Gambar tidak dapat dimuat</p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </article>
   )
 }
 

@@ -161,7 +161,7 @@ const ResourceModal = ({
 
   const handleAddSelectedResource = async () => {
     if (!selectedResource) {
-      alert('Please select a resource first')
+      alert('Pilih lampiran terlebih dahulu')
       return
     }
 
@@ -182,7 +182,7 @@ const ResourceModal = ({
       <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-gray-900">Add Resource</h2>
+            <h2 className="text-base font-semibold text-gray-900">Tambah Lampiran</h2>
             <button
               onClick={onClose}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
@@ -203,7 +203,7 @@ const ResourceModal = ({
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Select from Library
+              Pilih dari Pustaka
             </button>
             <button
               onClick={() => setActiveTab('upload')}
@@ -213,7 +213,7 @@ const ResourceModal = ({
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Upload New File
+              Unggah File Baru
             </button>
           </div>
 
@@ -229,7 +229,7 @@ const ResourceModal = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                    placeholder="Cari resource..."
+                    placeholder="Cari lampiran..."
                   />
                 </div>
 
@@ -260,8 +260,8 @@ const ResourceModal = ({
                 ) : filteredLibraryResources.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     {searchQuery || filterType !== 'all' 
-                      ? 'No resources found matching your search.' 
-                      : 'No resources available.'}
+                      ? 'Tidak ada lampiran yang cocok dengan pencarian.' 
+                      : 'Belum ada lampiran tersedia.'}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -283,7 +283,7 @@ const ResourceModal = ({
                             <div className="flex-1 min-w-0">
                               <h3 className="font-medium text-gray-900 truncate">{resource.name}</h3>
                               <p className="text-sm text-gray-500 mt-1">
-                                {resource.type} â€¢ {formatDate(resource.createdAt)}
+                                {resource.type} · {formatDate(resource.createdAt)}
                               </p>
                             </div>
                             {isSelected && (
@@ -328,7 +328,7 @@ const ResourceModal = ({
                     )}
                     <div className="flex-1 min-w-0">
                       <h5 className="font-medium text-gray-900 truncate">{selectedResource.name}</h5>
-                      <p className="text-sm text-gray-500">{selectedResource.type} â€¢ {formatDate(selectedResource.createdAt)}</p>
+                      <p className="text-sm text-gray-500">{selectedResource.type} · {formatDate(selectedResource.createdAt)}</p>
                     </div>
                   </div>
                 </div>
@@ -341,14 +341,14 @@ const ResourceModal = ({
                     onClick={onClose}
                     className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
                   >
-                    Cancel
+                    Batal
                   </button>
                   <button
                     onClick={handleAddSelectedResource}
                     disabled={!selectedResource}
                     className="px-6 py-2 bg-[#587B18] text-white rounded-lg hover:bg-[#1A4602] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
-                    Add Resource
+                    Tambahkan Lampiran
                   </button>
                 </div>
               </div>
@@ -360,20 +360,20 @@ const ResourceModal = ({
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  File Title
+                  Judul File
                 </label>
                 <input
                   type="text"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  placeholder="Enter a title for this resource"
+                  placeholder="Judul lampiran"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select File
+                  Pilih File
                 </label>
                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
                   <input
@@ -389,10 +389,10 @@ const ResourceModal = ({
                   >
                     <FaUpload className="w-8 h-8 text-gray-400" />
                     <span className="text-gray-600">
-                      {uploadFile ? uploadFile.name : 'Click to select a file'}
+                      {uploadFile ? uploadFile.name : 'Klik untuk memilih file'}
                     </span>
                     <span className="text-sm text-gray-500">
-                      PDF, Video, Audio, Images, Documents
+                      PDF, video, audio, gambar, dokumen
                     </span>
                   </label>
                 </div>
@@ -428,7 +428,7 @@ const ResourceModal = ({
                           <span className="text-sm font-medium text-gray-700 truncate">{uploadFile.name}</span>
                         </div>
                         <div className="text-sm text-gray-500">
-                          {formatFileSize(uploadFile.size)} â€¢ {uploadFile.type || 'Unknown type'}
+                          {formatFileSize(uploadFile.size)} · {uploadFile.type || 'Tipe tidak diketahui'}
                         </div>
                       </div>
                     </div>
@@ -441,14 +441,14 @@ const ResourceModal = ({
                   onClick={onClose}
                   className="px-4 py-2 text-gray-700 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
                 >
-                  Cancel
+                  Batal
                 </button>
                 <button
                   onClick={handleUpload}
                   disabled={!uploadFile || !uploadTitle.trim() || isUploading}
                   className="px-4 py-2 bg-[#587B18] text-white rounded hover:bg-[#1A4602] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {isUploading ? 'Uploading...' : 'Upload & Add'}
+                  {isUploading ? 'Mengunggah...' : 'Unggah & Tambahkan'}
                 </button>
               </div>
             </div>
