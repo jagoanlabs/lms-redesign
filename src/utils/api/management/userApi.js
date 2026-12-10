@@ -252,13 +252,14 @@ export async function getMentorsPending() {
   }
 }
 
-// Update status mentor (approved / rejected) berdasarkan ID
-export async function updateMentorStatus(id, status) {
+// Update status mentor (approved / rejected) berdasarkan ID.
+// reason: catatan opsional untuk mentor saat ditolak (dikirim lewat email).
+export async function updateMentorStatus(id, status, reason) {
   try {
     const headers = getHeaders()
     const response = await axios.patch(
       `${API_BASE_URL}/mentors/${id}/status`,
-      { status },
+      reason && reason.trim() ? { status, reason: reason.trim() } : { status },
       { headers },
     )
     return response.data?.data || response.data
@@ -274,4 +275,4 @@ export async function updateMentorStatus(id, status) {
 export const approveMentor = (id) => updateMentorStatus(id, 'approved')
 
 // Reject mentor berdasarkan ID
-export const rejectMentor = (id) => updateMentorStatus(id, 'rejected')
+export const rejectMentor = (id, reason) => updateMentorStatus(id, 'rejected', reason)

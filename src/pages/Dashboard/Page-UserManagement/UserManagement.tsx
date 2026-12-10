@@ -1,6 +1,5 @@
 ﻿import React, { useEffect, useState } from 'react'
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -22,6 +21,8 @@ import { Button } from '../../../components/ui/button'
 import { Card, CardContent, CardHeader } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
 import { useUserManagement } from './hooks/useUserManagement'
+import MentorReviewPanel from './MentorReviewPanel'
+import { mentorChecklist, waitingLabel, type PendingMentor } from './mentorReview'
 
 interface UserItem {
   id: string | number
@@ -114,7 +115,7 @@ interface UseUserManagementReturn {
   handleBulkDelete: () => void
   handleUndoDelete: () => void
   handleApproveMentor: (id: string | number) => void
-  handleRejectMentor: (id: string | number) => void
+  handleRejectMentor: (id: string | number, reason?: string) => Promise<void> | void
   handleConfirmAction: () => void
   closeConfirmModal: () => void
   closeNotificationModal: () => void
@@ -193,6 +194,14 @@ const UserManagement: React.FC = () => {
     closeNotificationModal,
     handleSearch,
   } = useUserManagement() as unknown as UseUserManagementReturn
+
+  const [reviewMentor, setReviewMentor] = useState<PendingMentor | null>(null)
+
+  const decideMentor = async (decision: 'approve' | 'reject', mentor: PendingMentor, reason?: string) => {
+    if (decision === 'approve') await handleApproveMentor(mentor.id)
+    else await handleRejectMentor(mentor.id, reason)
+    setReviewMentor(null)
+  }
 
   useEffect(() => {
     if (successMsg) toast.success(successMsg)
@@ -460,49 +469,67 @@ const UserManagement: React.FC = () => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F7FAF7] border-b border-[#DDEADD] text-[11px] font-semibold uppercase tracking-wider text-[#4A5A4A]">
-                      <th className="py-3 px-4 min-w-[180px]">Nama Mentor</th>
+                      <th className="py-3 px-4 min-w-[220px]">Mentor</th>
                       <th className="py-3 px-4 min-w-[200px]">Email</th>
-                      <th className="py-3 px-4 w-32">Status</th>
-                      <th className="py-3 px-4 w-44 text-right">Aksi</th>
+                      <th className="py-3 px-4 w-44">Kelengkapan profil</th>
+                      <th className="py-3 px-4 w-36">Mendaftar</th>
+                      <th className="py-3 px-4 w-32 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DDEADD] text-sm">
-                    {paginatedList.map((mentor) => (
-                      <tr key={mentor.id} className="hover:bg-[#F7FAF7]/70 transition-colors">
-                        <td className="py-3 px-4 font-medium text-[#1A1F1A]">{mentor.name}</td>
-                        <td className="py-3 px-4 text-[#4A5A4A]">{mentor.email}</td>
-                        <td className="py-3 px-4">
-                          <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                            Pending
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center justify-end gap-1.5">
+                    {(paginatedList as PendingMentor[]).map((mentor) => {
+                      const checks = mentorChecklist(mentor)
+                      const done = checks.filter((c) => c.ok).length
+                      const missingRequired = checks.some((c) => c.required && !c.ok)
+                      const busy = approveLoading === mentor.id || rejectLoading === mentor.id
+                      return (
+                        <tr
+                          key={mentor.id}
+                          onClick={() => !busy && setReviewMentor(mentor)}
+                          className="cursor-pointer hover:bg-[#F7FAF7]/70 transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <p className="font-medium text-[#1A1F1A]">{mentor.name}</p>
+                            <p className="text-xs text-[#4A5A4A] truncate max-w-[260px]">
+                              {[mentor.job_role, mentor.affiliate].filter(Boolean).join(' · ') || 'Pekerjaan & afiliasi belum diisi'}
+                            </p>
+                          </td>
+                          <td className="py-3 px-4 text-[#4A5A4A]">{mentor.email}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[#E5EDE5]" aria-hidden="true">
+                                <div
+                                  className={`h-full rounded-full ${missingRequired ? 'bg-amber-500' : 'bg-[#4F8A2B]'}`}
+                                  style={{ width: `${(done / checks.length) * 100}%` }}
+                                />
+                              </div>
+                              <span className={`text-xs ${missingRequired ? 'text-amber-800' : 'text-[#4A5A4A]'}`}>
+                                {done}/{checks.length}{missingRequired ? ' · wajib kurang' : ''}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-[#4A5A4A]">
+                            {waitingLabel(mentor.registered_at) ?? '—'}
+                          </td>
+                          <td className="py-3 px-4 text-right">
                             <Button
                               type="button"
                               size="sm"
-                              disabled={approveLoading === mentor.id || rejectLoading === mentor.id}
-                              onClick={() => handleApproveMentor(mentor.id)}
+                              variant="outline"
+                              disabled={busy}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setReviewMentor(mentor)
+                              }}
                               className="gap-1 h-8 px-2.5 text-xs"
                             >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Setujui</span>
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>{busy ? 'Memproses...' : 'Tinjau'}</span>
                             </Button>
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              disabled={approveLoading === mentor.id || rejectLoading === mentor.id}
-                              onClick={() => handleRejectMentor(mentor.id)}
-                              className="gap-1 h-8 px-2.5 text-xs"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                              <span>Tolak</span>
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -793,6 +820,14 @@ const UserManagement: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+      {reviewMentor && (
+        <MentorReviewPanel
+          mentor={reviewMentor}
+          busy={approveLoading === reviewMentor.id || rejectLoading === reviewMentor.id}
+          onClose={() => setReviewMentor(null)}
+          onDecide={decideMentor}
+        />
       )}
     </DashboardLayout>
   )
