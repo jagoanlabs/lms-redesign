@@ -167,15 +167,13 @@ export const useUserManagement = () => {
     setApproveLoading(id)
     try {
       await approveMentor(id)
-      setSuccessMsg('Mentor berhasil di-approve!')
       fetchMentorsPending() // Refresh list
       fetchUsers() // Sync user table status
       // Badge sidebar ikut diperbarui otomatis: mutasi API membatalkan cache TanStack Query
-      setTimeout(() => setSuccessMsg(null), 2000)
-      showNotification('Berhasil!', 'Mentor berhasil di-approve!', 'success', mentor)
+      // Satu pesan saja (notifikasi ditampilkan sebagai toast oleh halaman)
+      showNotification('Berhasil!', `${mentor?.name || 'Mentor'} disetujui sebagai mentor.`, 'success', mentor)
     } catch (err) {
-      setPendingError(err.message)
-      showNotification('Gagal!', `Gagal approve mentor: ${err.message}`, 'error', mentor)
+      showNotification('Gagal!', `Gagal menyetujui mentor: ${err.message}`, 'error', mentor)
     } finally {
       setApproveLoading(null)
     }
@@ -187,14 +185,11 @@ export const useUserManagement = () => {
     setRejectLoading(id)
     try {
       await rejectMentor(id)
-      setSuccessMsg('Mentor berhasil di-reject!')
       fetchMentorsPending() // Refresh list
       fetchUsers() // Sync user table status
-      setTimeout(() => setSuccessMsg(null), 2000)
-      showNotification('Berhasil!', 'Mentor berhasil di-reject!', 'success', mentor)
+      showNotification('Berhasil!', `Pengajuan ${mentor?.name || 'mentor'} ditolak.`, 'success', mentor)
     } catch (err) {
-      setPendingError(err.message)
-      showNotification('Gagal!', `Gagal reject mentor: ${err.message}`, 'error', mentor)
+      showNotification('Gagal!', `Gagal menolak mentor: ${err.message}`, 'error', mentor)
     } finally {
       setRejectLoading(null)
     }
