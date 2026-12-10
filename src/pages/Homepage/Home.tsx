@@ -10,6 +10,7 @@ import FAQ from './FAQ'
 import Testimonial from './Testimonial'
 import Partner from './Partner'
 import Question from './Question'
+import { SITE_NAME, useSeo } from '../../utils/seo'
 
 const RevealSection: React.FC<{
   id?: string
@@ -32,6 +33,7 @@ export const Home: React.FC = () => {
   const location = useLocation()
   // Data dari TanStack Query: tampil langsung dari cache saat kembali ke homepage
   const { data, loading } = useLandingData()
+  useSeo({ title: `${SITE_NAME} | Kursus Online Agrikultur Digital`, path: '/' })
 
   useEffect(() => {
     if (!loading && location.hash === '#courses') {

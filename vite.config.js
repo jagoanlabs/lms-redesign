@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
 import viteCompression from 'vite-plugin-compression'
 import { resolveBackendUrl } from './src/utils/api/config/backendUrl.js'
+import seoBuildPlugin, { resolveSiteUrl } from './seoBuildPlugin.js'
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -18,6 +19,10 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      seoBuildPlugin({
+        siteUrl: resolveSiteUrl(env),
+        backendUrl: env.VITE_BACKEND_URL ? resolveBackendUrl(env.VITE_BACKEND_URL) : '',
+      }),
       // Treemap bundle report di dist/stats.html (aktif saat build)
       visualizer({ filename: 'dist/stats.html', template: 'treemap', gzipSize: true, brotliSize: true }),
       // Kompresi output (brotli)
