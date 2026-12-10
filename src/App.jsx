@@ -35,6 +35,7 @@ const Pricing = lazy(() => import('./pages/Dashboard/PlanCourse/Pricing'))
 const Promotions = lazy(() => import('./pages/Dashboard/PlanCourse/Promotions'))
 const Coupons = lazy(() => import('./pages/Dashboard/PlanCourse/Page-Coupon/Coupons'))
 const Reviews = lazy(() => import('./pages/Dashboard/PlanCourse/Reviews'))
+const CertificateSettings = lazy(() => import('./pages/Dashboard/PlanCourse/CertificateSettings'))
 // FIXED: Updated path for Curriculum
 const Curriculum = lazy(() => import('./pages/Dashboard/PlanCourse/Curriculum/Curriculum'))
 const IntendedLearners = lazy(() => import('./pages/Dashboard/PlanCourse/IntendedLearners'))
@@ -51,6 +52,9 @@ const BankPage = lazy(() => import('./pages/Dashboard/Page-Bank/Mentor-siswa'))
 // Course Student Components (lazy)
 const CourseStudent = lazy(() => import('./pages/Dashboard/CourseStudent/Course'))
 const StartCourse = lazy(() => import('./pages/Dashboard/CourseStudent/StartCourse'))
+const Certificates = lazy(() => import('./pages/Dashboard/CourseStudent/Certificates'))
+const CertificateDetail = lazy(() => import('./pages/Dashboard/CourseStudent/CertificateDetail'))
+const VerifyCertificate = lazy(() => import('./pages/Certificate/VerifyCertificate'))
 const Payment = lazy(() => import('./pages/Dashboard/CourseStudent/Payment'))
 const Transaksi = lazy(() => import('./pages/Dashboard/CourseStudent/Transaksi'))
 const DetailTransaksi = lazy(() => import('./pages/Dashboard/CourseStudent/DetailTransaksi'))
@@ -117,6 +121,7 @@ const ROUTES = {
   PLAN_COURSE_PROMOTIONS: '/plan-course/promotions',
   PLAN_COURSE_COUPONS: '/plan-course/coupons',
   PLAN_COURSE_REVIEWS: '/plan-course/reviews',
+  PLAN_COURSE_CERTIFICATE: '/plan-course/certificate',
   PLAN_COURSE_INTENDED_LEARNERS: '/plan-course/intended-learners',
 
   // Student routes
@@ -125,6 +130,10 @@ const ROUTES = {
   STUDENT_PAYMENT: '/student/payment/:courseId',
   STUDENT_TRANSAKSI: '/transaksi',
   STUDENT_DETAIL_TRANSAKSI: '/transaksi/:id',
+  STUDENT_CERTIFICATES: '/student/certificates',
+  STUDENT_CERTIFICATE: '/student/certificates/:id',
+  VERIFY_CERTIFICATE: '/sertifikat/verifikasi',
+  VERIFY_CERTIFICATE_NUMBER: '/sertifikat/verifikasi/:number',
 
   // Student Management routes
   STUDENT_MANAGEMENT: '/student-management',
@@ -157,9 +166,11 @@ const HIDE_NAV_FOOTER_PATHS = [
   '/plan-course/promotions',
   '/plan-course/coupons',
   '/plan-course/reviews',
+  '/plan-course/certificate',
   '/plan-course/intended-learners',
   '/student/course', // untuk prefix
   '/student/payment', // untuk prefix
+  '/student/certificates', // Sertifikat Saya + detail (prefix)
   '/transaksi', // Halaman Transaksi tidak menampilkan navbar/footer
   '/transaksi/:id', // Halaman Detail Transaksi tidak menampilkan navbar/footer
   '/enrollment-dashboard',
@@ -233,6 +244,8 @@ const createRouteGroups = () => ({
     { path: ROUTES.COURSES_DETAIL, element: <DetailCourse /> },
     { path: ROUTES.MENTOR_PROFILE, element: <MentorProfile /> },
     { path: '/keranjang', element: <KeranjangBelanja /> },
+    { path: ROUTES.VERIFY_CERTIFICATE, element: <VerifyCertificate /> },
+    { path: ROUTES.VERIFY_CERTIFICATE_NUMBER, element: <VerifyCertificate /> },
   ],
 
   // Auth routes
@@ -308,6 +321,7 @@ const createRouteGroups = () => ({
     { path: ROUTES.PLAN_COURSE_PROMOTIONS, element: <Promotions /> },
     { path: ROUTES.PLAN_COURSE_COUPONS, element: <Coupons /> },
     { path: ROUTES.PLAN_COURSE_REVIEWS, element: <Reviews /> },
+    { path: ROUTES.PLAN_COURSE_CERTIFICATE, element: <CertificateSettings /> },
     {
       path: ROUTES.PLAN_COURSE_INTENDED_LEARNERS,
       element: <IntendedLearners />,
@@ -322,6 +336,8 @@ const createRouteGroups = () => ({
     { path: ROUTES.STUDENT_PAYMENT, element: <Payment /> },
     { path: ROUTES.STUDENT_TRANSAKSI, element: <Transaksi /> },
     { path: ROUTES.STUDENT_DETAIL_TRANSAKSI, element: <DetailTransaksi /> },
+    { path: ROUTES.STUDENT_CERTIFICATES, element: <Certificates /> },
+    { path: ROUTES.STUDENT_CERTIFICATE, element: <CertificateDetail /> },
   ],
 
   // Student Management routes

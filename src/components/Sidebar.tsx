@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
+  Award,
   BookOpen,
   Receipt,
   Landmark,
@@ -118,6 +119,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed: collapsedProp }) => {
               badge: openTransactions,
               badgeLabel: (n) => `${n} pembayaran masih diproses`,
             },
+            { key: 'certificates', label: 'Sertifikat', to: '/student/certificates', icon: Award, hint: 'Sertifikat kelulusan Anda' },
           ],
         },
         accountGroup,

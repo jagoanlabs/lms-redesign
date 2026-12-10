@@ -23,6 +23,7 @@ const EXPLORE_LINKS = [
 const SUPPORT_LINKS = [
   { label: 'Hubungi Kami', section: 'contact' },
   { label: 'Pertanyaan Umum (FAQ)', section: 'faq' },
+  { label: 'Verifikasi Sertifikat', to: '/sertifikat/verifikasi' },
   { label: 'Daftar Akun', to: '/register' },
   { label: 'Masuk', to: '/login' },
 ]

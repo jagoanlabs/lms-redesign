@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
+  Award,
   ClipboardList,
   Coins,
   FileText,
@@ -68,6 +69,12 @@ const TAB_SECTIONS: TabSection[] = [
         path: '/plan-course/reviews',
         icon: Star,
         description: 'Ulasan peserta',
+      },
+      {
+        label: 'Sertifikat',
+        path: '/plan-course/certificate',
+        icon: Award,
+        description: 'Syarat & penerima',
       },
       {
         label: 'Kupon',

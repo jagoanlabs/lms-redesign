@@ -236,7 +236,26 @@ const StartCourse: React.FC = () => {
 
       if (!targetLecture?.id) return
       try {
-        await completeSubChapterWithTime(targetLecture.id)
+        const result = (await completeSubChapterWithTime(targetLecture.id)) as {
+          data?: { new_certificate?: { id: string; certificate_number: string } }
+        } | null
+        const certificate = result?.data?.new_certificate
+        if (certificate?.id) {
+          toast.success(
+            <div>
+              <p className="font-bold">Selamat, Anda lulus! 🎉</p>
+              <p className="text-sm">Sertifikat {certificate.certificate_number} sudah terbit.</p>
+              <button
+                type="button"
+                className="mt-1 text-sm font-semibold underline"
+                onClick={() => navigate(`/student/certificates/${certificate.id}`)}
+              >
+                Lihat sertifikat
+              </button>
+            </div>,
+            { autoClose: 8000 },
+          )
+        }
       } catch {
         setPendingCompletions((prev) => [
           ...prev.filter((p) => p.sub_chapter_id !== targetLecture.id),
@@ -244,7 +263,7 @@ const StartCourse: React.FC = () => {
         ])
       }
     },
-    [],
+    [navigate],
   )
 
   useEffect(() => {
