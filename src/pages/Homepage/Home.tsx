@@ -36,14 +36,14 @@ export const Home: React.FC = () => {
   useSeo({ title: `${SITE_NAME} | Kursus Online Agrikultur Digital`, path: '/' })
 
   useEffect(() => {
-    if (!loading && location.hash === '#courses') {
-      const el = document.getElementById('courses')
-      if (el) {
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }, 0)
-      }
-    }
+    // Datang dari halaman lain lewat /#about, /#faq, /#contact, dst.: scroll ke bagian itu
+    // setelah konten beranda tampil (beri jeda agar tata letak sudah stabil)
+    if (loading || !location.hash) return
+    const id = decodeURIComponent(location.hash.slice(1))
+    const timer = setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 150)
+    return () => clearTimeout(timer)
   }, [loading, location.hash])
 
   if (loading) {
