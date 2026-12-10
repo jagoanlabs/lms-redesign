@@ -26,7 +26,8 @@ const ProtectedRoute = ({ children }) => {
 
   if (!isAuth) {
     // Jika belum login, alihkan ke halaman login dengan state redirect
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />
+    // Sertakan query (mis. ?courseData=…&coupon=… di halaman pembayaran) agar tidak hilang setelah login
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }
 
   // Jika children ada (wrapping component), render children. Jika tidak, render Outlet (layout route)
