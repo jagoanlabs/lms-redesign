@@ -16,6 +16,7 @@ import { coursesQuery, useCourseDetail } from '../../../../hooks/queries/courses
 import getAssetUrl from '../../../../utils/url/getAssetUrl'
 import { buildCourseJsonLd, useSeo } from '../../../../utils/seo'
 import DOMPurify from 'dompurify'
+import { normalizeRichText } from '../../../../utils/richText'
 import PopUpTambahKeranjang from '../Keranjang/PopUpTambahKeranjang'
 import { useCart } from '../../../../context/CartContext'
 import { FiX } from 'react-icons/fi'
@@ -641,7 +642,7 @@ const DetailCourse = () => {
               </h2>
               <div className="relative">
                 <div
-                  className={`text-[#4A5A4A] text-sm sm:text-base leading-relaxed transition-all duration-300 ${
+                  className={`prose max-w-none text-[#4A5A4A] text-sm sm:text-base leading-relaxed transition-all duration-300 ${
                     showFullDescription ? '' : 'line-clamp-3'
                   }`}
                   style={{
@@ -650,7 +651,7 @@ const DetailCourse = () => {
                   }}
                   dangerouslySetInnerHTML={{
                     __html: DOMPurify.sanitize(
-                      course.description || 'Deskripsi tidak tersedia.'
+                      normalizeRichText(course.description) || 'Deskripsi tidak tersedia.'
                     ),
                   }}
                 />
