@@ -32,10 +32,10 @@ interface TabSection {
 
 const TAB_SECTIONS: TabSection[] = [
   {
-    label: 'PLAN YOUR COURSE',
+    label: 'RENCANAKAN KURSUS',
     items: [
       {
-        label: 'Intended Learners',
+        label: 'Target Peserta',
         path: '/plan-course/intended-learners',
         icon: Users,
         description: 'Target peserta',
@@ -49,7 +49,7 @@ const TAB_SECTIONS: TabSection[] = [
     ],
   },
   {
-    label: 'PUBLISH YOUR COURSE',
+    label: 'TERBITKAN KURSUS',
     items: [
       {
         label: 'Kursus',

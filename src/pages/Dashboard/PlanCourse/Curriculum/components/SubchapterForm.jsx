@@ -4,17 +4,17 @@ import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 
 const SUBCHAPTER_TYPES = [
-  { id: 'lecture', label: 'Lecture', icon: FaChalkboardTeacher, description: 'Video, text, presentation content or audio', available: true },
-  { id: 'quiz', label: 'Quiz', icon: FaQuestionCircle, description: 'Interactive quiz questions', available: false },
-  { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Assignment or project tasks', available: false }
+  { id: 'lecture', label: 'Materi', icon: FaChalkboardTeacher, description: 'Video, artikel, slide presentasi, atau audio', available: true },
+  { id: 'quiz', label: 'Kuis', icon: FaQuestionCircle, description: 'Soal kuis interaktif', available: false },
+  { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Penugasan atau proyek', available: false }
 ]
 
 const CONTENT_TYPES = [
-    { id: 'video', label: 'Video', icon: FaVideo, description: 'YouTube Link' },
-  { id: 'text', label: 'Text Article', icon: FaFileAlt, description: 'Rich text content with formatting' },
-  { id: 'slide', label: 'PDF Slide', icon: FaFilePdf, description: 'Upload PDF presentation files' },
-  { id: 'google_slide', label: 'Google Slide', icon: FaImages, description: 'Google Slides presentation links' },
-  { id: 'audio', label: 'Audio', icon: FaFileAudio, description: 'Upload audio files (MP3.)' }
+    { id: 'video', label: 'Video', icon: FaVideo, description: 'Tautan YouTube' },
+  { id: 'text', label: 'Artikel', icon: FaFileAlt, description: 'Teks dengan format (judul, daftar, tautan)' },
+  { id: 'slide', label: 'PDF Slide', icon: FaFilePdf, description: 'Unggah file presentasi PDF (maks. 5MB)' },
+  { id: 'google_slide', label: 'Google Slide', icon: FaImages, description: 'Tautan presentasi Google Slides' },
+  { id: 'audio', label: 'Audio', icon: FaFileAudio, description: 'Unggah file audio (MP3, maks. 50MB)' }
 ]
 
 // React Quill configuration
@@ -88,35 +88,35 @@ const SubchapterForm = ({
     const newErrors = {}
 
     if (!formData.title.trim()) {
-      newErrors.title = 'Title is required'
+      newErrors.title = 'Judul materi wajib diisi'
     }
 
     if (!formData.subchapter_type) {
-      newErrors.subchapter_type = 'Please select a subchapter type'
+      newErrors.subchapter_type = 'Pilih jenis materi'
     }
 
     if (!formData.content_type) {
-      newErrors.content_type = 'Please select a content type'
+      newErrors.content_type = 'Pilih tipe konten'
     }
 
     if (formData.content_type === 'video' && !formData.content_link.trim()) {
-      newErrors.content_link = 'Video URL is required'
+      newErrors.content_link = 'URL video wajib diisi'
     }
 
     if (formData.content_type === 'text' && !formData.content_text.trim()) {
-      newErrors.content_text = 'Text content is required'
+      newErrors.content_text = 'Isi artikel wajib diisi'
     }
 
     if (formData.content_type === 'slide' && !formData.content_file) {
-      newErrors.content_file = 'PDF file is required'
+      newErrors.content_file = 'File PDF wajib diunggah'
     }
 
     if (formData.content_type === 'google_slide' && !formData.content_link.trim()) {
-      newErrors.content_link = 'Google Slide URL is required'
+      newErrors.content_link = 'URL Google Slide wajib diisi'
     }
 
     if (formData.content_type === 'audio' && !formData.content_file) {
-      newErrors.content_file = 'Audio file is required'
+      newErrors.content_file = 'File audio wajib diunggah'
     }
 
     setErrors(newErrors)
@@ -141,7 +141,7 @@ const SubchapterForm = ({
       onClose()
     } catch (error) {
       console.error('Error submitting subchapter:', error)
-      alert(`Gagal menyimpan subchapter: ${error.message || 'Terjadi kesalahan'}`)
+      alert(`Gagal menyimpan materi: ${error.message || 'Terjadi kesalahan'}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -235,7 +235,7 @@ const SubchapterForm = ({
     
     if (!subchapterType.available) {
       // Show coming soon notification
-      showError?.('Fitur ini akan segera hadir! Coming soon...')
+      showError?.('Fitur ini akan segera hadir.')
       return
     }
     
@@ -253,7 +253,7 @@ const SubchapterForm = ({
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-base font-semibold text-gray-900">
-              {initialData ? 'Edit Subchapter' : 'Add New Subchapter'}
+              {initialData ? 'Ubah Materi' : 'Tambah Materi Baru'}
             </h2>
             <button
               onClick={onClose}
@@ -267,7 +267,7 @@ const SubchapterForm = ({
             {/* Title */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Subchapter Title *
+                Judul Materi *
               </label>
               <input
                 type="text"
@@ -276,7 +276,7 @@ const SubchapterForm = ({
                 className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-[#587B18] ${
                   errors.title ? 'border-red-500' : 'border-gray-300'
                 }`}
-                placeholder="Enter subchapter title"
+                placeholder="mis. Mengenal Tantangan Petani Lokal"
               />
               {errors.title && <p className="text-red-500 text-sm mt-1">{errors.title}</p>}
             </div>
@@ -284,7 +284,7 @@ const SubchapterForm = ({
             {/* Description */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Description
+                Deskripsi
               </label>
               <div className="border border-gray-300 rounded focus-within:ring-2 focus-within:ring-[#587B18]">
                 <ReactQuill
@@ -292,7 +292,7 @@ const SubchapterForm = ({
                   onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
                   modules={quillModules}
                   formats={quillFormats}
-                  placeholder="Enter subchapter description..."
+                  placeholder="Jelaskan singkat apa yang dipelajari di materi ini..."
                   style={{ 
                     minHeight: '120px',
                     backgroundColor: 'white'
@@ -305,7 +305,7 @@ const SubchapterForm = ({
             {/* Subchapter Type Selection */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                Subchapter Type *
+                Jenis Materi *
               </label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {SUBCHAPTER_TYPES.map((type) => {
@@ -340,7 +340,7 @@ const SubchapterForm = ({
             {/* Content Type Selection */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                Content Type *
+                Tipe Konten *
               </label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {CONTENT_TYPES.map((type) => {
@@ -374,7 +374,7 @@ const SubchapterForm = ({
             {formData.content_type === 'video' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Video URL *
+                  URL Video YouTube *
                 </label>
                 <input
                   type="url"
@@ -392,7 +392,7 @@ const SubchapterForm = ({
             {formData.content_type === 'text' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Text Content *
+                  Isi Artikel *
                 </label>
                 <div className={`border rounded focus-within:ring-2 focus-within:ring-[#587B18] ${
                   errors.content_text ? 'border-red-500' : 'border-gray-300'
@@ -402,7 +402,7 @@ const SubchapterForm = ({
                     onChange={(value) => setFormData(prev => ({ ...prev, content_text: value }))}
                     modules={quillModules}
                     formats={quillFormats}
-                    placeholder="Enter your text content here..."
+                    placeholder="Tulis isi artikel di sini..."
                     style={{ 
                       minHeight: '200px',
                       backgroundColor: 'white'
@@ -417,7 +417,7 @@ const SubchapterForm = ({
             {formData.content_type === 'slide' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  PDF File *
+                  File PDF *
                 </label>
                 <input
                   type="file"
@@ -434,7 +434,7 @@ const SubchapterForm = ({
             {formData.content_type === 'google_slide' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Google Slide URL *
+                  URL Google Slide *
                 </label>
                 <input
                   type="url"
@@ -452,7 +452,7 @@ const SubchapterForm = ({
             {formData.content_type === 'audio' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Audio File *
+                  File Audio *
                 </label>
                 <input
                   type="file"
@@ -474,7 +474,7 @@ const SubchapterForm = ({
                 onClick={onClose}
                 className="px-4 py-2 text-gray-700 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
               >
-                Cancel
+                Batal
               </button>
               <button
                 type="submit"
@@ -484,10 +484,10 @@ const SubchapterForm = ({
                 {isSubmitting ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Creating...
+                    Menyimpan...
                   </>
                 ) : (
-                  initialData ? 'Update' : 'Create'
+                  initialData ? 'Simpan Perubahan' : 'Simpan Materi'
                 )}
               </button>
             </div>
