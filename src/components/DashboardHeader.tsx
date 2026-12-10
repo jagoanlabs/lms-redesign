@@ -34,6 +34,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/languages': 'Bahasa',
   '/user-management': 'Kelola Pengguna',
   '/students': 'Siswa',
+  '/mentors': 'Mentor',
   '/system-components': 'Komponen Situs',
   '/resources': 'Materi Pendukung',
   '/enrollment-dashboard': 'Pendaftaran',
