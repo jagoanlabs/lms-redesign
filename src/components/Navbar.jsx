@@ -433,7 +433,7 @@ const Navbar = () => {
   // Pill aktif #F0F7E0 (design.md §6.2), garis bawah halus saat hover
   const navItemClasses = (item) =>
     [
-      'relative inline-flex items-center rounded-full px-4 py-2 text-[15px] transition-colors duration-200',
+      'relative inline-flex items-center whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-[15px] transition-colors duration-200',
       'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9D829]',
       isNavActive(item)
         ? 'bg-[#F0F7E0] text-[#587B18] font-semibold'
@@ -515,7 +515,7 @@ const Navbar = () => {
             </Link>
             {location.pathname !== '/courses' && (
               <div
-                className="relative w-[200px] md:w-[260px] xl:w-[320px] hidden sm:block"
+                className="relative w-[200px] md:w-[240px] lg:w-[200px] xl:w-[280px] 2xl:w-[320px] hidden sm:block"
                 ref={searchRef}
               >
                 <form onSubmit={handleSearchSubmit}>
@@ -589,7 +589,7 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Menu */}
-          <div className="hidden lg:flex items-center gap-4 xl:gap-6">
+          <div className="hidden lg:flex items-center gap-3 xl:gap-6">
             <ul className="flex items-center gap-1" aria-label="Menu utama">
               {NAV_ITEMS.map((item) => (
                 <li key={item.key}>
@@ -611,13 +611,13 @@ const Navbar = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center rounded-full px-4 py-2 text-[15px] font-semibold text-[#1A1F1A] hover:text-[#587B18] hover:bg-[#F7FAF7] transition-colors"
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-full px-3 xl:px-4 py-2 text-[15px] font-semibold text-[#1A1F1A] hover:text-[#587B18] hover:bg-[#F7FAF7] transition-colors"
                 >
                   Masuk
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 bg-[#587B18] text-white text-[15px] font-semibold hover:bg-[#4A6A12] active:scale-[0.98] transition shadow-[0_4px_14px_rgba(88,123,24,0.25)]"
+                  className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 xl:px-5 py-2.5 bg-[#587B18] text-white text-[15px] font-semibold hover:bg-[#4A6A12] active:scale-[0.98] transition shadow-[0_4px_14px_rgba(88,123,24,0.25)]"
                 >
                   Daftar Gratis
                 </Link>
