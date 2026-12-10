@@ -13,6 +13,7 @@ import {
 } from '../../utils/authHelper'
 import { getMe } from "../../utils/api/auth";
 import { googleErrorRedirect, GOOGLE_FAILED_MESSAGE } from './utils/googleAuthOutcome'
+import { consumeAuthRedirect, resolvePostAuthTarget, safeRedirect } from '../../utils/checkoutRedirect'
 
 const GoogleAuthCallback = () => {
   const navigate = useNavigate()
@@ -20,8 +21,11 @@ const GoogleAuthCallback = () => {
   const [status, setStatus] = useState('processing') // processing, success, error
   const [message, setMessage] = useState('Memproses autentikasi Google...')
   
-  // Get redirect URL from query parameters
-  const redirectUrl = searchParams.get('redirect')
+  // Tujuan setelah masuk: dari ?redirect atau yang disimpan sebelum berangkat ke Google
+  // (URL balikan Google tidak membawanya). Dibaca sekali saja.
+  const [redirectUrl] = useState<string | null>(
+    () => safeRedirect(searchParams.get('redirect')) || consumeAuthRedirect(),
+  )
 
   const handleGoogleCallback = React.useCallback(async () => {
     try {
@@ -109,7 +113,14 @@ const GoogleAuthCallback = () => {
       }
 
       setStatus('success');
-      if (isMentor && mentorStatus === 'pending') {
+      const next = resolvePostAuthTarget(redirectUrl, confirmedRole, getDashboardRoute(result.data.role));
+      if (next.blockedReason) {
+        setMessage(`Berhasil masuk. ${next.blockedReason}`);
+        toast.info(next.blockedReason);
+      } else if (next.to.startsWith('/student/payment/')) {
+        setMessage('Berhasil masuk. Melanjutkan ke pembayaran kursus...');
+        toast.success('Berhasil masuk. Lanjutkan pembayaran Anda.');
+      } else if (isMentor && mentorStatus === 'pending') {
         setMessage('Akun mentor Anda sedang menunggu persetujuan admin. Mengarahkan ke dashboard...');
         toast.info('Akun mentor menunggu persetujuan admin. Anda akan diberi tahu setelah disetujui.');
       } else {
@@ -137,11 +148,8 @@ const GoogleAuthCallback = () => {
 
 
       }
-      // Use redirect URL if available, otherwise use dashboard route based on role
-      const finalRedirectUrl = redirectUrl || getDashboardRoute(result.data.role);
-
       setTimeout(() => {
-        navigate(finalRedirectUrl);
+        navigate(next.to, { replace: true });
       }, 1500);
 
     } catch (error) {

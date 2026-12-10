@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Home, ShoppingBag } from 'lucide-react'
-import { describeAuthRedirect } from '../../utils/checkoutRedirect'
+import {
+  consumeAuthRedirect,
+  describeAuthRedirect,
+  rememberAuthRedirect,
+  resolvePostAuthTarget,
+  safeRedirect,
+} from '../../utils/checkoutRedirect'
 import { getMe, clearUserData } from '../../utils/api/auth'
 import { API_BASE_URL } from '../../utils/api/config/baseApi'
 import { persistAuthSession } from './utils/authStorage'
@@ -138,7 +144,8 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
   }, [])
 
   const searchParams = new URLSearchParams(location.search)
-  const redirectUrl = searchParams.get('redirect') || '/dashboard'
+  const explicitRedirect = safeRedirect(searchParams.get('redirect'))
+  const redirectUrl = explicitRedirect || '/dashboard'
   const redirectNotice = describeAuthRedirect(searchParams.get('redirect'))
 
   const handleGoogleAuth = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -168,6 +175,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
       const json = await res.json()
       if (json.data?.url) {
         localStorage.setItem('googleAuthUrl', json.data.url)
+        rememberAuthRedirect(explicitRedirect)
         window.location.href = json.data.url
       } else {
         throw new Error('Gagal mendapatkan link Google Auth')
@@ -274,6 +282,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
               role: userData.role || finalRole,
               token: googleToken,
             })
+            finalRole = userRole
           } else if (mode === 'login' && finalRole === 'mentor') {
             clearUserData()
             localStorage.removeItem('token')
@@ -300,8 +309,17 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
         }
 
         window.history.replaceState({}, document.title, window.location.pathname)
+        // URL balikan Google tidak membawa ?redirect: pakai tujuan yang disimpan sebelum berangkat
+        // (mis. pembayaran kursus). Peserta baru dari Google juga diteruskan ke sana.
+        const storedRedirect = consumeAuthRedirect()
+        const next =
+          mode === 'login' || (storedRedirect && finalRole === 'participant')
+            ? resolvePostAuthTarget(storedRedirect || explicitRedirect, finalRole)
+            : resolvePostAuthTarget(null, finalRole)
+        if (next.blockedReason) toast.info(next.blockedReason)
+        else if (next.to.startsWith('/student/payment/')) toast.success('Berhasil masuk. Lanjutkan pembayaran Anda.')
         setTimeout(() => {
-          window.location.href = mode === 'login' ? redirectUrl : '/dashboard'
+          window.location.href = next.to
         }, 100)
       } catch {
         window.history.replaceState({}, document.title, window.location.pathname)
@@ -450,6 +468,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => {
               onSwitchToLogin={() => switchMode('login')}
               notice={googleNotice}
               initialEmail={googleNotice?.email}
+              redirectUrl={explicitRedirect}
             />
           )}
         </div>

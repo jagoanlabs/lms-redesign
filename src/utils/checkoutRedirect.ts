@@ -71,3 +71,64 @@ export function describeAuthRedirect(redirect: string | null | undefined): AuthC
 
   return null
 }
+
+/** Hanya path internal ("/..."); tolak URL luar seperti "//evil.com" atau "https://...". */
+export function safeRedirect(raw: string | null | undefined): string | null {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return null
+  return raw
+}
+
+const AUTH_REDIRECT_KEY = 'authRedirect'
+
+/** Simpan tujuan sebelum keluar ke Google OAuth (callback-nya tidak membawa ?redirect). */
+export function rememberAuthRedirect(redirect: string | null | undefined): void {
+  try {
+    const safe = safeRedirect(redirect)
+    if (safe) sessionStorage.setItem(AUTH_REDIRECT_KEY, safe)
+    else sessionStorage.removeItem(AUTH_REDIRECT_KEY)
+  } catch {
+    // storage tidak tersedia: abaikan
+  }
+}
+
+export function consumeAuthRedirect(): string | null {
+  try {
+    const value = sessionStorage.getItem(AUTH_REDIRECT_KEY)
+    sessionStorage.removeItem(AUTH_REDIRECT_KEY)
+    return safeRedirect(value)
+  } catch {
+    return null
+  }
+}
+
+export interface PostAuthTarget {
+  to: string
+  /** Teks status singkat di layar sukses, mis. "Melanjutkan ke pembayaran…". */
+  label: string
+  /** Diisi bila tujuan tidak bisa dipakai oleh peran ini (mentor/admin membeli kursus). */
+  blockedReason?: string
+}
+
+/** Tentukan tujuan setelah masuk/daftar berdasarkan redirect dan peran akun. */
+export function resolvePostAuthTarget(
+  redirect: string | null | undefined,
+  role: string | null | undefined,
+  fallback = '/dashboard',
+): PostAuthTarget {
+  const safe = safeRedirect(redirect)
+  const normalizedRole = String(role || '').toLowerCase()
+  if (!safe) return { to: fallback, label: 'Mengalihkan ke dashboard…' }
+
+  const isStudentArea = safe.startsWith('/student/')
+  if (isStudentArea && (normalizedRole === 'mentor' || normalizedRole === 'admin')) {
+    return {
+      to: fallback,
+      label: 'Mengalihkan ke dashboard…',
+      blockedReason: `Akun ${normalizedRole} tidak dapat membeli kursus. Gunakan akun peserta untuk melanjutkan pembayaran.`,
+    }
+  }
+
+  if (safe.startsWith('/student/payment/')) return { to: safe, label: 'Melanjutkan ke pembayaran…' }
+  if (safe.startsWith('/course/')) return { to: safe, label: 'Kembali ke halaman kursus…' }
+  return { to: safe, label: 'Mengalihkan…' }
+}

@@ -1,19 +1,27 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  FiAlertCircle,
-  FiArrowLeft,
-  FiCheckCircle,
-  FiClock,
-  FiCopy,
-  FiCreditCard,
-  FiPlus,
-  FiUpload,
-  FiX,
-} from 'react-icons/fi'
-import { FaUniversity } from 'react-icons/fa'
+  AlertCircle,
+  ArrowRight,
+  BadgeCheck,
+  Building2,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  ImageUp,
+  Info,
+  Loader2,
+  Plus,
+  Receipt,
+  ShieldCheck,
+  TicketPercent,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { toast } from 'react-toastify'
-import DashboardLayout from '../../../components/DashboardLayout'
+import CheckoutLayout from '../../../components/checkout/CheckoutLayout'
 import { createBankAccount, getAllBankAccounts, getAllBanks } from '../../../utils/api/Bank'
 import { getCourseById } from '../../../utils/api/courses/courseApi'
 import {
@@ -24,7 +32,15 @@ import {
   getBankAccountByCourseId,
   updatePayment,
 } from '../../../utils/api/courses/enrollmentApi'
-import { formatRupiah } from '../../../utils/formatters'
+import getAssetUrl from '../../../utils/url/getAssetUrl'
+import {
+  checkoutSteps,
+  computeCheckoutPricing,
+  formatFileSize,
+  submitLabel,
+  validateProofFile,
+  type CheckoutStepKey,
+} from '../../../utils/checkout'
 
 interface CourseInfo {
   id: string | number
@@ -32,8 +48,8 @@ interface CourseInfo {
   price?: number
   original_price?: number
   discount?: number
-  mentor_name?: string
-  instructor?: string
+  thumbnail?: string
+  mentor?: { name?: string } | null
   [key: string]: unknown
 }
 
@@ -52,20 +68,7 @@ interface BankOption {
   code?: string
 }
 
-function computePricing(course: CourseInfo | null | undefined, couponDiscount = 0) {
-  const originalPrice = Number(course?.original_price || course?.price || 0)
-  const courseDiscountPct = Number(course?.discount || 0)
-  const courseDiscountAmount = (originalPrice * courseDiscountPct) / 100
-  const afterCourseDiscount = Math.max(0, originalPrice - courseDiscountAmount)
-  const finalAmount = Math.max(0, afterCourseDiscount - couponDiscount)
-  return {
-    originalPrice,
-    courseDiscountPct,
-    courseDiscountAmount,
-    afterCourseDiscount,
-    finalAmount,
-  }
-}
+const rupiah = (value: number) => `Rp${Math.max(0, Math.round(value)).toLocaleString('id-ID')}`
 
 function getCurrentUserId(): string | null {
   try {
@@ -99,14 +102,124 @@ function extractId(res: unknown, keys: string[]): string | null {
   return null
 }
 
+const errorMessage = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+  (err as { message?: string })?.message ||
+  fallback
+
+/* ---------- Komponen kecil ---------- */
+
+const StepCard: React.FC<{
+  id: string
+  index: number
+  title: string
+  subtitle: string
+  done: boolean
+  highlight?: boolean
+  action?: React.ReactNode
+  children: React.ReactNode
+}> = ({ id, index, title, subtitle, done, highlight, action, children }) => (
+  <section
+    id={id}
+    aria-labelledby={`${id}-title`}
+    className={`scroll-mt-24 rounded-[20px] border bg-white p-5 transition sm:p-6 ${
+      highlight ? 'border-red-300 ring-2 ring-red-100' : 'border-[#DDEADD]'
+    }`}
+  >
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+            done ? 'bg-[#587B18] text-white' : 'border-2 border-[#DDEADD] bg-white text-[#4A5A4A]'
+          }`}
+          aria-hidden="true"
+        >
+          {done ? <Check className="h-4 w-4" strokeWidth={3} /> : index}
+        </span>
+        <div>
+          <h2 id={`${id}-title`} className="text-base font-bold text-[#1A1F1A]">
+            {title}
+            <span className="sr-only">{done ? ' (selesai)' : ' (belum selesai)'}</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-[#4A5A4A]">{subtitle}</p>
+          {highlight && !done && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-red-600" role="alert">
+              <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" /> Lengkapi langkah ini sebelum mengirim.
+            </p>
+          )}
+        </div>
+      </div>
+      {action}
+    </div>
+    <div className="mt-5">{children}</div>
+  </section>
+)
+
+const CopyButton: React.FC<{ value: string; label: string; copiedLabel?: string }> = ({ value, label, copiedLabel = 'Tersalin' }) => {
+  const [copied, setCopied] = useState(false)
+  const handle = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      toast.error('Gagal menyalin. Salin secara manual.')
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={handle}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+        copied
+          ? 'border-[#587B18] bg-[#587B18] text-white'
+          : 'border-[#DDEADD] bg-white text-[#587B18] hover:border-[#587B18]'
+      }`}
+      aria-live="polite"
+    >
+      {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+      {copied ? copiedLabel : label}
+    </button>
+  )
+}
+
+const Field: React.FC<{ label: string; error?: string; htmlFor: string; children: React.ReactNode }> = ({ label, error, htmlFor, children }) => (
+  <div>
+    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold text-[#1A1F1A]">
+      {label}
+    </label>
+    {children}
+    {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+  </div>
+)
+
+const inputCls =
+  'h-11 w-full rounded-xl border border-[#DDEADD] bg-white px-3.5 text-sm text-[#1A1F1A] outline-none transition focus:border-[#587B18] focus:ring-2 focus:ring-[#C9D829]/50'
+
+/* ---------- Halaman ---------- */
+
 const Payment: React.FC = () => {
   const { courseId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const uid = useId()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const stateCourse = (location.state as { course?: CourseInfo } | null)?.course || null
 
-  const [courseData, setCourseData] = useState<CourseInfo | null>(stateCourse)
-  // Kupon yang sudah diterapkan di halaman detail kursus (state navigasi atau ?coupon= setelah login)
+  const [courseData, setCourseData] = useState<CourseInfo | null>(() => {
+    if (stateCourse) return stateCourse
+    const urlCourseParam = new URLSearchParams(location.search).get('courseData')
+    if (!urlCourseParam) return null
+    try {
+      return JSON.parse(urlCourseParam)
+    } catch {
+      return null
+    }
+  })
+  const [courseLoading, setCourseLoading] = useState(true)
+
+  // Kupon dari halaman detail kursus (state navigasi atau ?coupon= setelah login)
   const initialCoupon = (
     (location.state as { couponCode?: string } | null)?.couponCode ||
     new URLSearchParams(location.search).get('coupon') ||
@@ -114,38 +227,27 @@ const Payment: React.FC = () => {
   )
     .trim()
     .toUpperCase()
-  const [couponCode, setCouponCode] = useState(initialCoupon)
-  const [showCoupon, setShowCoupon] = useState(Boolean(initialCoupon))
-  const [couponStatus, setCouponStatus] = useState<{
-    isValidating: boolean
-    isValid: boolean
-    error: string | null
-    discount: number
-  }>({
-    isValidating: false,
-    isValid: false,
-    error: null,
-    discount: 0,
-  })
+  const [couponInput, setCouponInput] = useState(initialCoupon)
+  const [couponOpen, setCouponOpen] = useState(Boolean(initialCoupon))
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [couponChecking, setCouponChecking] = useState(false)
 
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [proofError, setProofError] = useState<string | null>(null)
+  const [dragOver, setDragOver] = useState(false)
 
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([])
-  const [loadingBankAccounts, setLoadingBankAccounts] = useState(false)
+  const [loadingBankAccounts, setLoadingBankAccounts] = useState(true)
   const [participantBankAccounts, setParticipantBankAccounts] = useState<BankAccount[]>([])
-  const [loadingParticipantBanks, setLoadingParticipantBanks] = useState(false)
+  const [loadingParticipantBanks, setLoadingParticipantBanks] = useState(true)
   const [selectedMentorBank, setSelectedMentorBank] = useState('')
   const [selectedParticipantBank, setSelectedParticipantBank] = useState('')
 
   const [availableBanks, setAvailableBanks] = useState<BankOption[]>([])
   const [showAddBankForm, setShowAddBankForm] = useState(false)
-  const [addBankForm, setAddBankForm] = useState({
-    bank_id: '',
-    account_number: '',
-    account_name: '',
-  })
+  const [addBankForm, setAddBankForm] = useState({ bank_id: '', account_number: '', account_name: '' })
   const [addBankErrors, setAddBankErrors] = useState<Record<string, string>>({})
   const [isAddingBank, setIsAddingBank] = useState(false)
 
@@ -153,49 +255,40 @@ const Payment: React.FC = () => {
   const [success, setSuccess] = useState(false)
   const [errorModalMessage, setErrorModalMessage] = useState('')
   const [showAlreadyPaidModal, setShowAlreadyPaidModal] = useState(false)
+  const [highlightStep, setHighlightStep] = useState<CheckoutStepKey | null>(null)
 
-  const [secondsLeft, setSecondsLeft] = useState(24 * 3600)
+  const pricing = useMemo(() => computeCheckoutPricing(courseData, coupon?.discount || 0), [courseData, coupon])
+  // Sebelum harga termuat jangan tampilkan "Rp0" yang menyesatkan
+  const priceReady = Number(courseData?.price) > 0 || !courseLoading
+  const money = (value: number) => (priceReady ? rupiah(value) : "…")
+  const steps = checkoutSteps({
+    destination: Boolean(selectedMentorBank),
+    sender: Boolean(selectedParticipantBank),
+    proof: Boolean(proofFile),
+  })
+  const doneCount = steps.filter((s) => s.done).length
+  const allDone = doneCount === steps.length
+  const selectedMentor = bankAccounts.find((b) => b.id === selectedMentorBank)
+  const backTo = courseId ? `/course/${courseId}` : '/courses'
 
-  const pricing = useMemo(
-    () => computePricing(courseData, couponStatus.isValid ? couponStatus.discount : 0),
-    [courseData, couponStatus.isValid, couponStatus.discount],
-  )
-
+  // Data instan dari state/URL, lalu selalu segarkan dari server (thumbnail, mentor, harga terbaru)
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const timeFormatted = useMemo(() => {
-    const h = Math.floor(secondsLeft / 3600)
-    const m = Math.floor((secondsLeft % 3600) / 60)
-    const s = secondsLeft % 60
-    return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':')
-  }, [secondsLeft])
-
-  useEffect(() => {
-    const loadCourse = async () => {
-      const urlCourseParam = new URLSearchParams(location.search).get('courseData')
-      if (urlCourseParam) {
-        try {
-          setCourseData(JSON.parse(decodeURIComponent(urlCourseParam)))
-          return
-        } catch {
-          // fallback to API
-        }
-      }
-      if (courseData || !courseId) return
-      try {
-        const res = await getCourseById(courseId)
-        setCourseData(res?.data || res || null)
-      } catch {
-        setCourseData(null)
-      }
+    if (!courseId) {
+      setCourseLoading(false)
+      return
     }
-    loadCourse()
-  }, [courseData, courseId, location.search])
+    let active = true
+    getCourseById(courseId)
+      .then((res: any) => {
+        const fresh = res?.data || res
+        if (active && fresh?.id) setCourseData((prev) => ({ ...(prev || {}), ...fresh }))
+      })
+      .catch(() => {})
+      .finally(() => active && setCourseLoading(false))
+    return () => {
+      active = false
+    }
+  }, [courseId])
 
   useEffect(() => {
     const checkExisting = async () => {
@@ -207,116 +300,89 @@ const Payment: React.FC = () => {
         const list = Array.isArray(enrollments) ? enrollments : []
         const existing = list.find(
           (e: Record<string, unknown>) =>
-            String(e.course_id) === String(courseId) &&
-            (e.status === 'pending' || e.status === 'approved'),
+            String(e.course_id) === String(courseId) && (e.status === 'pending' || e.status === 'approved'),
         )
         if (existing) setShowAlreadyPaidModal(true)
       } catch {
-        // ignore
+        // abaikan
       }
     }
     checkExisting()
   }, [courseId])
 
   useEffect(() => {
-    const fetchMentorBanks = async () => {
-      if (!courseId) return
-      setLoadingBankAccounts(true)
-      try {
-        const res = await getBankAccountByCourseId(courseId)
+    if (!courseId) return
+    getBankAccountByCourseId(courseId)
+      .then((res: any) => {
         const list: BankAccount[] = Array.isArray(res?.data) ? res.data : []
         setBankAccounts(list)
         if (list.length > 0) setSelectedMentorBank(list[0].id)
-      } catch {
-        setBankAccounts([])
-      } finally {
-        setLoadingBankAccounts(false)
-      }
-    }
-    fetchMentorBanks()
+      })
+      .catch(() => setBankAccounts([]))
+      .finally(() => setLoadingBankAccounts(false))
   }, [courseId])
 
   useEffect(() => {
-    const fetchParticipantBanks = async () => {
-      setLoadingParticipantBanks(true)
-      try {
-        const res = await getAllBankAccounts()
+    getAllBankAccounts()
+      .then((res: any) => {
         const accounts: BankAccount[] = Array.isArray(res?.data) ? res.data : []
         const userId = getCurrentUserId()
-        const filtered = userId
-          ? accounts.filter((a) => String(a.user_id) === userId)
-          : accounts
+        const filtered = userId ? accounts.filter((a) => String(a.user_id) === userId) : accounts
         setParticipantBankAccounts(filtered)
         if (filtered.length > 0) setSelectedParticipantBank(filtered[0].id)
-      } catch {
-        setParticipantBankAccounts([])
-      } finally {
-        setLoadingParticipantBanks(false)
-      }
-    }
-    fetchParticipantBanks()
+        else setShowAddBankForm(true)
+      })
+      .catch(() => setParticipantBankAccounts([]))
+      .finally(() => setLoadingParticipantBanks(false))
   }, [])
 
   useEffect(() => {
-    const fetchBanks = async () => {
-      try {
-        const res = await getAllBanks()
-        setAvailableBanks(Array.isArray(res?.data) ? res.data : [])
-      } catch {
+    getAllBanks()
+      .then((res: any) => setAvailableBanks(Array.isArray(res?.data) ? res.data : []))
+      .catch(() =>
         setAvailableBanks([
           { id: '1', name: 'Bank BCA', code: 'BCA' },
           { id: '2', name: 'Bank Mandiri', code: 'MANDIRI' },
           { id: '3', name: 'Bank BRI', code: 'BRI' },
           { id: '4', name: 'Bank BNI', code: 'BNI' },
-        ])
-      }
-    }
-    fetchBanks()
+        ]),
+      )
   }, [])
 
-  const validateCoupon = useCallback(
-    async (code: string) => {
-      if (!code.trim() || !courseId) return
-      setCouponStatus((prev) => ({ ...prev, isValidating: true, error: null }))
+  const applyCouponCode = useCallback(
+    async (raw: string, silent = false) => {
+      const code = raw.trim().toUpperCase()
+      if (!code || !courseId) return
+      setCouponChecking(true)
+      setCouponError(null)
       try {
-        const result = await applyCoupon(code, courseId, courseData?.price || 0)
+        const result: any = await applyCoupon(code, courseId, courseData?.price || 0)
         if (result?.success) {
-          setCouponStatus({
-            isValidating: false,
-            isValid: true,
-            error: null,
-            discount: Number(result.discount_amount) || 0,
-          })
-          toast.success('Kupon berhasil diterapkan!')
+          setCoupon({ code, discount: Number(result.discount_amount) || 0 })
+          if (!silent) toast.success(`Kupon ${code} diterapkan.`)
         } else {
-          setCouponStatus({
-            isValidating: false,
-            isValid: false,
-            error: ('error' in result && result.error) || 'Kupon tidak valid',
-            discount: 0,
-          })
-          toast.error(('error' in result && result.error) || 'Kupon tidak valid')
+          setCoupon(null)
+          setCouponError(result?.error || 'Kupon tidak valid.')
         }
       } catch {
-        setCouponStatus({
-          isValidating: false,
-          isValid: false,
-          error: 'Gagal memvalidasi kupon',
-          discount: 0,
-        })
+        setCoupon(null)
+        setCouponError('Gagal memeriksa kupon. Coba lagi.')
+      } finally {
+        setCouponChecking(false)
       }
     },
     [courseData?.price, courseId],
   )
 
+  // Kupon yang dibawa dari halaman kursus diperiksa sekali, setelah harga kursus termuat
+  // (kupon persentase dihitung dari harga; sebelum termuat hasilnya Rp0)
+  const appliedInitial = useRef(false)
   useEffect(() => {
-    if (!couponCode.trim()) {
-      setCouponStatus({ isValidating: false, isValid: false, error: null, discount: 0 })
-      return
-    }
-    const timer = setTimeout(() => validateCoupon(couponCode), 800)
-    return () => clearTimeout(timer)
-  }, [couponCode, validateCoupon])
+    if (appliedInitial.current || !initialCoupon || !courseId) return
+    if (courseLoading || !(Number(courseData?.price) > 0)) return
+    appliedInitial.current = true
+    applyCouponCode(initialCoupon, true)
+  }, [applyCouponCode, courseId, initialCoupon, courseLoading, courseData?.price])
 
   useEffect(() => {
     return () => {
@@ -324,85 +390,67 @@ const Payment: React.FC = () => {
     }
   }, [previewUrl])
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const acceptFile = (file: File | undefined) => {
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
-      setProofError('File harus berupa JPG atau PNG')
-      setProofFile(null)
-      setPreviewUrl(null)
-      return
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setProofError('Ukuran file maksimal 8MB')
-      setProofFile(null)
-      setPreviewUrl(null)
+    const problem = validateProofFile(file)
+    if (problem) {
+      setProofError(problem)
       return
     }
     setProofError(null)
     setProofFile(file)
     setPreviewUrl(URL.createObjectURL(file))
+    if (highlightStep === 'proof') setHighlightStep(null)
   }
 
-  const handleCopy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success('Nomor rekening disalin!')
-    } catch {
-      toast.error('Gagal menyalin nomor rekening')
-    }
+  const removeProof = () => {
+    setProofFile(null)
+    setPreviewUrl(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const handleAddBankSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleAddBankSubmit = async () => {
     const errs: Record<string, string> = {}
-    if (!addBankForm.bank_id) errs.bank_id = 'Pilih bank terlebih dahulu'
-    if (addBankForm.account_number.length < 10)
-      errs.account_number = 'Nomor rekening minimal 10 digit'
-    if (!addBankForm.account_name.trim())
-      errs.account_name = 'Nama pemilik rekening wajib diisi'
-    if (Object.keys(errs).length > 0) {
-      setAddBankErrors(errs)
-      return
-    }
+    if (!addBankForm.bank_id) errs.bank_id = 'Pilih bank terlebih dahulu.'
+    if (addBankForm.account_number.length < 10) errs.account_number = 'Nomor rekening minimal 10 digit.'
+    if (!addBankForm.account_name.trim()) errs.account_name = 'Nama pemilik rekening wajib diisi.'
+    setAddBankErrors(errs)
+    if (Object.keys(errs).length > 0) return
 
     setIsAddingBank(true)
     try {
-      const created = await createBankAccount({
+      const created: any = await createBankAccount({
         bank_id: addBankForm.bank_id,
         account_number: addBankForm.account_number,
         account_name: addBankForm.account_name.trim(),
       })
-      const newAccount: BankAccount = created?.data || created
+      const raw = created?.data || created
+      const bankName = raw?.bank_name || availableBanks.find((b) => String(b.id) === addBankForm.bank_id)?.name || 'Bank'
+      const newAccount: BankAccount = { ...raw, bank_name: bankName }
       setParticipantBankAccounts((prev) => [...prev, newAccount])
       setSelectedParticipantBank(newAccount.id)
       setAddBankForm({ bank_id: '', account_number: '', account_name: '' })
-      setAddBankErrors({})
       setShowAddBankForm(false)
-      toast.success('Rekening bank berhasil ditambahkan!')
+      if (highlightStep === 'sender') setHighlightStep(null)
+      toast.success('Rekening disimpan dan dipilih.')
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response
-          ?.data?.message || 'Gagal menambahkan rekening bank'
-      setErrorModalMessage(message)
+      setErrorModalMessage(errorMessage(err, 'Gagal menambahkan rekening bank.'))
     } finally {
       setIsAddingBank(false)
     }
   }
 
+  const focusStep = (key: CheckoutStepKey) => {
+    setHighlightStep(key)
+    document.getElementById(`step-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!courseId) return
-    if (!proofFile) {
-      setErrorModalMessage('Silakan unggah bukti pembayaran terlebih dahulu.')
-      return
-    }
-    if (!selectedParticipantBank) {
-      setErrorModalMessage('Pilih atau tambahkan rekening bank Anda terlebih dahulu.')
-      return
-    }
-    if (couponCode.trim() && !couponStatus.isValid) {
-      setErrorModalMessage('Pastikan kode kupon valid atau kosongkan kolom kupon.')
+    const firstMissing = steps.find((s) => !s.done)
+    if (firstMissing) {
+      focusStep(firstMissing.key)
       return
     }
 
@@ -410,33 +458,25 @@ const Payment: React.FC = () => {
     try {
       const enrollmentFormData = new FormData()
       enrollmentFormData.append('course_id', String(courseId))
-      enrollmentFormData.append('proof_of_payment', proofFile)
-      if (couponCode && couponStatus.isValid) {
-        enrollmentFormData.append('coupon_code', couponCode)
-      }
+      enrollmentFormData.append('proof_of_payment', proofFile as File)
+      if (coupon) enrollmentFormData.append('coupon_code', coupon.code)
 
-      const enrollmentRes = await createEnrollment(courseId, enrollmentFormData)
+      const enrollmentRes: any = await createEnrollment(courseId, enrollmentFormData)
       if (enrollmentRes?.alreadyEnrolled) {
         setShowAlreadyPaidModal(true)
         return
       }
 
       const enrollmentId = extractId(enrollmentRes, ['enrollment_id', 'id'])
-      if (!enrollmentId) {
-        throw new Error('Gagal mendapatkan ID pendaftaran')
-      }
+      if (!enrollmentId) throw new Error('Gagal mendapatkan ID pendaftaran')
 
       const paymentRes = await createPayment(enrollmentId)
       const paymentId = extractId(paymentRes, ['payment_id', 'id', 'enrollment_id'])
-      if (!paymentId) {
-        throw new Error('Gagal mendapatkan ID pembayaran')
-      }
+      if (!paymentId) throw new Error('Gagal mendapatkan ID pembayaran')
 
       const updateFormData = new FormData()
-      updateFormData.append('proof_of_payment', proofFile)
-      if (couponCode && couponStatus.isValid) {
-        updateFormData.append('coupon_code', couponCode)
-      }
+      updateFormData.append('proof_of_payment', proofFile as File)
+      if (coupon) updateFormData.append('coupon_code', coupon.code)
 
       await updatePayment(paymentId, updateFormData, {
         bank_account_mentor: selectedMentorBank || bankAccounts[0]?.id || '',
@@ -444,380 +484,637 @@ const Payment: React.FC = () => {
       })
 
       setSuccess(true)
-      toast.success('Pembayaran berhasil dikirim!')
-      window.dispatchEvent(
-        new CustomEvent('paymentSuccess', {
-          detail: { courseId, enrollmentId, paymentId },
-        }),
-      )
-      setTimeout(() => navigate('/student/course'), 2500)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.dispatchEvent(new CustomEvent('paymentSuccess', { detail: { courseId, enrollmentId, paymentId } }))
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } }; message?: string })?.response
-          ?.data?.message ||
-        (err as { message?: string })?.message ||
-        'Gagal mengirim pembayaran'
-      setErrorModalMessage(msg)
+      setErrorModalMessage(errorMessage(err, 'Gagal mengirim pembayaran.'))
     } finally {
       setLoading(false)
     }
   }
 
-  return (
-    <DashboardLayout title="Pembayaran Kursus">
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/student/course')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#DDEADD] bg-white text-sm font-medium text-[#1A1F1A] hover:bg-[#F0F7E0] hover:text-[#1A4602] transition-colors"
-          >
-            <FiArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Kursus</span>
-          </button>
+  /* ---------- Render ---------- */
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F0F7E0] border border-[#DDEADD] text-xs font-semibold text-[#1A4602]">
-            <FiClock className="w-4 h-4 text-[#587B18]" />
-            <span>Batas Pembayaran: {timeFormatted}</span>
-          </div>
+  if (!courseData && !courseLoading) {
+    return (
+      <CheckoutLayout backTo="/courses" backLabel="Lihat semua kursus">
+        <div className="mx-auto max-w-md rounded-[20px] border border-[#DDEADD] bg-white p-8 text-center">
+          <AlertCircle className="mx-auto h-10 w-10 text-red-500" aria-hidden="true" />
+          <h1 className="mt-3 text-lg font-bold text-[#1A1F1A]">Kursus tidak ditemukan</h1>
+          <p className="mt-1 text-sm text-[#4A5A4A]">Tautan pembayaran mungkin sudah tidak berlaku.</p>
+          <Link to="/courses" className="mt-5 inline-flex rounded-full bg-[#587B18] px-5 py-2.5 text-sm font-semibold text-white">
+            Jelajahi kursus
+          </Link>
         </div>
+      </CheckoutLayout>
+    )
+  }
 
-        {!courseData ? (
-          <div className="bg-white rounded-xl border border-[#DDEADD] p-8 text-center space-y-3">
-            <FiAlertCircle className="w-8 h-8 text-red-600 mx-auto" />
-            <p className="text-sm font-semibold text-[#1A1F1A]">
-              Data kursus tidak ditemukan.
-            </p>
+  const thumbnail = courseData?.thumbnail ? getAssetUrl(courseData.thumbnail) : null
+  const mentorName = courseData?.mentor?.name
+
+  const summaryCard = (
+    <div className="rounded-[20px] border border-[#DDEADD] bg-white p-5 shadow-[0_12px_40px_rgba(26,70,2,0.06)]">
+      <h2 className="text-base font-bold text-[#1A1F1A]">Ringkasan pesanan</h2>
+      <div className="mt-4 flex gap-3">
+        <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F0F7E0]">
+          {thumbnail && (
+            <img
+              src={thumbnail}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none'
+              }}
+            />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="line-clamp-2 text-sm font-semibold text-[#1A1F1A]">{courseData?.title || 'Memuat kursus…'}</p>
+          {mentorName && <p className="mt-0.5 text-xs text-[#4A5A4A]">oleh {mentorName}</p>}
+        </div>
+      </div>
+
+      {/* Kupon */}
+      <div className="mt-4 border-t border-[#DDEADD] pt-4">
+        {coupon ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D6DFBD] bg-[#F4F7EA] px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <TicketPercent className="h-4 w-4 shrink-0 text-[#587B18]" aria-hidden="true" />
+              <div className="min-w-0 text-xs">
+                <p className="font-bold text-[#1A4602]">{coupon.code}</p>
+                <p className="text-[#4A5A4A]">Hemat {money(pricing.couponAmount)}</p>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={() => navigate('/student/course')}
-              className="px-4 py-2 rounded-lg bg-[#587B18] text-white text-sm font-semibold"
+              onClick={() => {
+                setCoupon(null)
+                setCouponInput('')
+              }}
+              className="rounded-full p-1.5 text-[#4A5A4A] hover:bg-white hover:text-red-600"
+              aria-label={`Hapus kupon ${coupon.code}`}
             >
-              Lihat Daftar Kursus
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        ) : success ? (
-          <div className="bg-white rounded-xl border border-[#DDEADD] p-10 text-center space-y-3 max-w-xl mx-auto">
-            <div className="w-14 h-14 mx-auto rounded-full bg-[#F0F7E0] text-[#587B18] flex items-center justify-center">
-              <FiCheckCircle className="w-7 h-7" />
+        ) : couponOpen ? (
+          <div>
+            <label htmlFor={`${uid}-coupon`} className="text-xs font-semibold text-[#1A1F1A]">
+              Kode kupon
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id={`${uid}-coupon`}
+                value={couponInput}
+                onChange={(e) => {
+                  setCouponInput(e.target.value.toUpperCase())
+                  setCouponError(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    applyCouponCode(couponInput)
+                  }
+                }}
+                placeholder="Contoh: HEMAT50K"
+                className={`${inputCls} h-10 uppercase`}
+                aria-invalid={Boolean(couponError)}
+              />
+              <button
+                type="button"
+                onClick={() => applyCouponCode(couponInput)}
+                disabled={!couponInput.trim() || couponChecking}
+                className="h-10 shrink-0 rounded-xl bg-[#1A4602] px-4 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                {couponChecking ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Memeriksa" /> : 'Terapkan'}
+              </button>
             </div>
-            <h2 className="text-xl font-bold text-[#1A1F1A]">
-              Bukti Pembayaran Terkirim
-            </h2>
-            <p className="text-sm text-[#4A5A4A]">
-              Tim kami akan segera memverifikasi pembayaran Anda. Anda akan dialihkan ke halaman kursus.
-            </p>
+            {couponError && <p className="mt-1.5 text-xs text-red-600">{couponError}</p>}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              {/* Rekening Tujuan */}
-              <div className="bg-white rounded-xl border border-[#DDEADD] p-5 space-y-4">
-                <h2 className="text-base font-bold text-[#1A1F1A] flex items-center gap-2">
-                  <FaUniversity className="w-4 h-4 text-[#587B18]" />
-                  <span>1. Pilih Rekening Tujuan Transfer</span>
-                </h2>
-                {loadingBankAccounts ? (
-                  <p className="text-sm text-[#4A5A4A]">Memuat rekening tujuan...</p>
-                ) : bankAccounts.length === 0 ? (
-                  <p className="text-sm text-[#4A5A4A]">
-                    Belum ada rekening tujuan terdaftar untuk kursus ini.
-                  </p>
+          <button
+            type="button"
+            onClick={() => setCouponOpen(true)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#587B18] hover:text-[#1A4602]"
+          >
+            <TicketPercent className="h-4 w-4" aria-hidden="true" /> Punya kode kupon?
+          </button>
+        )}
+      </div>
+
+      {/* Rincian */}
+      <dl className="mt-4 space-y-2 border-t border-[#DDEADD] pt-4 text-sm">
+        <div className="flex justify-between gap-3 text-[#4A5A4A]">
+          <dt>Harga kursus</dt>
+          <dd>{money(pricing.originalPrice)}</dd>
+        </div>
+        {pricing.courseDiscountAmount > 0 && (
+          <div className="flex justify-between gap-3 text-[#587B18]">
+            <dt>Diskon kursus ({pricing.courseDiscountPct}%)</dt>
+            <dd>−{money(pricing.courseDiscountAmount)}</dd>
+          </div>
+        )}
+        {pricing.couponAmount > 0 && (
+          <div className="flex justify-between gap-3 text-[#587B18]">
+            <dt>Kupon {coupon?.code}</dt>
+            <dd>−{money(pricing.couponAmount)}</dd>
+          </div>
+        )}
+        <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-[#DDEADD] pt-3">
+          <dt className="font-bold text-[#1A1F1A]">Total transfer</dt>
+          <dd className="text-2xl font-extrabold text-[#1A4602]">{money(pricing.finalAmount)}</dd>
+        </div>
+        {pricing.totalSavings > 0 && (
+          <p className="text-right text-xs font-semibold text-[#587B18]">Anda hemat {money(pricing.totalSavings)}</p>
+        )}
+      </dl>
+
+      {/* Progres */}
+      <div className="mt-4 rounded-xl bg-[#F7FAF7] p-3">
+        <div className="flex items-center justify-between text-xs font-semibold text-[#1A1F1A]">
+          <span>Kelengkapan</span>
+          <span>
+            {doneCount}/{steps.length} langkah
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#DDEADD]">
+          <div className="h-full rounded-full bg-[#587B18] transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+        </div>
+        <ul className="mt-2.5 space-y-1">
+          {steps.map((s) => (
+            <li key={s.key}>
+              <button
+                type="button"
+                onClick={() => focusStep(s.key)}
+                className={`flex w-full items-center gap-2 text-left text-xs ${s.done ? 'text-[#587B18]' : 'text-[#4A5A4A] hover:text-[#1A1F1A]'}`}
+              >
+                {s.done ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {bankAccounts.map((acc) => {
-                      const active = selectedMentorBank === acc.id
+                  <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-[#C9D1C9]" aria-hidden="true" />
+                )}
+                {s.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <button
+        type="submit"
+        disabled={loading}
+        className={`mt-4 hidden w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold transition lg:flex ${
+          allDone ? 'bg-[#587B18] text-white hover:bg-[#4A6A12]' : 'bg-[#DDEADD] text-[#1A4602] hover:bg-[#D6DFBD]'
+        } disabled:opacity-70`}
+      >
+        {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {submitLabel(steps, loading)}
+      </button>
+      <p className="mt-3 hidden items-start gap-1.5 text-[11px] leading-relaxed text-[#4A5A4A] lg:flex">
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#587B18]" aria-hidden="true" />
+        Akses kursus dibuka setelah mentor memverifikasi bukti transfer Anda.
+      </p>
+    </div>
+  )
+
+  if (success) {
+    return (
+      <CheckoutLayout backTo={backTo}>
+        <div className="mx-auto max-w-xl">
+          <div className="rounded-[24px] border border-[#DDEADD] bg-white p-6 text-center sm:p-10">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F0F7E0]">
+              <CheckCircle2 className="h-9 w-9 text-[#587B18]" aria-hidden="true" />
+            </div>
+            <h1 className="mt-4 text-2xl font-bold text-[#1A1F1A]">Bukti pembayaran terkirim</h1>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#4A5A4A]">
+              Terima kasih! Mentor akan memeriksa transfer Anda untuk kursus <strong>{courseData?.title}</strong>. Pantau
+              statusnya kapan saja di Kursus Saya.
+            </p>
+
+            <div className="mt-6 rounded-2xl bg-[#F7FAF7] p-4 text-left text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-[#4A5A4A]">Total transfer</span>
+                <span className="font-bold text-[#1A1F1A]">{money(pricing.finalAmount)}</span>
+              </div>
+              {selectedMentor && (
+                <div className="mt-1.5 flex justify-between gap-3">
+                  <span className="text-[#4A5A4A]">Ke rekening</span>
+                  <span className="text-right font-semibold text-[#1A1F1A]">
+                    {selectedMentor.bank_name} · {selectedMentor.account_number}
+                  </span>
+                </div>
+              )}
+              {coupon && (
+                <div className="mt-1.5 flex justify-between gap-3">
+                  <span className="text-[#4A5A4A]">Kupon</span>
+                  <span className="font-semibold text-[#587B18]">{coupon.code}</span>
+                </div>
+              )}
+            </div>
+
+            <ol className="mt-6 space-y-0 text-left">
+              {[
+                { icon: Check, title: 'Bukti terkirim', text: 'Sudah kami terima.', state: 'done' },
+                { icon: Clock, title: 'Verifikasi mentor', text: 'Mentor mencocokkan transfer dengan rekeningnya.', state: 'current' },
+                { icon: BadgeCheck, title: 'Akses dibuka', text: 'Kursus muncul aktif di Kursus Saya.', state: 'next' },
+              ].map((item, i, arr) => (
+                <li key={item.title} className="flex gap-3">
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                        item.state === 'done'
+                          ? 'bg-[#587B18] text-white'
+                          : item.state === 'current'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-[#F0F7E0] text-[#4A5A4A]'
+                      }`}
+                    >
+                      <item.icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {i < arr.length - 1 && <span className="my-1 w-px flex-1 bg-[#DDEADD]" aria-hidden="true" />}
+                  </div>
+                  <div className="pb-4">
+                    <p className="text-sm font-semibold text-[#1A1F1A]">{item.title}</p>
+                    <p className="text-xs text-[#4A5A4A]">{item.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => navigate('/student/course')}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#587B18] px-5 py-3 text-sm font-semibold text-white hover:bg-[#4A6A12]"
+              >
+                Ke Kursus Saya <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/transaksi')}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#587B18] px-5 py-3 text-sm font-semibold text-[#587B18] hover:bg-[#F4F7EA]"
+              >
+                <Receipt className="h-4 w-4" aria-hidden="true" /> Lihat Transaksi
+              </button>
+            </div>
+          </div>
+        </div>
+      </CheckoutLayout>
+    )
+  }
+
+  return (
+    <CheckoutLayout backTo={backTo}>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1A1F1A] sm:text-3xl">Selesaikan pembayaran</h1>
+        <p className="mt-1 text-sm text-[#4A5A4A]">
+          Transfer sesuai total, lalu unggah buktinya. Tiga langkah, sekitar 3 menit.
+        </p>
+        {/* Indikator langkah */}
+        <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Langkah pembayaran">
+          {steps.map((s, i) => (
+            <li key={s.key}>
+              <button type="button" onClick={() => focusStep(s.key)} className="w-full text-left">
+                <span className={`block h-1.5 rounded-full transition ${s.done ? 'bg-[#587B18]' : 'bg-[#DDEADD]'}`} />
+                <span className={`mt-1.5 block text-xs font-semibold ${s.done ? 'text-[#1A4602]' : 'text-[#4A5A4A]'}`}>
+                  {i + 1}. {s.title}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-5">
+          {/* Langkah 1 */}
+          <StepCard
+            id="step-destination"
+            index={1}
+            title="Transfer ke rekening mentor"
+            subtitle="Pilih salah satu rekening, lalu transfer tepat sesuai total."
+            done={steps[0].done}
+            highlight={highlightStep === 'destination'}
+          >
+            {loadingBankAccounts ? (
+              <div className="h-24 animate-pulse rounded-2xl bg-[#F0F7E0]" />
+            ) : bankAccounts.length === 0 ? (
+              <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                Mentor belum menambahkan rekening tujuan untuk kursus ini. Hubungi mentor atau coba lagi nanti.
+              </p>
+            ) : (
+              <div role="radiogroup" aria-label="Rekening tujuan" className="grid gap-3 sm:grid-cols-2">
+                {bankAccounts.map((acc) => {
+                  const active = selectedMentorBank === acc.id
+                  return (
+                    <div
+                      key={acc.id}
+                      role="radio"
+                      aria-checked={active}
+                      tabIndex={0}
+                      onClick={() => setSelectedMentorBank(acc.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === ' ' || e.key === 'Enter') {
+                          e.preventDefault()
+                          setSelectedMentorBank(acc.id)
+                        }
+                      }}
+                      className={`cursor-pointer rounded-2xl border-2 p-4 outline-none transition focus-visible:ring-2 focus-visible:ring-[#C9D829] ${
+                        active ? 'border-[#587B18] bg-[#F4F7EA]' : 'border-[#DDEADD] bg-white hover:border-[#9DB85A]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-sm font-bold text-[#1A1F1A]">
+                          <Building2 className="h-4 w-4 text-[#587B18]" aria-hidden="true" />
+                          {acc.bank_name}
+                        </span>
+                        <span
+                          className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                            active ? 'border-[#587B18] bg-[#587B18] text-white' : 'border-[#C9D1C9]'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-mono text-lg font-bold tracking-wide text-[#1A4602]">{acc.account_number}</p>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <p className="min-w-0 truncate text-xs text-[#4A5A4A]">a.n. {acc.account_name}</p>
+                        <CopyButton value={acc.account_number} label="Salin" />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {bankAccounts.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D6DFBD] bg-[#F4F7EA] px-4 py-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#4A5A4A]">Nominal transfer</p>
+                  <p className="text-xl font-extrabold text-[#1A4602]">{money(pricing.finalAmount)}</p>
+                </div>
+                <CopyButton value={String(Math.round(pricing.finalAmount))} label="Salin nominal" />
+                <p className="flex w-full items-start gap-1.5 text-xs text-[#4A5A4A]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#587B18]" aria-hidden="true" />
+                  Transfer tepat sesuai nominal agar verifikasi lebih cepat.
+                </p>
+              </div>
+            )}
+          </StepCard>
+
+          {/* Langkah 2 */}
+          <StepCard
+            id="step-sender"
+            index={2}
+            title="Rekening pengirim"
+            subtitle="Rekening yang Anda pakai untuk transfer, agar mentor mudah mencocokkan."
+            done={steps[1].done}
+            highlight={highlightStep === 'sender'}
+            action={
+              participantBankAccounts.length > 0 && !showAddBankForm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAddBankForm(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DDEADD] px-3 py-1.5 text-xs font-semibold text-[#587B18] hover:border-[#587B18]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Rekening lain
+                </button>
+              ) : null
+            }
+          >
+            {loadingParticipantBanks ? (
+              <div className="h-16 animate-pulse rounded-2xl bg-[#F0F7E0]" />
+            ) : (
+              <>
+                {participantBankAccounts.length > 0 && (
+                  <div role="radiogroup" aria-label="Rekening pengirim" className="space-y-2">
+                    {participantBankAccounts.map((acc) => {
+                      const active = selectedParticipantBank === acc.id
                       return (
-                        <div
+                        <label
                           key={acc.id}
-                          onClick={() => setSelectedMentorBank(acc.id)}
-                          className={`p-4 rounded-xl border cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-[#F0F7E0] border-[#587B18]'
-                              : 'bg-[#F7FAF7] border-[#DDEADD] hover:border-[#587B18]/50'
+                          className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-3 transition ${
+                            active ? 'border-[#587B18] bg-[#F4F7EA]' : 'border-[#DDEADD] bg-white hover:border-[#9DB85A]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-[#1A1F1A]">
-                              {acc.bank_name}
+                          <input
+                            type="radio"
+                            name="sender-bank"
+                            value={acc.id}
+                            checked={active}
+                            onChange={() => {
+                              setSelectedParticipantBank(acc.id)
+                              if (highlightStep === 'sender') setHighlightStep(null)
+                            }}
+                            className="h-4 w-4 accent-[#587B18]"
+                          />
+                          <CreditCard className="h-5 w-5 shrink-0 text-[#587B18]" aria-hidden="true" />
+                          <span className="min-w-0 text-sm">
+                            <span className="block font-semibold text-[#1A1F1A]">
+                              {acc.bank_name} · <span className="font-mono">{acc.account_number}</span>
                             </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleCopy(acc.account_number)
-                              }}
-                              className="p-1.5 rounded-lg bg-white border border-[#DDEADD] text-[#587B18] hover:bg-[#587B18] hover:text-white transition-colors"
-                              title="Salin nomor rekening"
-                            >
-                              <FiCopy className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <p className="text-sm font-mono font-semibold text-[#1A4602] mt-1">
-                            {acc.account_number}
-                          </p>
-                          <p className="text-xs text-[#4A5A4A] mt-0.5">
-                            a.n. {acc.account_name}
-                          </p>
-                        </div>
+                            <span className="block truncate text-xs text-[#4A5A4A]">a.n. {acc.account_name}</span>
+                          </span>
+                        </label>
                       )
                     })}
                   </div>
                 )}
-              </div>
-
-              {/* Rekening Pengirim */}
-              <div className="bg-white rounded-xl border border-[#DDEADD] p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[#1A1F1A] flex items-center gap-2">
-                    <FiCreditCard className="w-4 h-4 text-[#587B18]" />
-                    <span>2. Rekening Pengirim (Anda)</span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBankForm((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F0F7E0] text-[#1A4602] text-xs font-semibold hover:bg-[#587B18] hover:text-white transition-colors"
-                  >
-                    <FiPlus className="w-3.5 h-3.5" />
-                    <span>{showAddBankForm ? 'Tutup Form' : 'Tambah Rekening'}</span>
-                  </button>
-                </div>
-
-                {loadingParticipantBanks ? (
-                  <p className="text-sm text-[#4A5A4A]">Memuat rekening Anda...</p>
-                ) : (
-                  <select
-                    value={selectedParticipantBank}
-                    onChange={(e) => setSelectedParticipantBank(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[#DDEADD] bg-white text-sm text-[#1A1F1A] focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                  >
-                    <option value="">-- Pilih Rekening Pengirim --</option>
-                    {participantBankAccounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.bank_name} - {acc.account_number} ({acc.account_name})
-                      </option>
-                    ))}
-                  </select>
-                )}
 
                 {showAddBankForm && (
-                  <div className="p-4 rounded-xl bg-[#F7FAF7] border border-[#DDEADD] space-y-3">
-                    <h3 className="text-sm font-bold text-[#1A1F1A]">
-                      Tambah Rekening Baru
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <select
-                          value={addBankForm.bank_id}
-                          onChange={(e) =>
-                            setAddBankForm((p) => ({ ...p, bank_id: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] bg-white text-sm"
+                  <div className={`${participantBankAccounts.length > 0 ? 'mt-4' : ''} rounded-2xl border border-[#DDEADD] bg-[#F7FAF7] p-4`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-[#1A1F1A]">
+                        {participantBankAccounts.length > 0 ? 'Tambah rekening' : 'Simpan rekening Anda'}
+                      </p>
+                      {participantBankAccounts.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAddBankForm(false)}
+                          className="rounded-full p-1 text-[#4A5A4A] hover:bg-white"
+                          aria-label="Tutup form rekening"
                         >
-                          <option value="">Pilih Bank</option>
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    {participantBankAccounts.length === 0 && (
+                      <p className="mt-0.5 text-xs text-[#4A5A4A]">Cukup sekali; untuk pembelian berikutnya tinggal pilih.</p>
+                    )}
+                    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                      <Field label="Bank" htmlFor={`${uid}-bank`} error={addBankErrors.bank_id}>
+                        <select
+                          id={`${uid}-bank`}
+                          value={addBankForm.bank_id}
+                          onChange={(e) => setAddBankForm((p) => ({ ...p, bank_id: e.target.value }))}
+                          className={inputCls}
+                        >
+                          <option value="">Pilih bank</option>
                           {availableBanks.map((b) => (
                             <option key={b.id} value={b.id}>
                               {b.name}
                             </option>
                           ))}
                         </select>
-                        {addBankErrors.bank_id && (
-                          <p className="text-xs text-red-600 mt-1">{addBankErrors.bank_id}</p>
-                        )}
-                      </div>
-                      <div>
+                      </Field>
+                      <Field label="Nomor rekening" htmlFor={`${uid}-accno`} error={addBankErrors.account_number}>
                         <input
-                          type="text"
-                          placeholder="Nomor Rekening"
+                          id={`${uid}-accno`}
+                          inputMode="numeric"
                           value={addBankForm.account_number}
-                          onChange={(e) =>
-                            setAddBankForm((p) => ({
-                              ...p,
-                              account_number: e.target.value.replace(/[^0-9]/g, ''),
-                            }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] bg-white text-sm"
+                          onChange={(e) => setAddBankForm((p) => ({ ...p, account_number: e.target.value.replace(/\D/g, '') }))}
+                          placeholder="Min. 10 digit"
+                          className={inputCls}
                         />
-                        {addBankErrors.account_number && (
-                          <p className="text-xs text-red-600 mt-1">
-                            {addBankErrors.account_number}
-                          </p>
-                        )}
-                      </div>
-                      <div>
+                      </Field>
+                      <Field label="Nama pemilik" htmlFor={`${uid}-accname`} error={addBankErrors.account_name}>
                         <input
-                          type="text"
-                          placeholder="Nama Pemilik"
+                          id={`${uid}-accname`}
                           value={addBankForm.account_name}
-                          onChange={(e) =>
-                            setAddBankForm((p) => ({ ...p, account_name: e.target.value }))
-                          }
-                          className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] bg-white text-sm"
+                          onChange={(e) => setAddBankForm((p) => ({ ...p, account_name: e.target.value }))}
+                          placeholder="Sesuai buku tabungan"
+                          className={inputCls}
                         />
-                        {addBankErrors.account_name && (
-                          <p className="text-xs text-red-600 mt-1">
-                            {addBankErrors.account_name}
-                          </p>
-                        )}
-                      </div>
+                      </Field>
                     </div>
-                    <div className="flex justify-end">
+                    <div className="mt-3 flex justify-end">
                       <button
                         type="button"
                         onClick={handleAddBankSubmit}
                         disabled={isAddingBank}
-                        className="px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-xs font-semibold disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#587B18] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4A6A12] disabled:opacity-60"
                       >
-                        {isAddingBank ? 'Menyimpan...' : 'Simpan Rekening'}
+                        {isAddingBank && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                        {isAddingBank ? 'Menyimpan…' : 'Simpan & pilih rekening'}
                       </button>
                     </div>
                   </div>
                 )}
-              </div>
+              </>
+            )}
+          </StepCard>
 
-              {/* Upload Bukti Pembayaran */}
-              <div className="bg-white rounded-xl border border-[#DDEADD] p-5 space-y-4">
-                <h2 className="text-base font-bold text-[#1A1F1A] flex items-center gap-2">
-                  <FiUpload className="w-4 h-4 text-[#587B18]" />
-                  <span>3. Unggah Bukti Pembayaran</span>
-                </h2>
-
-                <label className="block border-2 border-dashed border-[#DDEADD] hover:border-[#587B18] rounded-xl p-6 text-center cursor-pointer bg-[#F7FAF7] transition-colors">
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/jpg"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                  {previewUrl ? (
-                    <div className="space-y-3">
-                      <img
-                        src={previewUrl}
-                        alt="Preview bukti pembayaran"
-                        className="max-h-56 mx-auto rounded-lg border border-[#DDEADD] object-contain"
-                      />
-                      <p className="text-xs font-medium text-[#587B18]">
-                        {proofFile?.name} (klik untuk ganti)
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <FiUpload className="w-8 h-8 text-[#587B18] mx-auto" />
-                      <p className="text-sm font-medium text-[#1A1F1A]">
-                        Klik untuk pilih gambar bukti transfer
-                      </p>
-                      <p className="text-xs text-[#4A5A4A]">Format JPG atau PNG, maks. 8MB</p>
-                    </div>
-                  )}
-                </label>
-                {proofError && <p className="text-xs text-red-600">{proofError}</p>}
-              </div>
-            </div>
-
-            {/* Ringkasan Pembayaran */}
-            <div className="space-y-6">
-              <div className="bg-white rounded-xl border border-[#DDEADD] p-5 space-y-4 lg:sticky lg:top-6">
-                <h2 className="text-base font-bold text-[#1A1F1A]">
-                  Ringkasan Pembayaran
-                </h2>
-
-                <div className="p-3 rounded-lg bg-[#F7FAF7] border border-[#DDEADD]">
-                  <p className="text-xs text-[#4A5A4A]">Kursus</p>
-                  <p className="text-sm font-bold text-[#1A1F1A] mt-0.5">
-                    {courseData.title || 'Kursus'}
+          {/* Langkah 3 */}
+          <StepCard
+            id="step-proof"
+            index={3}
+            title="Unggah bukti transfer"
+            subtitle="Screenshot atau foto struk dari aplikasi bank / ATM."
+            done={steps[2].done}
+            highlight={highlightStep === 'proof'}
+          >
+            <input
+              ref={fileInputRef}
+              id={`${uid}-proof`}
+              type="file"
+              accept="image/png,image/jpeg"
+              onChange={(e) => acceptFile(e.target.files?.[0])}
+              className="sr-only"
+            />
+            {proofFile && previewUrl ? (
+              <div className="flex flex-col gap-4 rounded-2xl border border-[#DDEADD] bg-[#F7FAF7] p-3 sm:flex-row sm:items-center">
+                <img src={previewUrl} alt="Pratinjau bukti transfer" className="h-40 w-full rounded-xl border border-[#DDEADD] bg-white object-contain sm:w-40" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-[#1A4602]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Bukti siap dikirim
                   </p>
-                </div>
-
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowCoupon((v) => !v)}
-                    className="text-xs font-semibold text-[#587B18] hover:text-[#1A4602]"
-                  >
-                    {showCoupon ? 'Tutup kode kupon' : 'Punya kode kupon?'}
-                  </button>
-                  {showCoupon && (
-                    <div className="mt-2 space-y-1.5">
-                      <input
-                        type="text"
-                        placeholder="Masukkan kode kupon"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DDEADD] text-sm focus:outline-none focus:ring-2 focus:ring-[#587B18]"
-                      />
-                      {couponStatus.isValidating && (
-                        <p className="text-xs text-[#4A5A4A]">Memeriksa kupon...</p>
-                      )}
-                      {couponStatus.isValid && (
-                        <p className="text-xs text-[#587B18] font-medium">
-                          Kupon valid! Potongan {formatRupiah(couponStatus.discount)}
-                        </p>
-                      )}
-                      {couponStatus.error && (
-                        <p className="text-xs text-red-600">{couponStatus.error}</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2 text-sm pt-2 border-t border-[#DDEADD]">
-                  <div className="flex justify-between text-[#4A5A4A]">
-                    <span>Harga Normal</span>
-                    <span>{formatRupiah(pricing.originalPrice) || 'Rp0'}</span>
-                  </div>
-                  {pricing.courseDiscountAmount > 0 && (
-                    <div className="flex justify-between text-[#587B18]">
-                      <span>Diskon Kursus ({pricing.courseDiscountPct}%)</span>
-                      <span>-{formatRupiah(pricing.courseDiscountAmount)}</span>
-                    </div>
-                  )}
-                  {couponStatus.isValid && couponStatus.discount > 0 && (
-                    <div className="flex justify-between text-[#587B18]">
-                      <span>Diskon Kupon</span>
-                      <span>-{formatRupiah(couponStatus.discount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-bold text-base text-[#1A1F1A] pt-3 border-t border-[#DDEADD]">
-                    <span>Total Tagihan</span>
-                    <span>{formatRupiah(pricing.finalAmount, 'Gratis') || 'Rp0'}</span>
+                  <p className="mt-0.5 truncate text-xs text-[#4A5A4A]">
+                    {proofFile.name} · {formatFileSize(proofFile.size)}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <label
+                      htmlFor={`${uid}-proof`}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DDEADD] bg-white px-3 py-1.5 text-xs font-semibold text-[#587B18] hover:border-[#587B18]"
+                    >
+                      <ImageUp className="h-3.5 w-3.5" aria-hidden="true" /> Ganti
+                    </label>
+                    <button
+                      type="button"
+                      onClick={removeProof}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DDEADD] bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:border-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Hapus
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3 px-4 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold transition-colors disabled:opacity-60"
-                >
-                  {loading ? 'Mengirim Pembayaran...' : 'Kirim Bukti Pembayaran'}
-                </button>
               </div>
+            ) : (
+              <label
+                htmlFor={`${uid}-proof`}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragOver(true)
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragOver(false)
+                  acceptFile(e.dataTransfer.files?.[0])
+                }}
+                className={`flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${
+                  dragOver ? 'border-[#587B18] bg-[#F4F7EA]' : 'border-[#DDEADD] bg-[#F7FAF7] hover:border-[#9DB85A]'
+                }`}
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#587B18] shadow-sm">
+                  <ImageUp className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="mt-3 text-sm font-semibold text-[#1A1F1A]">Pilih gambar atau seret ke sini</span>
+                <span className="mt-0.5 text-xs text-[#4A5A4A]">JPG atau PNG, maksimal 8 MB</span>
+              </label>
+            )}
+            {proofError && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-600" role="alert">
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" /> {proofError}
+              </p>
+            )}
+            <ul className="mt-3 grid gap-1.5 text-xs text-[#4A5A4A] sm:grid-cols-3">
+              {['Nominal terlihat jelas', 'Tanggal & jam transfer', 'Rekening tujuan terbaca'].map((tip) => (
+                <li key={tip} className="flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[#587B18]" aria-hidden="true" /> {tip}
+                </li>
+              ))}
+            </ul>
+          </StepCard>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">{summaryCard}</aside>
+
+        {/* Bar bawah mobile */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DDEADD] bg-white px-4 py-3 shadow-[0_-4px_20px_rgba(26,70,2,0.08)] lg:hidden">
+          <div className="mx-auto flex max-w-[1200px] items-center gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] text-[#4A5A4A]">Total transfer</p>
+              <p className="text-lg font-extrabold text-[#1A4602]">{money(pricing.finalAmount)}</p>
             </div>
-          </form>
-        )}
-      </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold ${
+                allDone ? 'bg-[#587B18] text-white' : 'bg-[#DDEADD] text-[#1A4602]'
+              } disabled:opacity-70`}
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {submitLabel(steps, loading)}
+            </button>
+          </div>
+        </div>
+      </form>
 
       {errorModalMessage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-xl border border-[#DDEADD] max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-red-700 flex items-center gap-2">
-                <FiAlertCircle className="w-5 h-5" />
-                <span>Perhatian</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setErrorModalMessage('')}
-                className="p-1 text-[#4A5A4A] hover:bg-[#F7FAF7] rounded"
-              >
-                <FiX className="w-4 h-4" />
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F1A]/40 p-4" role="alertdialog" aria-modal="true">
+          <div className="w-full max-w-md space-y-4 rounded-[20px] border border-[#DDEADD] bg-white p-6">
+            <div className="flex items-center gap-2 text-base font-bold text-red-700">
+              <AlertCircle className="h-5 w-5" aria-hidden="true" /> Pembayaran belum terkirim
             </div>
             <p className="text-sm text-[#4A5A4A]">{errorModalMessage}</p>
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setErrorModalMessage('')}
-                className="px-4 py-2 rounded-lg bg-[#587B18] text-white text-sm font-semibold"
+                className="rounded-full bg-[#587B18] px-5 py-2 text-sm font-semibold text-white"
               >
                 Mengerti
               </button>
@@ -827,26 +1124,27 @@ const Payment: React.FC = () => {
       )}
 
       {showAlreadyPaidModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-xl border border-[#DDEADD] max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#1A1F1A]">
-              Pendaftaran Sudah Tercatat
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A1F1A]/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md space-y-4 rounded-[20px] border border-[#DDEADD] bg-white p-6">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0F7E0] text-[#587B18]">
+              <Receipt className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h3 className="text-lg font-bold text-[#1A1F1A]">Pembayaran kursus ini sudah tercatat</h3>
             <p className="text-sm text-[#4A5A4A]">
-              Anda sudah terdaftar atau memiliki pembayaran yang sedang diproses untuk kursus ini.
+              Anda sudah terdaftar atau punya pembayaran yang sedang diverifikasi untuk kursus ini, jadi tidak perlu membayar lagi.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => navigate('/transaksi')}
-                className="px-4 py-2 rounded-lg border border-[#DDEADD] text-sm font-medium text-[#4A5A4A]"
+                className="rounded-full border border-[#DDEADD] px-4 py-2 text-sm font-semibold text-[#4A5A4A]"
               >
                 Cek Transaksi
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/student/course')}
-                className="px-4 py-2 rounded-lg bg-[#587B18] text-white text-sm font-semibold"
+                className="rounded-full bg-[#587B18] px-4 py-2 text-sm font-semibold text-white"
               >
                 Ke Kursus Saya
               </button>
@@ -854,7 +1152,7 @@ const Payment: React.FC = () => {
           </div>
         </div>
       )}
-    </DashboardLayout>
+    </CheckoutLayout>
   )
 }
 

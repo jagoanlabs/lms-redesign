@@ -16,6 +16,8 @@ import AuthDivider from './AuthDivider'
 import AuthNotice from './AuthNotice'
 import type { GoogleNotice } from '../utils/googleAuthOutcome'
 import type { LoginFormState } from '../../../types/auth'
+import { toast } from 'react-toastify'
+import { resolvePostAuthTarget, type PostAuthTarget } from '../../../utils/checkoutRedirect'
 
 interface LoginFormProps {
   redirectUrl: string
@@ -42,6 +44,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [target, setTarget] = useState<PostAuthTarget | null>(null)
   const [form, setForm] = useState<LoginFormState>({ email: '', password: '' })
   const [remember, setRemember] = useState(
     () => localStorage.getItem('rememberMeChecked') === 'true',
@@ -120,6 +123,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
         throw new Error('Token tidak ditemukan dari response login')
       }
 
+      let resolvedRole = role || 'participant'
       persistAuthSession({
         id: mentor_id,
         name,
@@ -153,17 +157,22 @@ const LoginForm: React.FC<LoginFormProps> = ({
             token,
             is_approved,
           })
+          resolvedRole = finalRole || resolvedRole
         }
       } catch {
         // Fallback to login response data if getMe fails
       }
 
       localStorage.setItem('rememberMeChecked', remember ? 'true' : 'false')
+      // Tujuan menyesuaikan peran: mentor/admin tidak diteruskan ke halaman pembayaran peserta
+      const next = resolvePostAuthTarget(redirectUrl, resolvedRole)
+      if (next.blockedReason) toast.info(next.blockedReason)
+      setTarget(next)
       setSuccess(true)
 
       setTimeout(() => {
-        navigate(redirectUrl)
-      }, 1500)
+        navigate(next.to, { replace: true })
+      }, 1200)
     } catch (err: any) {
       let errorMessage = ''
       let errorType: 'general' | 'email' | 'password' = 'general'
@@ -236,11 +245,13 @@ const LoginForm: React.FC<LoginFormProps> = ({
           Login Berhasil!
         </h2>
         <p className="text-sm text-[#4A5A4A] mb-5">
-          Selamat datang kembali di Digital Agtech Indonesia.
+          {target?.to.startsWith('/student/payment/')
+            ? 'Anda sudah masuk. Kursus dan kupon pilihan Anda tetap tersimpan.'
+            : 'Selamat datang kembali di Digital Agtech Indonesia.'}
         </p>
         <div className="inline-flex items-center gap-2 text-xs font-medium text-[#587B18]">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Mengalihkan ke dashboard...
+          {target?.label || 'Mengalihkan ke dashboard…'}
         </div>
       </div>
     )

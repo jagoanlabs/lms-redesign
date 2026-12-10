@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { resolvePostAuthTarget, type PostAuthTarget } from '../../../utils/checkoutRedirect'
 import {
   Mail,
   Lock,
@@ -37,6 +39,8 @@ interface RegisterFormProps {
   onSwitchToLogin: () => void
   notice?: GoogleNotice | null
   initialEmail?: string
+  /** Tujuan eksplisit (mis. pembayaran kursus); peserta baru langsung diteruskan ke sana. */
+  redirectUrl?: string | null
 }
 
 const checkPasswordStrength = (password: string): number => {
@@ -57,7 +61,10 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
   onSwitchToLogin,
   notice,
   initialEmail = '',
+  redirectUrl = null,
 }) => {
+  const navigate = useNavigate()
+  const [continueTarget, setContinueTarget] = useState<PostAuthTarget | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [form, setForm] = useState<Omit<RegisterFormState, 'role'>>({
@@ -206,11 +213,22 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
         })
       }
 
+      // API register sudah mengembalikan token login: peserta yang datang dari alur beli kursus
+      // langsung diteruskan (tanpa login ulang). Selain itu tetap ke tab Masuk seperti sebelumnya.
+      const next =
+        token && String(userRole).toLowerCase() === 'participant' && redirectUrl
+          ? resolvePostAuthTarget(redirectUrl, userRole)
+          : null
+      setContinueTarget(next)
       setSuccess(true)
       setTimeout(() => {
+        if (next) {
+          navigate(next.to, { replace: true })
+          return
+        }
         setSuccess(false)
         onSwitchToLogin()
-      }, 2000)
+      }, next ? 1500 : 2000)
     } catch (err: any) {
       if (err?.response?.status === 422) {
         if (err?.response?.data?.errors) {
@@ -277,11 +295,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
           Registrasi Berhasil!
         </h2>
         <p className="text-sm text-[#4A5A4A] mb-5">
-          Akun Anda telah berhasil dibuat. Mengalihkan ke halaman login...
+          {continueTarget
+            ? 'Akun Anda sudah dibuat dan Anda otomatis masuk.'
+            : 'Akun Anda telah berhasil dibuat. Mengalihkan ke halaman login...'}
         </p>
         <div className="inline-flex items-center gap-2 text-xs font-medium text-[#587B18]">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Mengarahkan...
+          {continueTarget ? continueTarget.label : 'Mengarahkan...'}
         </div>
       </div>
     )
