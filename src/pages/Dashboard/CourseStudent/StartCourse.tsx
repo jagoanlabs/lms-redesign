@@ -24,6 +24,10 @@ import getAssetUrl from '../../../utils/url/getAssetUrl'
 import { useLearningHeartbeat } from '../../../hooks/useLearningHeartbeat'
 import BottomBar, { CourseLectureItem, CourseSectionItem } from './BottomBar'
 import RightBarCourse, { CompletedLectureRef } from './RightBarCourse'
+import { useQueryClient } from '@tanstack/react-query'
+import { learningTargetKeys, useCourseTargets } from '../../../hooks/queries/learningTargets'
+import TargetPlanner from './targets/TargetPlanner'
+import TargetBar from './targets/TargetBar'
 
 interface PendingCompletion {
   sub_chapter_id: number | string
@@ -71,6 +75,15 @@ const StartCourse: React.FC = () => {
   const [reviewComment, setReviewComment] = useState('')
   const [isSubmittingReview, setIsSubmittingReview] = useState(false)
   const [reviewSubmitted, setReviewSubmitted] = useState(false)
+  const [showTargets, setShowTargets] = useState(false)
+  const targetsQuery = useCourseTargets(id)
+  const queryClient = useQueryClient()
+  // Penyelesaian materi memakai client axios sendiri, jadi status target disegarkan manual
+  const refreshTargets = useCallback(() => queryClient.invalidateQueries({ queryKey: learningTargetKeys.all }), [queryClient])
+  const targetsByChapter = useMemo(
+    () => Object.fromEntries((targetsQuery.data?.chapters ?? []).map((c) => [c.chapter_id, c])),
+    [targetsQuery.data],
+  )
 
   useEffect(() => {
     const onResize = () => setIsSidebarOpen(window.innerWidth >= 1024)
@@ -216,6 +229,7 @@ const StartCourse: React.FC = () => {
         const result = (await completeSubChapterWithTime(targetLecture.id)) as {
           data?: { new_certificate?: { id: string; certificate_number: string } }
         } | null
+        refreshTargets()
         const certificate = result?.data?.new_certificate
         if (certificate?.id) {
           toast.success(
@@ -240,7 +254,7 @@ const StartCourse: React.FC = () => {
         ])
       }
     },
-    [navigate],
+    [navigate, refreshTargets],
   )
 
   useEffect(() => {
@@ -273,6 +287,7 @@ const StartCourse: React.FC = () => {
       }
       setPendingCompletions([])
       setErrorCount(0)
+      refreshTargets()
     } catch {
       const nextCount = errorCount + 1
       setErrorCount(nextCount)
@@ -280,7 +295,7 @@ const StartCourse: React.FC = () => {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingCompletions, autoSaveDisabled, errorCount])
+  }, [pendingCompletions, autoSaveDisabled, errorCount, refreshTargets])
 
   const handleBackToDashboard = async () => {
     try {
@@ -356,6 +371,10 @@ const StartCourse: React.FC = () => {
             flushActivity()
           }}
         />
+      )}
+
+      {!isFullscreen && targetsQuery.data && (
+        <TargetBar data={targetsQuery.data} activeChapterId={section?.id} onOpen={() => setShowTargets(true)} />
       )}
 
       {(isSaving || autoSaveDisabled) && (
@@ -550,6 +569,8 @@ const StartCourse: React.FC = () => {
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           onLectureComplete={handleLectureComplete}
+          targets={targetsByChapter}
+          onOpenTargets={targetsQuery.data ? () => setShowTargets(true) : undefined}
         />
       </div>
 
@@ -661,6 +682,9 @@ const StartCourse: React.FC = () => {
             )}
           </div>
         </div>
+      )}
+      {showTargets && targetsQuery.data && id && (
+        <TargetPlanner courseId={id} data={targetsQuery.data} activeChapterId={section?.id} onClose={() => setShowTargets(false)} />
       )}
     </div>
   )
