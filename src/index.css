@@ -467,3 +467,46 @@
     animation: none;
   }
 }
+/* ---------- Cetak sertifikat (Unduh PDF lewat dialog cetak browser) ---------- */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body.printing-certificate * {
+    visibility: hidden !important;
+  }
+  body.printing-certificate .certificate-print-area,
+  body.printing-certificate .certificate-print-area * {
+    visibility: visible !important;
+  }
+  body.printing-certificate .certificate-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  body.printing-certificate .certificate-sizer {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing-certificate .certificate-scale {
+    position: static !important;
+    transform: none !important;
+  }
+  body.printing-certificate .certificate-document {
+    width: 297mm !important;
+    height: 210mm !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
