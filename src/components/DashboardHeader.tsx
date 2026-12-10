@@ -33,6 +33,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/subcategories': 'Subkategori',
   '/languages': 'Bahasa',
   '/user-management': 'Kelola Pengguna',
+  '/students': 'Siswa',
   '/system-components': 'Komponen Situs',
   '/resources': 'Materi Pendukung',
   '/enrollment-dashboard': 'Pendaftaran',

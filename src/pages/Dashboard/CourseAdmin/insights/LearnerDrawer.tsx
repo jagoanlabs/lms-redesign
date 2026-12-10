@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import {
   Award,
   CalendarCheck,
@@ -13,6 +14,7 @@ import {
   Loader2,
   Star,
   Timer,
+  UserRound,
   X,
 } from 'lucide-react'
 import { useLearnerDetail } from '../../../../hooks/queries/courseInsights'
@@ -26,14 +28,18 @@ interface LearnerDrawerProps {
   onPrev?: () => void
   onNext?: () => void
   onClose: () => void
+  /** Judul panel; bawaan nama & email peserta. Halaman Siswa memakainya untuk judul kursus. */
+  heading?: { title: string; subtitle?: string | null }
+  /** Kata untuk tombol navigasi, mis. "Peserta" atau "Kursus". */
+  itemLabel?: string
 }
 
-export default function LearnerDrawer({ courseId, learner, position, onPrev, onNext, onClose }: LearnerDrawerProps) {
+export default function LearnerDrawer({ courseId, learner, position, onPrev, onNext, onClose, heading, itemLabel = 'Peserta' }: LearnerDrawerProps) {
   const { data, isLoading, error } = useLearnerDetail(courseId, learner.participant_id)
   const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({})
   const now = new Date()
 
-  useEffect(() => setOpenChapters({}), [learner.participant_id])
+  useEffect(() => setOpenChapters({}), [learner.participant_id, courseId])
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -71,21 +77,21 @@ export default function LearnerDrawer({ courseId, learner, position, onPrev, onN
       <aside className="animate-drawer-in relative flex h-full w-full max-w-[600px] flex-col bg-white shadow-2xl">
         <header className="flex items-center gap-3 border-b border-[#DDEADD] px-5 py-3.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F0F7E0] text-sm font-bold text-[#1A4602]">
-            {initials(row.name)}
+            {initials(heading?.title ?? row.name)}
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="learner-title" className="truncate text-base font-bold text-[#1A1F1A]">
-              {row.name}
+              {heading?.title ?? row.name}
             </h2>
-            <p className="truncate text-xs text-[#4A5A4A]">{row.email}</p>
+            <p className="truncate text-xs text-[#4A5A4A]">{heading ? heading.subtitle : row.email}</p>
           </div>
           <span className="hidden text-xs text-[#4A5A4A] sm:inline">
             {position.index + 1} dari {position.total}
           </span>
-          <button type="button" onClick={onPrev} disabled={!onPrev} className="rounded-lg p-2 text-[#4A5A4A] hover:bg-[#F7FAF7] disabled:opacity-30" aria-label="Peserta sebelumnya" title="Sebelumnya (←)">
+          <button type="button" onClick={onPrev} disabled={!onPrev} className="rounded-lg p-2 text-[#4A5A4A] hover:bg-[#F7FAF7] disabled:opacity-30" aria-label={`${itemLabel} sebelumnya`} title="Sebelumnya (←)">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" onClick={onNext} disabled={!onNext} className="rounded-lg p-2 text-[#4A5A4A] hover:bg-[#F7FAF7] disabled:opacity-30" aria-label="Peserta berikutnya" title="Berikutnya (→)">
+          <button type="button" onClick={onNext} disabled={!onNext} className="rounded-lg p-2 text-[#4A5A4A] hover:bg-[#F7FAF7] disabled:opacity-30" aria-label={`${itemLabel} berikutnya`} title="Berikutnya (→)">
             <ChevronRight className="h-4 w-4" />
           </button>
           <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#4A5A4A] hover:bg-[#F7FAF7]" aria-label="Tutup" title="Tutup (Esc)">
@@ -110,6 +116,16 @@ export default function LearnerDrawer({ courseId, learner, position, onPrev, onN
               <div className="h-full rounded-full bg-[#587B18] transition-all" style={{ width: `${row.progress}%` }} />
             </div>
           </div>
+
+          {!heading && (
+            <Link
+              to={`/students/${row.participant_id}`}
+              className="flex items-center gap-2 rounded-xl border border-[#DDEADD] px-3 py-2 text-sm font-semibold text-[#587B18] hover:bg-[#F7FAF7]"
+            >
+              <UserRound className="h-4 w-4" aria-hidden="true" /> Lihat performa siswa ini di semua kursus
+              <ChevronRight className="ml-auto h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
 
           <dl className="grid grid-cols-2 gap-3">
             {facts.map(({ Icon, label, value, sub }) => (
