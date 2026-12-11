@@ -9,7 +9,7 @@
 
 import { PRIVATE_PATHS } from './src/utils/seoPaths.js'
 
-export const DEFAULT_SITE_URL = 'https://lms.jagoanindonesia.com'
+export const DEFAULT_SITE_URL = 'https://lmsagtech.jagoanindonesia.com'
 
 export function resolveSiteUrl(env) {
   const raw = env.VITE_SITE_URL || (env.DOMAIN ? `https://${env.DOMAIN}` : DEFAULT_SITE_URL)
