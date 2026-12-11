@@ -1,12 +1,12 @@
 ﻿import React, { useState, useEffect } from 'react'
-import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaCheckCircle, FaClock, FaLightbulb, FaRandom } from 'react-icons/fa'
+import { FaVideo, FaFileAlt, FaFilePdf, FaImages, FaFileAudio, FaTimes, FaChalkboardTeacher, FaQuestionCircle, FaTasks, FaCheckCircle, FaClock, FaLightbulb, FaRandom, FaFileUpload, FaBalanceScale, FaCommentDots, FaCalendarAlt } from 'react-icons/fa'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 
 const SUBCHAPTER_TYPES = [
   { id: 'lecture', label: 'Materi', icon: FaChalkboardTeacher, description: 'Video, artikel, slide presentasi, atau audio', available: true },
   { id: 'quiz', label: 'Kuis', icon: FaQuestionCircle, description: 'Pilihan ganda, banyak jawaban, benar/salah', available: true },
-  { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Penugasan atau proyek', available: false }
+  { id: 'tugas', label: 'Tugas', icon: FaTasks, description: 'Berkas, tautan, atau teks yang dinilai mentor', available: true }
 ]
 
 const CONTENT_TYPES = [
@@ -35,13 +35,14 @@ const quillFormats = [
 ]
 
 /**
- * @param {{ isOpen: boolean, onClose: () => void, onSubmit: Function, onStartQuiz?: Function, initialData?: any, chapterId?: any, showError?: Function }} props
+ * @param {{ isOpen: boolean, onClose: () => void, onSubmit: Function, onStartQuiz?: Function, onStartAssignment?: Function, initialData?: any, chapterId?: any, showError?: Function }} props
  */
 const SubchapterForm = ({
   isOpen,
   onClose,
   onSubmit,
   onStartQuiz,
+  onStartAssignment,
   initialData = null,
   chapterId,
   showError
@@ -96,7 +97,7 @@ const SubchapterForm = ({
       newErrors.subchapter_type = 'Pilih jenis materi'
     }
 
-    if (formData.subchapter_type === 'quiz') {
+    if (formData.subchapter_type === 'quiz' || formData.subchapter_type === 'tugas') {
       setErrors(newErrors)
       return Object.keys(newErrors).length === 0
     }
@@ -139,6 +140,10 @@ const SubchapterForm = ({
     if (formData.subchapter_type === 'quiz') {
       // Kuis disusun di penyusun kuis; materi baru dibuat saat kuis disimpan
       onStartQuiz?.({ title: formData.title.trim(), description: formData.description, chapterId })
+      return
+    }
+    if (formData.subchapter_type === 'tugas') {
+      onStartAssignment?.({ title: formData.title.trim(), description: formData.description, chapterId })
       return
     }
 
@@ -365,8 +370,24 @@ const SubchapterForm = ({
               </div>
             )}
 
+            {formData.subchapter_type === 'tugas' && (
+              <div className="rounded-lg border border-[#D6DFBD] bg-[#F4F7EA] p-4">
+                <p className="text-sm font-semibold text-[#1A4602]">Langkah berikutnya: atur tugas</p>
+                <p className="mt-1 text-sm text-[#4A5A4A]">
+                  Setelah klik <b>Lanjut atur tugas</b>, tulis instruksi dan tentukan cara pengumpulan, tenggat, serta nilai lulus.
+                </p>
+                <ul className="mt-3 grid gap-2 text-xs text-[#1A1F1A] sm:grid-cols-2">
+                  <li className="flex items-center gap-2"><FaFileUpload className="h-3.5 w-3.5 text-[#587B18]" /> Berkas, tautan, atau jawaban teks</li>
+                  <li className="flex items-center gap-2"><FaCalendarAlt className="h-3.5 w-3.5 text-[#587B18]" /> Tenggat & penanda terlambat</li>
+                  <li className="flex items-center gap-2"><FaBalanceScale className="h-3.5 w-3.5 text-[#587B18]" /> Rubrik penilaian per kriteria</li>
+                  <li className="flex items-center gap-2"><FaCommentDots className="h-3.5 w-3.5 text-[#587B18]" /> Nilai, catatan & permintaan revisi</li>
+                </ul>
+                <p className="mt-3 text-xs text-[#4A5A4A]">Peserta yang dinilai lulus otomatis menyelesaikan materi ini.</p>
+              </div>
+            )}
+
             {/* Content Type Selection */}
-            {formData.subchapter_type !== 'quiz' && (
+            {formData.subchapter_type !== 'quiz' && formData.subchapter_type !== 'tugas' && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-3">
                 Tipe Konten *
@@ -517,7 +538,7 @@ const SubchapterForm = ({
                     Menyimpan...
                   </>
                 ) : (
-                  initialData ? 'Simpan Perubahan' : formData.subchapter_type === 'quiz' ? 'Lanjut susun soal' : 'Simpan Materi'
+                  initialData ? 'Simpan Perubahan' : formData.subchapter_type === 'quiz' ? 'Lanjut susun soal' : formData.subchapter_type === 'tugas' ? 'Lanjut atur tugas' : 'Simpan Materi'
                 )}
               </button>
             </div>

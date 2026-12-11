@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, ChevronUp, FileText, Headphones, ListChecks, Presentation, FileType2, PlayCircle } from 'lucide-react'
+import { ChevronDown, ChevronUp, ClipboardList, FileText, Headphones, ListChecks, Presentation, FileType2, PlayCircle } from 'lucide-react'
 import { BASE_URL } from '../../../../../utils/api/config/baseApi'
 
 /** Metadata tipe konten materi: label Bahasa Indonesia + ikon. */
@@ -10,6 +10,7 @@ export const CONTENT_TYPES = {
   text: { label: 'Artikel', icon: FileText },
   audio: { label: 'Audio', icon: Headphones },
   quiz: { label: 'Kuis', icon: ListChecks },
+  assignment: { label: 'Tugas', icon: ClipboardList },
 }
 
 export const getContentTypeMeta = (type) =>
@@ -30,6 +31,7 @@ export const hasContent = (sub) => {
     case 'audio':
       return !!str(sub.content_file)
     case 'quiz':
+    case 'assignment':
       // Kuis hanya bisa disimpan dengan minimal satu soal
       return true
     default:

@@ -23,6 +23,8 @@ export const NOTIFICATION_TYPES = {
   newMentor: 'App\\Notifications\\NewMentorRegister',
   newEnrollment: 'App\\Notifications\\NewEnrollment',
   enrollmentStatus: 'App\\Notifications\\StatusEnrollment',
+  assignmentSubmitted: 'App\\Notifications\\AssignmentSubmitted',
+  assignmentReviewed: 'App\\Notifications\\AssignmentReviewed',
 } as const
 
 /** Badge dan halaman Notifikasi menyegarkan data tiap 30 detik. */
@@ -37,7 +39,7 @@ export function countUnread(list: NotificationRecord[]): number {
   return list.filter((n) => !n.read_at).length
 }
 
-export type NotificationKind = 'mentor' | 'enrollment' | 'status' | 'other'
+export type NotificationKind = 'mentor' | 'enrollment' | 'status' | 'assignment' | 'other'
 
 export interface NotificationView {
   kind: NotificationKind
@@ -47,6 +49,8 @@ export interface NotificationView {
   body?: string
   /** Halaman yang dibuka tombol "Lihat"; kosong bila tidak ada tujuan. */
   link?: string
+  /** State router untuk tautan, mis. kursus yang dibuka di halaman kurikulum. */
+  linkState?: Record<string, unknown>
   tone: 'warning' | 'success' | 'danger' | 'neutral'
 }
 
@@ -93,6 +97,39 @@ export function describeNotification(n: NotificationRecord): NotificationView {
       body: text(data.message) || undefined,
       link: approved ? '/student/course' : '/transaksi',
       tone: approved ? 'success' : 'danger',
+    }
+  }
+  if (n.type === NOTIFICATION_TYPES.assignmentSubmitted) {
+    const participant = text(data.participant_name) || 'Peserta'
+    const title = text(data.assignment_title) || 'tugas'
+    const course = text(data.course_name)
+    const attempt = Number(data.attempt) || 1
+    const extras = [course, attempt > 1 ? `kiriman ke-${attempt}` : '', data.is_late ? 'terlambat' : ''].filter(Boolean)
+    return {
+      kind: 'assignment',
+      label: 'Tugas Masuk',
+      title: `${participant} mengirim tugas "${title}"`,
+      body: extras.length ? `${extras.join(' · ')} · menunggu dinilai` : 'Menunggu dinilai',
+      link: text(data.sub_chapter_id) ? `/plan-course/curriculum?review=${text(data.sub_chapter_id)}` : '/plan-course/curriculum',
+      linkState: text(data.course_id) ? { course: { id: text(data.course_id), title: course } } : undefined,
+      tone: data.is_late ? 'warning' : 'neutral',
+    }
+  }
+  if (n.type === NOTIFICATION_TYPES.assignmentReviewed) {
+    const title = text(data.assignment_title) || 'Tugas'
+    const status = data.status
+    return {
+      kind: 'assignment',
+      label: status === 'passed' ? 'Tugas Lulus' : status === 'revision' ? 'Perlu Revisi' : 'Tugas Dinilai',
+      title:
+        status === 'revision'
+          ? `Tugas "${title}" perlu direvisi`
+          : `Tugas "${title}" dinilai${typeof data.score === 'number' ? `: ${data.score}` : ''}`,
+      body: [text(data.course_name), status === 'passed' ? 'Lulus, materi selesai' : status === 'failed' ? 'Belum mencapai nilai lulus' : status === 'revision' ? 'Baca catatan mentor lalu kirim ulang' : '']
+        .filter(Boolean)
+        .join(' · ') || undefined,
+      link: text(data.course_id) ? `/student/course/${text(data.course_id)}` : '/student/course',
+      tone: status === 'passed' ? 'success' : status === 'failed' ? 'danger' : 'warning',
     }
   }
   return {

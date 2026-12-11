@@ -29,6 +29,7 @@ import {
   resolveFileUrl,
 } from './CurriculumUi'
 import QuizSummary from './QuizSummary'
+import AssignmentSummary from './AssignmentSummary'
 
 const quillModules = {
   toolbar: [
@@ -216,7 +217,16 @@ const PdfPreview = ({ file, link, title }) => {
   )
 }
 
-const ContentPreview = ({ sub, onEditQuiz }) => {
+const ContentPreview = ({ sub, onEditQuiz, onEditAssignment, onReviewAssignment }) => {
+  if (sub.content_type === 'assignment') {
+    return isPersisted(sub.id) ? (
+      <AssignmentSummary
+        subChapterId={sub.id}
+        onEdit={onEditAssignment ? () => onEditAssignment(sub) : undefined}
+        onReview={onReviewAssignment ? () => onReviewAssignment(sub) : undefined}
+      />
+    ) : null
+  }
   if (sub.content_type === 'quiz') {
     return isPersisted(sub.id) ? <QuizSummary subChapterId={sub.id} onEdit={onEditQuiz ? () => onEditQuiz(sub) : undefined} /> : null
   }
@@ -274,6 +284,8 @@ const SubchapterCard = ({
   onMoveUp,
   onMoveDown,
   onEditQuiz,
+  onEditAssignment,
+  onReviewAssignment,
   isFirst,
   isLast,
   reorderDisabled,
@@ -296,6 +308,7 @@ const SubchapterCard = ({
   const TypeIcon = meta.icon
   const filled = hasContent(subchapter)
   const isQuiz = subchapter.content_type === 'quiz'
+  const isAssignment = subchapter.content_type === 'assignment'
   const isPreview = !!subchapter.is_preview
   const resources = subchapter.resources || []
   const descText = stripHtml(subchapter.description)
@@ -494,8 +507,14 @@ const SubchapterCard = ({
               <Paperclip className="h-4 w-4" />
             </IconButton>
             <IconButton
-              label={isQuiz && onEditQuiz ? 'Ubah kuis' : 'Ubah judul & deskripsi'}
-              onClick={() => (isQuiz && onEditQuiz ? onEditQuiz(subchapter) : setIsEditing(true))}
+              label={isQuiz && onEditQuiz ? 'Ubah kuis' : isAssignment && onEditAssignment ? 'Ubah tugas' : 'Ubah judul & deskripsi'}
+              onClick={() =>
+                isQuiz && onEditQuiz
+                  ? onEditQuiz(subchapter)
+                  : isAssignment && onEditAssignment
+                    ? onEditAssignment(subchapter)
+                    : setIsEditing(true)
+              }
             >
               <Pencil className="h-4 w-4" />
             </IconButton>
@@ -515,7 +534,12 @@ const SubchapterCard = ({
         <div id={contentId} className="space-y-3 border-t border-[#EEF3EE] px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pl-[88px]">
           <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">Konten</p>
-            <ContentPreview sub={subchapter} onEditQuiz={onEditQuiz} />
+            <ContentPreview
+              sub={subchapter}
+              onEditQuiz={onEditQuiz}
+              onEditAssignment={onEditAssignment}
+              onReviewAssignment={onReviewAssignment}
+            />
           </div>
 
           {resources.length > 0 && (

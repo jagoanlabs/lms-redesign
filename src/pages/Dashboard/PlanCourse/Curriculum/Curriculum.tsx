@@ -25,6 +25,8 @@ import ResourceModal from './components/ResourceModal'
 import SubchapterCard from './components/SubchapterCard'
 import SubchapterForm from './components/SubchapterForm'
 import QuizBuilder from './components/QuizBuilder'
+import AssignmentBuilder from './components/AssignmentBuilder'
+import AssignmentReview from './components/AssignmentReview'
 import { useCurriculumManager } from './hooks/useCurriculumManager'
 
 interface SubchapterItem {
@@ -51,7 +53,7 @@ const GUIDE_STEPS = [
   {
     icon: ListVideo,
     title: 'Tambah materi',
-    text: 'Isi tiap chapter dengan video, PDF, artikel, audio, atau kuis untuk menguji pemahaman.',
+    text: 'Isi tiap chapter dengan video, PDF, artikel, audio, kuis, atau tugas praktik yang Anda nilai.',
   },
   {
     icon: Globe,
@@ -133,6 +135,8 @@ const Curriculum: React.FC = () => {
   const [showSubchapterForm, setShowSubchapterForm] = useState(false)
   const [showResourceModal, setShowResourceModal] = useState(false)
   const [editingSubchapter, setEditingSubchapter] = useState<SubchapterItem | null>(null)
+  const [assignmentDraft, setAssignmentDraft] = useState<{ chapterId?: string | number | null; subChapterId?: string | number; title?: string; description?: string } | null>(null)
+  const [reviewId, setReviewId] = useState<string | number | null>(() => new URLSearchParams(window.location.search).get('review'))
   const [quizDraft, setQuizDraft] = useState<{ chapterId?: string | number | null; subChapterId?: string | number; title?: string; description?: string } | null>(null)
   const [selectedChapterId, setSelectedChapterId] = useState<string | number | null>(null)
   const [selectedSubchapterId, setSelectedSubchapterId] = useState<string | number | null>(null)
@@ -520,7 +524,7 @@ const Curriculum: React.FC = () => {
                       <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[#DDEADD] bg-[#F7FAF7] px-4 py-6 text-center">
                         <p className="text-sm font-semibold text-[#1A1F1A]">Chapter ini belum punya materi</p>
                         <p className="max-w-sm text-xs text-[#4A5A4A]">
-                          Tambahkan video, PDF, artikel, audio, atau kuis. Materi baru akan muncul di urutan paling bawah.
+                          Tambahkan video, PDF, artikel, audio, kuis, atau tugas. Materi baru akan muncul di urutan paling bawah.
                         </p>
                         <Button
                           type="button"
@@ -549,6 +553,8 @@ const Curriculum: React.FC = () => {
                             }}
                             onDeleteResource={handleDeleteResource}
                             onEditQuiz={(sub: SubchapterItem) => setQuizDraft({ subChapterId: sub.id })}
+                            onEditAssignment={(sub: SubchapterItem) => setAssignmentDraft({ subChapterId: sub.id })}
+                            onReviewAssignment={(sub: SubchapterItem) => setReviewId(sub.id)}
                             onMoveUp={(id: string | number) => handleMoveSubchapter(id, -1)}
                             onMoveDown={(id: string | number) => handleMoveSubchapter(id, 1)}
                             isFirst={subIndex === 0}
@@ -578,6 +584,40 @@ const Curriculum: React.FC = () => {
             onStartQuiz={(draft: { title: string; description: string; chapterId: string | number | null }) => {
               setShowSubchapterForm(false)
               setQuizDraft(draft)
+            }}
+            onStartAssignment={(draft: { title: string; description: string; chapterId: string | number | null }) => {
+              setShowSubchapterForm(false)
+              setAssignmentDraft(draft)
+            }}
+          />
+
+          <AssignmentBuilder
+            open={assignmentDraft !== null}
+            chapterId={assignmentDraft?.chapterId}
+            subChapterId={assignmentDraft?.subChapterId}
+            initialTitle={assignmentDraft?.title}
+            initialDescription={assignmentDraft?.description}
+            onClose={() => {
+              setAssignmentDraft(null)
+              setSelectedChapterId(null)
+            }}
+            onSaved={async (data) => {
+              await fetchChapters()
+              if (!isChapterExpanded(data.sub_chapter.chapter_id)) toggleChapterExpansion(data.sub_chapter.chapter_id)
+            }}
+          />
+
+          <AssignmentReview
+            open={reviewId !== null}
+            subChapterId={reviewId}
+            onClose={() => {
+              setReviewId(null)
+              // Hapus ?review= dari URL agar tidak terbuka lagi saat dimuat ulang
+              const url = new URL(window.location.href)
+              if (url.searchParams.has('review')) {
+                url.searchParams.delete('review')
+                window.history.replaceState(window.history.state, '', url.pathname + url.search)
+              }
             }}
           />
 
