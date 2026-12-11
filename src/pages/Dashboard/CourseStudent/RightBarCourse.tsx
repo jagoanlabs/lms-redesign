@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react'
 import { IoChevronForward, IoClose } from 'react-icons/io5'
-import { FiCheck, FiDownload, FiFileText, FiPlayCircle } from 'react-icons/fi'
-import { ClipboardList, ListChecks, Target } from 'lucide-react'
+import { FiCheck } from 'react-icons/fi'
+import { BookOpen, ClipboardList, Paperclip, FileText, Headphones, ListChecks, PlayCircle, Target, type LucideIcon } from 'lucide-react'
+import { LECTURE_KIND_LABEL, lectureKind, type LectureKind } from './protection/contentProtection'
+
+const KIND_ICON: Record<LectureKind, LucideIcon> = {
+  video: PlayCircle,
+  document: FileText,
+  audio: Headphones,
+  reading: BookOpen,
+  quiz: ListChecks,
+  assignment: ClipboardList,
+}
 import { CourseLectureItem, CourseSectionItem } from './BottomBar'
 import TargetChip from './targets/TargetChip'
 import type { TargetChapter } from './targets/targetUtils'
@@ -31,14 +41,6 @@ export interface RightBarCourseProps {
   onOpenTargets?: () => void
 }
 
-function resolveFileUrl(path?: string): string {
-  if (!path) return ''
-  if (/^https?:\/\//i.test(path)) return path
-  const clean = path.startsWith('/') ? path : `/${path}`
-  const base = import.meta.env.VITE_FILE_BASE_URL || window.location.origin
-  return new URL(clean, base).href
-}
-
 const RightBarCourse: React.FC<RightBarCourseProps> = ({
   sections = [],
   activeSection = 0,
@@ -53,7 +55,6 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
   onOpenTargets,
 }) => {
   const [openSections, setOpenSections] = useState<number[]>([activeSection])
-  const [openResourceKey, setOpenResourceKey] = useState<string | null>(null)
 
   useEffect(() => {
     setOpenSections((prev) =>
@@ -71,13 +72,6 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
     completedLectures.some(
       (c) => c.section === sectionIdx && c.lecture === lectureIdx,
     )
-
-  const handleDownloadResource = (res: Record<string, unknown>) => {
-    const rawUrl = String(res.file_url || res.url || res.link || '')
-    const url = resolveFileUrl(rawUrl)
-    if (!url) return
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
 
   if (!isSidebarOpen) return null
 
@@ -147,9 +141,8 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                   {sec.lectures.map((lec, lIdx) => {
                     const active = activeSection === sIdx && activeLecture === lIdx
                     const completed = isCompleted(sIdx, lIdx)
-                    const resourceKey = `${sIdx}-${lIdx}`
-                    const hasResources =
-                      Array.isArray(lec.resources) && lec.resources.length > 0
+                    const kind = lectureKind(lec)
+                    const KindIcon = KIND_ICON[kind]
 
                     return (
                       <div
@@ -200,65 +193,17 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                               {lec.title}
                             </p>
                             <span className="inline-flex items-center gap-1 text-[10px] text-[#4A5A4A] mt-0.5">
-                              {lec.originalContentType === 'quiz' ? (
-                                <>
-                                  <ListChecks className="w-3 h-3 text-[#587B18]" />
-                                  <span>Kuis</span>
-                                </>
-                              ) : lec.originalContentType === 'assignment' ? (
-                                <>
-                                  <ClipboardList className="w-3 h-3 text-[#587B18]" />
-                                  <span>Tugas</span>
-                                </>
-                              ) : lec.videoUrl ? (
-                                <>
-                                  <FiPlayCircle className="w-3 h-3 text-[#587B18]" />
-                                  <span>Video</span>
-                                </>
-                              ) : (
-                                <>
-                                  <FiFileText className="w-3 h-3 text-[#587B18]" />
-                                  <span>Materi</span>
-                                </>
+                              <KindIcon className="w-3 h-3 text-[#587B18]" />
+                              <span>{LECTURE_KIND_LABEL[kind]}</span>
+                              {(lec.resources?.length ?? 0) > 0 && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-[#F4F7EA] px-1 text-[#1A4602]" title={`${lec.resources?.length} lampiran unduhan`}>
+                                  <Paperclip className="h-2.5 w-2.5" /> {lec.resources?.length}
+                                </span>
                               )}
                             </span>
                           </button>
                         </div>
 
-                        {hasResources && (
-                          <div className="mt-2 pl-6">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenResourceKey(
-                                  openResourceKey === resourceKey ? null : resourceKey,
-                                )
-                              }
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#DDEADD] bg-white text-[11px] font-medium text-[#1A4602] hover:bg-[#F0F7E0]"
-                            >
-                              <FiDownload className="w-3 h-3" />
-                              <span>Resource ({lec.resources?.length})</span>
-                            </button>
-
-                            {openResourceKey === resourceKey && (
-                              <div className="mt-1.5 space-y-1">
-                                {lec.resources?.map((res, rIdx) => (
-                                  <button
-                                    key={rIdx}
-                                    type="button"
-                                    onClick={() => handleDownloadResource(res)}
-                                    className="w-full text-left px-2.5 py-1.5 rounded bg-white border border-[#DDEADD] text-[11px] text-[#1A1F1A] hover:bg-[#F0F7E0] truncate flex items-center justify-between gap-2"
-                                  >
-                                    <span className="truncate">
-                                      {String(res.title || res.file_name || `File ${rIdx + 1}`)}
-                                    </span>
-                                    <FiDownload className="w-3 h-3 text-[#587B18] shrink-0" />
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                     )
                   })}

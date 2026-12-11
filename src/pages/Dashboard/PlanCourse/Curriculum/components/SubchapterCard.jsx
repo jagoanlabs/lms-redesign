@@ -29,6 +29,7 @@ import {
   resolveFileUrl,
 } from './CurriculumUi'
 import QuizSummary from './QuizSummary'
+import AttachmentList from '../../../../../components/attachments/AttachmentList'
 import AssignmentSummary from './AssignmentSummary'
 
 const quillModules = {
@@ -54,11 +55,7 @@ const hostOf = (url) => {
   }
 }
 
-const isImageUrl = (url) => /\.(jpe?g|png|gif|webp)(\?|$)/i.test(url || '')
-const isVideoUrl = (url) => /youtube\.com|youtu\.be|vimeo\.com/i.test(url || '')
 
-const resourceUrl = (resource) =>
-  resource.file_type === 'link' ? resource.link : resolveFileUrl(resource.file_path)
 
 /* ---------- Pratinjau konten ---------- */
 
@@ -295,7 +292,6 @@ const SubchapterCard = ({
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
   const [editTitle, setEditTitle] = useState(subchapter.title || '')
   const [editDescription, setEditDescription] = useState(subchapter.description || '')
-  const [previewResource, setPreviewResource] = useState(null)
   const [togglingPreview, setTogglingPreview] = useState(false)
 
   useEffect(() => {
@@ -542,94 +538,36 @@ const SubchapterCard = ({
             />
           </div>
 
-          {resources.length > 0 && (
-            <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">
-                Lampiran ({resources.length})
+          <div className="rounded-lg border border-[#DDEADD] bg-white p-3">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#4A5A4A]">
+                Lampiran unduhan{resources.length > 0 ? ` (${resources.length})` : ""}
               </p>
-              <ul className="divide-y divide-[#EEF3EE]">
-                {resources.map((resource, index) => {
-                  const url = resourceUrl(resource)
-                  const canPreview = isImageUrl(url) || isVideoUrl(url)
-                  const resPersisted = resource.id && resource.id !== 'undefined' && isPersisted(resource.id)
-                  return (
-                    <li key={resource.id || index} className="flex items-center gap-2 py-1.5 text-sm">
-                      {resource.file_type === 'link' ? (
-                        <Link2 className="h-4 w-4 flex-shrink-0 text-[#587B18]" />
-                      ) : (
-                        <Paperclip className="h-4 w-4 flex-shrink-0 text-[#587B18]" />
-                      )}
-                      {url ? (
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-w-0 flex-1 truncate text-[#1A1F1A] hover:text-[#1A4602] hover:underline"
-                        >
-                          {resource.title}
-                        </a>
-                      ) : (
-                        <span className="min-w-0 flex-1 truncate text-[#1A1F1A]">{resource.title}</span>
-                      )}
-                      {canPreview && (
-                        <IconButton size="sm" label="Pratinjau lampiran" onClick={() => setPreviewResource({ url, name: resource.title })}>
-                          <Eye className="h-3.5 w-3.5" />
-                        </IconButton>
-                      )}
-                      {onDeleteResource && resPersisted && (
-                        <IconButton
-                          size="sm"
-                          tone="danger"
-                          label="Hapus lampiran"
-                          onClick={() => onDeleteResource(resource.id, resource.title)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </IconButton>
-                      )}
-                      {resource.id && !isPersisted(resource.id) && (
-                        <span className="rounded bg-[#F7FAF7] px-2 py-0.5 text-xs text-[#4A5A4A]">Menyinkronkan…</span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-
-      {previewResource && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          onClick={() => setPreviewResource(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Pratinjau ${previewResource.name}`}
-        >
-          <div className="max-h-full w-full max-w-3xl overflow-auto rounded-xl bg-white" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-[#DDEADD] p-4">
-              <h3 className="truncate text-base font-semibold text-[#1A1F1A]">{previewResource.name}</h3>
-              <IconButton label="Tutup pratinjau" onClick={() => setPreviewResource(null)}>
-                <X className="h-4 w-4" />
-              </IconButton>
-            </div>
-            <div className="p-4">
-              {getYouTubeEmbedUrl(previewResource.url) ? (
-                <div className="relative w-full overflow-hidden rounded-lg bg-black pt-[56.25%]">
-                  <iframe
-                    src={getYouTubeEmbedUrl(previewResource.url)}
-                    title={previewResource.name}
-                    className="absolute inset-0 h-full w-full"
-                    allowFullScreen
-                  />
-                </div>
-              ) : (
-                <img src={previewResource.url} alt={previewResource.name} className="max-h-[70vh] w-full object-contain" />
+              <span className="text-[11px] text-[#4A5A4A]">· dapat diunduh peserta terdaftar</span>
+              {persisted && (
+                <button
+                  type="button"
+                  onClick={() => onAddResource(subchapter.id)}
+                  className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[#587B18] hover:bg-[#F0F7E0]"
+                >
+                  <Paperclip className="h-3.5 w-3.5" /> Tambah
+                </button>
               )}
             </div>
+            {resources.length > 0 ? (
+              <AttachmentList
+                attachments={resources}
+                showStats
+                compact
+                onDelete={onDeleteResource ? (res) => onDeleteResource(res.id, res.title) : undefined}
+              />
+            ) : (
+              <p className="py-1 text-xs text-[#4A5A4A]">Belum ada lampiran. Tambahkan lembar kerja, modul, atau dataset yang boleh diunduh peserta.</p>
+            )}
           </div>
         </div>
       )}
+
     </article>
   )
 }

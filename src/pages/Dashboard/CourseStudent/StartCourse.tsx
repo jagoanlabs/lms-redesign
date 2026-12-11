@@ -4,9 +4,6 @@ import DOMPurify from 'dompurify'
 import { FaStar } from 'react-icons/fa'
 import {
   FiCheckCircle,
-  FiDownload,
-  FiExternalLink,
-  FiFileText,
   FiMaximize2,
   FiMinimize2,
   FiX,
@@ -30,6 +27,23 @@ import TargetPlanner from './targets/TargetPlanner'
 import TargetBar from './targets/TargetBar'
 import QuizPlayer from './quiz/QuizPlayer'
 import AssignmentPlayer from './assignment/AssignmentPlayer'
+import { BookOpen, CheckCircle2, Paperclip, ClipboardList, ExternalLink, FileText, Headphones, ListChecks, NotebookPen, PlayCircle, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react'
+import { fileExt, LECTURE_KIND_LABEL, lectureKind, nextLecture, toDrivePreview, type LectureKind } from './protection/contentProtection'
+import { useContentProtection } from './protection/useContentProtection'
+import ProtectedPdfViewer from './protection/ProtectedPdfViewer'
+import Watermark from './protection/Watermark'
+import LectureNotes from './protection/LectureNotes'
+import AttachmentList from '../../../components/attachments/AttachmentList'
+import type { Attachment } from '../../../components/attachments/attachmentUtils'
+
+const KIND_ICON: Record<LectureKind, LucideIcon> = {
+  video: PlayCircle,
+  document: FileText,
+  audio: Headphones,
+  reading: BookOpen,
+  quiz: ListChecks,
+  assignment: ClipboardList,
+}
 
 interface PendingCompletion {
   sub_chapter_id: number | string
@@ -140,10 +154,10 @@ const StartCourse: React.FC = () => {
                   content: cType,
                   videoUrl: isVideo
                     ? cLink
-                      ? toYouTubeEmbed(cLink)
+                      ? cLink.includes('drive.google.com') ? toDrivePreview(cLink) : toYouTubeEmbed(cLink)
                       : resolvedFile
                     : null,
-                  slideUrl: isSlide ? cLink || resolvedFile : null,
+                  slideUrl: isSlide ? (cLink ? toDrivePreview(cLink) : resolvedFile) : null,
                   audioUrl: isAudio ? cLink || resolvedFile : null,
                   contentText: sub.content_text ? String(sub.content_text) : null,
                   description: sub.description ? String(sub.description) : null,
@@ -173,6 +187,25 @@ const StartCourse: React.FC = () => {
 
   const section = sections[activeSection]
   const lecture: CourseLectureItem | undefined = section?.lectures?.[activeLecture]
+  const kind: LectureKind = lecture ? lectureKind(lecture) : 'reading'
+  const KindIcon = KIND_ICON[kind]
+  const lecturePosition = useMemo(
+    () => sections.slice(0, activeSection).reduce((sum, sec) => sum + (sec.lectures?.length || 0), 0) + activeLecture + 1,
+    [sections, activeSection, activeLecture],
+  )
+  const upNext = useMemo(() => {
+    const n = nextLecture(sections, activeSection, activeLecture)
+    if (!n) return null
+    const item = sections[n.section].lectures[n.lecture]
+    return { ...n, item, kind: lectureKind(item), sameChapter: n.section === activeSection }
+  }, [sections, activeSection, activeLecture])
+  const isLectureDone = completedLectures.some((c) => c.section === activeSection && c.lecture === activeLecture)
+  const [infoTab, setInfoTab] = useState<'about' | 'notes'>('about')
+  useEffect(() => {
+    setInfoTab(lecture?.description ? 'about' : 'notes')
+  }, [lecture?.id, lecture?.description])
+  // Materi tidak bisa disalin, diunduh, atau dicetak (kolom isian tetap bisa)
+  useContentProtection(contentRef, Boolean(lecture))
 
   const totalLectures = useMemo(
     () => sections.reduce((sum, sec) => sum + (sec.lectures?.length || 0), 0),
@@ -444,18 +477,42 @@ const StartCourse: React.FC = () => {
             }
           }}
           className="flex-1 overflow-y-auto p-4 sm:p-6"
+          data-protected
         >
           <div className="max-w-5xl mx-auto space-y-5">
             {lecture ? (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-[#587B18]">
-                      {section?.title}
+                  <div className="min-w-0">
+                    <p className="text-xs text-[#4A5A4A]">
+                      <span className="font-semibold text-[#587B18]">{section?.title}</span>
+                      <span> · Materi {lecturePosition} dari {totalLectures}</span>
                     </p>
                     <h2 className="text-lg sm:text-xl font-bold text-[#1A1F1A]">
                       {lecture.title}
                     </h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F7EA] px-2 py-0.5 text-[#1A4602]">
+                        <KindIcon className="h-3.5 w-3.5" /> {LECTURE_KIND_LABEL[kind]}
+                      </span>
+                      {isLectureDone ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#587B18] px-2 py-0.5 text-white">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Selesai
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#D6DFBD] bg-white px-2 py-0.5 text-[#4A5A4A]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#C9D829]" /> Sedang dipelajari
+                        </span>
+                      )}
+                      {kind !== 'quiz' && kind !== 'assignment' && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full border border-[#DDEADD] bg-white px-2 py-0.5 text-[#4A5A4A]"
+                          title="Materi hanya bisa dipelajari di halaman ini: tidak dapat disalin, diunduh, atau dicetak."
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5 text-[#587B18]" /> Materi dilindungi
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -479,121 +536,206 @@ const StartCourse: React.FC = () => {
                   <AssignmentPlayer subChapterId={String(lecture.id)} onPassed={handleQuizPassed} />
                 )}
 
-                {/* Video Viewer */}
+                {/* Video — watermark di atas pemutar, tanpa tombol unduh */}
                 {lecture.videoUrl && (
-                  <div className="bg-black rounded-xl overflow-hidden border border-[#DDEADD]">
+                  <div className="relative bg-black rounded-xl overflow-hidden border border-[#DDEADD] select-none">
                     {/\.(mp4|avi|mov|webm|mkv)$/i.test(lecture.videoUrl) ? (
                       <video
                         src={lecture.videoUrl}
                         controls
+                        controlsList="nodownload noremoteplayback"
+                        disablePictureInPicture
+                        onContextMenu={(e) => e.preventDefault()}
                         className="w-full max-h-[70vh]"
                       />
                     ) : (
                       <iframe
                         src={lecture.videoUrl}
                         title={lecture.title}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                         className="w-full aspect-video border-0"
                       />
                     )}
+                    <Watermark dark className="bottom-14" />
                   </div>
                 )}
 
-                {/* Slide / PDF Viewer */}
-                {lecture.slideUrl && (
-                  <div className="bg-white rounded-xl border border-[#DDEADD] overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-[#DDEADD] bg-[#F7FAF7] flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#1A1F1A] inline-flex items-center gap-1.5">
-                        <FiFileText className="w-4 h-4 text-[#587B18]" />
-                        Materi Dokumen / Slide
-                      </span>
-                      <a
-                        href={lecture.slideUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#587B18] hover:text-[#1A4602]"
-                      >
-                        <span>Buka Tab Baru</span>
-                        <FiExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                    <iframe
-                      src={lecture.slideUrl}
-                      title={lecture.title}
-                      className="w-full h-[65vh] border-0"
-                    />
-                  </div>
-                )}
-
-                {/* Audio Player */}
-                {lecture.audioUrl && (
-                  <div className="bg-white rounded-xl border border-[#DDEADD] p-5 space-y-2">
-                    <p className="text-xs font-semibold text-[#4A5A4A]">
-                      Audio Materi
-                    </p>
-                    <audio src={lecture.audioUrl} controls className="w-full" />
-                  </div>
-                )}
-
-                {/* Text / Description */}
-                {lecture.originalContentType !== 'quiz' && lecture.originalContentType !== 'assignment' && (lecture.contentText || lecture.description) && (
-                  <div className="bg-white rounded-xl border border-[#DDEADD] p-5 sm:p-6 space-y-4">
-                    {lecture.contentText && (
-                      <div
-                        className="prose prose-sm max-w-none text-[#1A1F1A]"
-                        dangerouslySetInnerHTML={{
-                          __html: DOMPurify.sanitize(lecture.contentText),
-                        }}
-                      />
-                    )}
-                    {lecture.description && (
-                      <div className="pt-3 border-t border-[#DDEADD]">
-                        <h3 className="text-sm font-bold text-[#1A1F1A] mb-2">
-                          Deskripsi Materi
-                        </h3>
-                        <div
-                          className="prose prose-sm max-w-none text-[#4A5A4A]"
-                          dangerouslySetInnerHTML={{
-                            __html: DOMPurify.sanitize(lecture.description),
-                          }}
-                        />
+                {/* Dokumen / slide — PDF lewat penampil terlindungi, tautan lewat mode pratinjau */}
+                {lecture.slideUrl &&
+                  (lecture.originalContentLink ? (
+                    <div className="relative bg-white rounded-xl border border-[#DDEADD] overflow-hidden select-none">
+                      <div className="px-4 py-2.5 border-b border-[#DDEADD] bg-[#F7FAF7] flex items-center gap-1.5 text-xs font-semibold text-[#1A1F1A]">
+                        <FileText className="w-4 h-4 text-[#587B18]" />
+                        <span className="truncate">{lecture.title}</span>
+                        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#F0F7E0] px-2 py-0.5 text-[10px] text-[#1A4602]">
+                          <ShieldCheck className="h-3 w-3" /> Hanya baca
+                        </span>
                       </div>
-                    )}
+                      <div className="relative">
+                        <iframe
+                          src={`${lecture.slideUrl}${lecture.slideUrl.includes('#') ? '' : '#toolbar=0&navpanes=0'}`}
+                          title={lecture.title}
+                          className="w-full h-[70vh] border-0"
+                        />
+                        <Watermark />
+                      </div>
+                    </div>
+                  ) : fileExt(lecture.originalContentFile) === 'pdf' ? (
+                    <ProtectedPdfViewer subChapterId={lecture.id} title={lecture.title} />
+                  ) : (
+                    <div className="bg-white rounded-xl border border-[#DDEADD] p-6 flex items-start gap-3">
+                      <FileText className="w-6 h-6 flex-shrink-0 text-[#587B18]" />
+                      <div>
+                        <p className="text-sm font-bold text-[#1A1F1A]">Dokumen belum bisa ditampilkan</p>
+                        <p className="text-xs text-[#4A5A4A]">
+                          Format {fileExt(lecture.originalContentFile).toUpperCase() || 'file'} tidak dapat dibaca di penampil aman. Mintalah mentor mengunggah versi PDF.
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                {/* Audio */}
+                {lecture.audioUrl && (
+                  <div className="bg-white rounded-xl border border-[#DDEADD] p-5 flex items-center gap-4">
+                    <span className="inline-flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-[#F0F7E0] text-[#587B18]">
+                      <Headphones className="h-6 w-6" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="text-xs font-semibold text-[#4A5A4A]">Audio materi · dengarkan sampai selesai</p>
+                      <audio
+                        src={lecture.audioUrl}
+                        controls
+                        controlsList="nodownload noremoteplayback"
+                        onContextMenu={(e) => e.preventDefault()}
+                        className="w-full"
+                      />
+                    </div>
                   </div>
                 )}
 
-                {/* Fallback link if file exists but didn't match specific media viewers */}
-                {lecture.originalContentType !== 'quiz' &&
-                  lecture.originalContentType !== 'assignment' &&
+                {/* Bacaan utama — tidak bisa diseleksi/disalin, diberi watermark */}
+                {kind !== 'quiz' && kind !== 'assignment' && lecture.contentText && (
+                  <article className="relative overflow-hidden bg-white rounded-xl border border-[#DDEADD] p-5 sm:p-8 select-none">
+                    <div
+                      className="prose prose-sm sm:prose-base max-w-none text-[#1A1F1A]"
+                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(lecture.contentText) }}
+                    />
+                    <Watermark />
+                  </article>
+                )}
+
+                {/* Tautan luar yang tidak cocok dengan penampil mana pun */}
+                {kind !== 'quiz' &&
+                  kind !== 'assignment' &&
                   !lecture.videoUrl &&
                   !lecture.slideUrl &&
                   !lecture.audioUrl &&
-                  (lecture.originalContentFile || lecture.originalContentLink) && (
-                    <div className="bg-white rounded-xl border border-[#DDEADD] p-6 flex items-center justify-between gap-4">
+                  (lecture.originalContentLink || lecture.originalContentFile) && (
+                    <div className="bg-white rounded-xl border border-[#DDEADD] p-5 flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-bold text-[#1A1F1A]">
-                          Lampiran Materi
-                        </p>
+                        <p className="text-sm font-bold text-[#1A1F1A]">Materi pendukung</p>
                         <p className="text-xs text-[#4A5A4A]">
-                          Klik tombol di samping untuk membuka atau mengunduh materi.
+                          {lecture.originalContentLink
+                            ? 'Materi ini berada di situs lain dan akan terbuka di tab baru.'
+                            : 'Lampiran ini tidak dapat ditampilkan di penampil aman. Hubungi mentor bila perlu.'}
                         </p>
                       </div>
-                      <a
-                        href={
-                          lecture.originalContentLink ||
-                          lecture.originalContentFile ||
-                          '#'
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
-                      >
-                        <FiDownload className="w-4 h-4" />
-                        <span>Buka Materi</span>
-                      </a>
+                      {lecture.originalContentLink && (
+                        <a
+                          href={lecture.originalContentLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#587B18] hover:bg-[#1A4602] text-white text-sm font-semibold"
+                        >
+                          <ExternalLink className="w-4 h-4" /> Buka tautan
+                        </a>
+                      )}
                     </div>
                   )}
+
+                {/* Lampiran yang sengaja disediakan mentor untuk diunduh */}
+                {(lecture.resources?.length ?? 0) > 0 && (
+                  <section className="bg-white rounded-xl border border-[#DDEADD] p-4 sm:p-5">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F0F7E0] text-[#587B18]">
+                        <Paperclip className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#1A1F1A]">Lampiran materi ({lecture.resources?.length})</h3>
+                        <p className="text-[11px] text-[#4A5A4A]">File pendukung dari mentor yang boleh Anda unduh</p>
+                      </div>
+                    </div>
+                    <AttachmentList attachments={(lecture.resources ?? []) as unknown as Attachment[]} />
+                  </section>
+                )}
+
+                {/* Deskripsi & catatan pribadi */}
+                {kind !== 'quiz' && kind !== 'assignment' && (
+                  <section className="bg-white rounded-xl border border-[#DDEADD] overflow-hidden">
+                    <div role="tablist" aria-label="Info materi" className="flex gap-1 border-b border-[#DDEADD] px-3 pt-2">
+                      {([
+                        ...(lecture.description ? [{ key: 'about' as const, label: 'Tentang materi', icon: BookOpen }] : []),
+                        { key: 'notes' as const, label: 'Catatan saya', icon: NotebookPen },
+                      ]).map((t) => (
+                        <button
+                          key={t.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={infoTab === t.key}
+                          onClick={() => setInfoTab(t.key)}
+                          className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
+                            infoTab === t.key ? 'border-[#587B18] text-[#1A4602]' : 'border-transparent text-[#4A5A4A] hover:text-[#1A1F1A]'
+                          }`}
+                        >
+                          <t.icon className="h-4 w-4" /> {t.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="p-5 sm:p-6">
+                      {infoTab === 'about' && lecture.description ? (
+                        <div
+                          className="prose prose-sm max-w-none text-[#4A5A4A] select-none"
+                          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(lecture.description) }}
+                        />
+                      ) : (
+                        <LectureNotes courseId={id ?? ''} lectureId={lecture.id} />
+                      )}
+                    </div>
+                  </section>
+                )}
+
+                {/* Materi berikutnya */}
+                {upNext && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSection(upNext.section)
+                      setActiveLecture(upNext.lecture)
+                      contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    className={`group w-full flex items-center gap-4 rounded-xl border p-4 text-left transition-colors ${
+                      isLectureDone ? 'border-[#587B18] bg-[#F0F7E0] hover:bg-[#E6F0D2]' : 'border-[#DDEADD] bg-white hover:border-[#D6DFBD] hover:bg-[#F7FAF7]'
+                    }`}
+                  >
+                    <span className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${isLectureDone ? 'bg-[#587B18] text-white' : 'bg-[#F4F7EA] text-[#587B18]'}`}>
+                      {isLectureDone ? <Sparkles className="h-5 w-5" /> : React.createElement(KIND_ICON[upNext.kind], { className: 'h-5 w-5' })}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#587B18]">
+                        {isLectureDone ? 'Materi selesai · lanjutkan' : 'Berikutnya'}
+                        {!upNext.sameChapter && ' · bab baru'}
+                      </span>
+                      <span className="block truncate text-sm font-bold text-[#1A1F1A]">{upNext.item.title}</span>
+                      <span className="block text-xs text-[#4A5A4A]">
+                        {LECTURE_KIND_LABEL[upNext.kind]}
+                        {!upNext.sameChapter && ` · ${sections[upNext.section].title}`}
+                      </span>
+                    </span>
+                    <span className="text-sm font-semibold text-[#587B18] group-hover:translate-x-0.5 transition-transform">→</span>
+                  </button>
+                )}
               </>
             ) : (
               <div className="bg-white rounded-xl border border-[#DDEADD] p-8 text-center text-sm text-[#4A5A4A]">

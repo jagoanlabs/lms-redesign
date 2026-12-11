@@ -13,6 +13,7 @@ import {
   updateSubChapterOrder
 } from '../../../../../utils/api/courses/chapterApi'
 import { addResource, deleteResource } from '../../../../../utils/api/content/resourceApi'
+import { deleteAttachment } from '../../../../../components/attachments/attachmentUtils'
 
 export const useCurriculumManager = () => {
   const location = useLocation()
@@ -528,10 +529,23 @@ export const useCurriculumManager = () => {
     return expandedChapters.has(chapterId)
   }, [expandedChapters])
 
+  // Lampiran yang sudah tersimpan di server (dari AttachmentModal) → masukkan ke state
+  const appendResourceToSubchapter = useCallback((subchapterId, resource) => {
+    setChapters(prev => prev.map(chapter => ({
+      ...chapter,
+      subchapters: chapter.subchapters.map(subchapter =>
+        subchapter.id === subchapterId
+          ? { ...subchapter, resources: [...(subchapter.resources || []), resource] }
+          : subchapter
+      )
+    })))
+  }, [])
+
   // Delete resource from subchapter
   const deleteResourceFromSubchapter = useCallback(async (resourceId) => {
     try {
-      await deleteResource(resourceId)
+      // Hapus lewat endpoint lampiran agar file di penyimpanan ikut terhapus
+      await deleteAttachment(resourceId)
       
       // Update local state
       setChapters(prev => prev.map(chapter => ({
@@ -618,6 +632,7 @@ export const useCurriculumManager = () => {
     addResourceToSubchapter,
     removeResourceFromSubchapter,
     deleteResourceFromSubchapter,
+    appendResourceToSubchapter,
     
     // Reordering actions
     reorderChapters,

@@ -21,7 +21,8 @@ import { Input } from '../../../../components/ui/input'
 import ChapterCard from './components/ChapterCard'
 import { CONTENT_TYPES, getContentTypeMeta, hasContent } from './components/CurriculumUi'
 import ErrorBoundary from './components/ErrorBoundary'
-import ResourceModal from './components/ResourceModal'
+import AttachmentModal from '../../../../components/attachments/AttachmentModal'
+import type { Attachment } from '../../../../components/attachments/attachmentUtils'
 import SubchapterCard from './components/SubchapterCard'
 import SubchapterForm from './components/SubchapterForm'
 import QuizBuilder from './components/QuizBuilder'
@@ -102,8 +103,8 @@ const Curriculum: React.FC = () => {
     updateSubchapterData,
     removeSubchapter,
     toggleSubchapterPreview,
-    addResourceToSubchapter,
     deleteResourceFromSubchapter,
+    appendResourceToSubchapter,
     reorderChapters,
     reorderSubchapters,
     toggleChapterExpansion,
@@ -121,8 +122,8 @@ const Curriculum: React.FC = () => {
     updateSubchapterData: (id: string | number, data: unknown) => Promise<void>
     removeSubchapter: (id: string | number) => Promise<void>
     toggleSubchapterPreview: (id: string | number, isPreview: boolean) => Promise<void>
-    addResourceToSubchapter: (id: string | number | null, resource: unknown) => Promise<void>
     deleteResourceFromSubchapter: (resId: string | number) => Promise<void>
+    appendResourceToSubchapter: (id: string | number, resource: Attachment) => void
     reorderChapters: (next: ChapterItem[]) => Promise<void>
     reorderSubchapters: (chapterId: string | number, next: SubchapterItem[]) => Promise<void>
     toggleChapterExpansion: (id: string | number) => void
@@ -145,6 +146,10 @@ const Curriculum: React.FC = () => {
   const [isReordering, setIsReordering] = useState(false)
 
   const list = useMemo(() => chapters || [], [chapters])
+  const selectedSub = useMemo(
+    () => list.flatMap((c) => c.subchapters || []).find((sc) => sc.id === selectedSubchapterId) as (SubchapterItem & { resources?: unknown[] }) | undefined,
+    [list, selectedSubchapterId],
+  )
 
   // Buka semua chapter saat data pertama kali dimuat, lalu buka otomatis setiap chapter baru,
   // agar mentor langsung melihat isinya (dan ajakan menambah materi pada chapter kosong).
@@ -637,23 +642,20 @@ const Curriculum: React.FC = () => {
             }}
           />
 
-          <ResourceModal
+          <AttachmentModal
             isOpen={showResourceModal}
+            subChapterId={selectedSubchapterId}
+            subChapterTitle={selectedSub?.title}
+            existingCount={selectedSub?.resources?.length ?? 0}
             onClose={() => {
               setShowResourceModal(false)
               setSelectedSubchapterId(null)
             }}
-            onSelectResource={async (res: unknown) => {
-              await addResourceToSubchapter(selectedSubchapterId, res)
-              setShowResourceModal(false)
-              toast.success('Lampiran ditambahkan!')
+            onUploaded={(att: Attachment) => {
+              if (selectedSubchapterId == null) return
+              appendResourceToSubchapter(selectedSubchapterId, att)
+              toast.success(`Lampiran "${att.title}" ditambahkan`)
             }}
-            onUploadFile={async (res: unknown) => {
-              await addResourceToSubchapter(selectedSubchapterId, res)
-              setShowResourceModal(false)
-              toast.success('Lampiran diunggah & ditambahkan!')
-            }}
-            subchapterId={selectedSubchapterId}
           />
 
           {showChapterForm && (
