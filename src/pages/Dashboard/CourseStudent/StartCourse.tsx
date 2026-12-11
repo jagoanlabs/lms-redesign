@@ -29,6 +29,7 @@ import { learningTargetKeys, useCourseTargets } from '../../../hooks/queries/lea
 import TargetPlanner from './targets/TargetPlanner'
 import TargetBar from './targets/TargetBar'
 import QuizPlayer from './quiz/QuizPlayer'
+import AssignmentPlayer from './assignment/AssignmentPlayer'
 
 interface PendingCompletion {
   sub_chapter_id: number | string
@@ -114,7 +115,8 @@ const StartCourse: React.FC = () => {
                 const cFile = sub.content_file ? String(sub.content_file) : null
                 const resolvedFile = cFile ? getAssetUrl(cFile) : null
                 const title = String(sub.title || '')
-                const isQuiz = cType === 'quiz'
+                // Kuis & tugas punya pemutar sendiri, bukan media
+                const isQuiz = cType === 'quiz' || cType === 'assignment'
 
                 const isVideo =
                   !isQuiz && (cType === 'video' ||
@@ -290,7 +292,7 @@ const StartCourse: React.FC = () => {
 
   useEffect(() => {
     if (!isLectureRead || !lecture) return
-    if (lecture.originalContentType === 'quiz') return
+    if (lecture.originalContentType === 'quiz' || lecture.originalContentType === 'assignment') return
     const already = completedLectures.some(
       (c) => c.section === activeSection && c.lecture === activeLecture,
     )
@@ -473,6 +475,10 @@ const StartCourse: React.FC = () => {
                   <QuizPlayer subChapterId={String(lecture.id)} onPassed={handleQuizPassed} />
                 )}
 
+                {lecture.originalContentType === 'assignment' && (
+                  <AssignmentPlayer subChapterId={String(lecture.id)} onPassed={handleQuizPassed} />
+                )}
+
                 {/* Video Viewer */}
                 {lecture.videoUrl && (
                   <div className="bg-black rounded-xl overflow-hidden border border-[#DDEADD]">
@@ -531,7 +537,7 @@ const StartCourse: React.FC = () => {
                 )}
 
                 {/* Text / Description */}
-                {lecture.originalContentType !== 'quiz' && (lecture.contentText || lecture.description) && (
+                {lecture.originalContentType !== 'quiz' && lecture.originalContentType !== 'assignment' && (lecture.contentText || lecture.description) && (
                   <div className="bg-white rounded-xl border border-[#DDEADD] p-5 sm:p-6 space-y-4">
                     {lecture.contentText && (
                       <div
@@ -559,6 +565,7 @@ const StartCourse: React.FC = () => {
 
                 {/* Fallback link if file exists but didn't match specific media viewers */}
                 {lecture.originalContentType !== 'quiz' &&
+                  lecture.originalContentType !== 'assignment' &&
                   !lecture.videoUrl &&
                   !lecture.slideUrl &&
                   !lecture.audioUrl &&

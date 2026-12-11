@@ -80,6 +80,28 @@ describe('describeNotification', () => {
     })
   })
 
+  it('tugas masuk membuka penilaian di kurikulum, hasil penilaian membuka kursus peserta', () => {
+    const submitted = describeNotification({
+      id: 't1',
+      type: 'App\\Notifications\\AssignmentSubmitted',
+      data: { participant_name: 'Budi', assignment_title: 'Analisis', course_id: 'c1', course_name: 'Kompos', sub_chapter_id: 's1', attempt: 2, is_late: true },
+    })
+    expect(submitted).toMatchObject({
+      kind: 'assignment',
+      title: 'Budi mengirim tugas "Analisis"',
+      link: '/plan-course/curriculum?review=s1',
+      linkState: { course: { id: 'c1', title: 'Kompos' } },
+      tone: 'warning',
+    })
+    expect(submitted.body).toContain('kiriman ke-2')
+    const reviewed = describeNotification({
+      id: 't2',
+      type: 'App\\Notifications\\AssignmentReviewed',
+      data: { assignment_title: 'Analisis', status: 'passed', score: 88, course_id: 'c1' },
+    })
+    expect(reviewed).toMatchObject({ title: 'Tugas "Analisis" dinilai: 88', link: '/student/course/c1', tone: 'success' })
+  })
+
   it('tipe tak dikenal tetap tampil dengan pesannya', () => {
     expect(describeNotification({ id: 'x', type: 'App\\Notifications\\Lain', data: { message: 'Halo' } })).toMatchObject({
       kind: 'other',

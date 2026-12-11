@@ -6,6 +6,7 @@ import {
   FiBell,
   FiCheck,
   FiCheckCircle,
+  FiClipboard,
   FiCreditCard,
   FiRefreshCw,
   FiTrash2,
@@ -48,12 +49,18 @@ const ROLE_SETUP: Record<string, { subtitle: string; kinds: Array<{ kind: Notifi
     ],
   },
   mentor: {
-    subtitle: 'Peserta yang mendaftar di kursus Anda.',
-    kinds: [{ kind: 'enrollment', label: 'Pendaftaran Kursus' }],
+    subtitle: 'Peserta yang mendaftar dan mengirim tugas di kursus Anda.',
+    kinds: [
+      { kind: 'enrollment', label: 'Pendaftaran Kursus' },
+      { kind: 'assignment', label: 'Tugas Masuk' },
+    ],
   },
   participant: {
-    subtitle: 'Status pendaftaran dan pembayaran kursus Anda.',
-    kinds: [{ kind: 'status', label: 'Status Pendaftaran' }],
+    subtitle: 'Status pendaftaran, pembayaran, dan penilaian tugas Anda.',
+    kinds: [
+      { kind: 'status', label: 'Status Pendaftaran' },
+      { kind: 'assignment', label: 'Penilaian Tugas' },
+    ],
   },
 }
 
@@ -67,6 +74,7 @@ const TONE_BADGE: Record<NotificationView['tone'], 'warning' | 'success' | 'dest
 function KindIcon({ view }: { view: NotificationView }) {
   if (view.kind === 'mentor') return <FiUserPlus className="w-5 h-5" />
   if (view.kind === 'enrollment') return <FiCreditCard className="w-5 h-5" />
+  if (view.kind === 'assignment') return <FiClipboard className="w-5 h-5" />
   if (view.kind === 'status') return view.tone === 'danger' ? <FiXCircle className="w-5 h-5" /> : <FiCheckCircle className="w-5 h-5" />
   return <FiBell className="w-5 h-5" />
 }
@@ -142,7 +150,7 @@ const Notifications: React.FC = () => {
       markReadInCache(record.id)
       markNotificationAsRead(record.id).catch(() => {})
     }
-    if (view.link) navigate(view.link)
+    if (view.link) navigate(view.link, view.linkState ? { state: view.linkState } : undefined)
   }
 
   const handleDelete = async (id: string) => {

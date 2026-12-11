@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { IoChevronForward, IoClose } from 'react-icons/io5'
 import { FiCheck, FiDownload, FiFileText, FiPlayCircle } from 'react-icons/fi'
-import { ListChecks, Target } from 'lucide-react'
+import { ClipboardList, ListChecks, Target } from 'lucide-react'
 import { CourseLectureItem, CourseSectionItem } from './BottomBar'
 import TargetChip from './targets/TargetChip'
 import type { TargetChapter } from './targets/targetUtils'
@@ -163,8 +163,14 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                         <div className="flex items-start gap-2.5">
                           <button
                             type="button"
-                            disabled={lec.originalContentType === 'quiz'}
-                            title={lec.originalContentType === 'quiz' ? 'Selesai otomatis setelah lulus kuis' : undefined}
+                            disabled={lec.originalContentType === 'quiz' || lec.originalContentType === 'assignment'}
+                            title={
+                              lec.originalContentType === 'quiz'
+                                ? 'Selesai otomatis setelah lulus kuis'
+                                : lec.originalContentType === 'assignment'
+                                  ? 'Selesai otomatis setelah tugas dinilai lulus'
+                                  : undefined
+                            }
                             onClick={() =>
                               onLectureComplete?.(sIdx, lIdx, !completed, lec)
                             }
@@ -198,6 +204,11 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                                 <>
                                   <ListChecks className="w-3 h-3 text-[#587B18]" />
                                   <span>Kuis</span>
+                                </>
+                              ) : lec.originalContentType === 'assignment' ? (
+                                <>
+                                  <ClipboardList className="w-3 h-3 text-[#587B18]" />
+                                  <span>Tugas</span>
                                 </>
                               ) : lec.videoUrl ? (
                                 <>
