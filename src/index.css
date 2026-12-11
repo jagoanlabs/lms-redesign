@@ -556,3 +556,10 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-bell-ring, .animate-notif-pop { animation: none; }
 }
+
+/* Materi belajar tidak ikut tercetak */
+@media print {
+  [data-protected] {
+    visibility: hidden !important;
+  }
+}
