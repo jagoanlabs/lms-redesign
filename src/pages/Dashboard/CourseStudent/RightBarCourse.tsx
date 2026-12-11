@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { IoChevronForward, IoClose } from 'react-icons/io5'
 import { FiCheck } from 'react-icons/fi'
-import { BookOpen, ClipboardList, FileText, Headphones, ListChecks, PlayCircle, Target, type LucideIcon } from 'lucide-react'
+import { BookOpen, ClipboardList, Paperclip, FileText, Headphones, ListChecks, PlayCircle, Target, type LucideIcon } from 'lucide-react'
 import { LECTURE_KIND_LABEL, lectureKind, type LectureKind } from './protection/contentProtection'
 
 const KIND_ICON: Record<LectureKind, LucideIcon> = {
@@ -195,6 +195,11 @@ const RightBarCourse: React.FC<RightBarCourseProps> = ({
                             <span className="inline-flex items-center gap-1 text-[10px] text-[#4A5A4A] mt-0.5">
                               <KindIcon className="w-3 h-3 text-[#587B18]" />
                               <span>{LECTURE_KIND_LABEL[kind]}</span>
+                              {(lec.resources?.length ?? 0) > 0 && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-[#F4F7EA] px-1 text-[#1A4602]" title={`${lec.resources?.length} lampiran unduhan`}>
+                                  <Paperclip className="h-2.5 w-2.5" /> {lec.resources?.length}
+                                </span>
+                              )}
                             </span>
                           </button>
                         </div>

@@ -27,12 +27,14 @@ import TargetPlanner from './targets/TargetPlanner'
 import TargetBar from './targets/TargetBar'
 import QuizPlayer from './quiz/QuizPlayer'
 import AssignmentPlayer from './assignment/AssignmentPlayer'
-import { BookOpen, CheckCircle2, ClipboardList, ExternalLink, FileText, Headphones, ListChecks, NotebookPen, PlayCircle, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react'
+import { BookOpen, CheckCircle2, Paperclip, ClipboardList, ExternalLink, FileText, Headphones, ListChecks, NotebookPen, PlayCircle, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react'
 import { fileExt, LECTURE_KIND_LABEL, lectureKind, nextLecture, toDrivePreview, type LectureKind } from './protection/contentProtection'
 import { useContentProtection } from './protection/useContentProtection'
 import ProtectedPdfViewer from './protection/ProtectedPdfViewer'
 import Watermark from './protection/Watermark'
 import LectureNotes from './protection/LectureNotes'
+import AttachmentList from '../../../components/attachments/AttachmentList'
+import type { Attachment } from '../../../components/attachments/attachmentUtils'
 
 const KIND_ICON: Record<LectureKind, LucideIcon> = {
   video: PlayCircle,
@@ -651,6 +653,22 @@ const StartCourse: React.FC = () => {
                       )}
                     </div>
                   )}
+
+                {/* Lampiran yang sengaja disediakan mentor untuk diunduh */}
+                {(lecture.resources?.length ?? 0) > 0 && (
+                  <section className="bg-white rounded-xl border border-[#DDEADD] p-4 sm:p-5">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F0F7E0] text-[#587B18]">
+                        <Paperclip className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[#1A1F1A]">Lampiran materi ({lecture.resources?.length})</h3>
+                        <p className="text-[11px] text-[#4A5A4A]">File pendukung dari mentor yang boleh Anda unduh</p>
+                      </div>
+                    </div>
+                    <AttachmentList attachments={(lecture.resources ?? []) as unknown as Attachment[]} />
+                  </section>
+                )}
 
                 {/* Deskripsi & catatan pribadi */}
                 {kind !== 'quiz' && kind !== 'assignment' && (
