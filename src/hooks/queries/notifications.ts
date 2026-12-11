@@ -1,5 +1,12 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
-import { getAllNotifications } from '../../utils/api/content/Notification'
+import { useCallback } from 'react'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  clearAllNotifications,
+  deleteNotification,
+  getAllNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from '../../utils/api/content/Notification'
 import { getMentorsPending } from '../../utils/api/management/userApi'
 
 export interface NotificationRecord {
@@ -176,4 +183,142 @@ export function useMentorsPendingQuery({ enabled }: { enabled: boolean }) {
     refetchInterval: NOTIFICATION_POLL_MS,
     select: (list) => list.length,
   })
+}
+
+// ---------------------------------------------------------------- kategori & waktu
+
+export interface NotificationCategory {
+  kind: NotificationKind
+  label: string
+  /** Keterangan singkat di menu kategori halaman Notifikasi. */
+  hint: string
+}
+
+/** Kategori notifikasi dan teks pengantar per role (dipakai panel lonceng & halaman Notifikasi). */
+export const ROLE_NOTIFICATION_SETUP: Record<string, { subtitle: string; categories: NotificationCategory[] }> = {
+  admin: {
+    subtitle: 'Pendaftaran mentor baru dan pendaftaran kursus di seluruh platform.',
+    categories: [
+      { kind: 'mentor', label: 'Mentor Baru', hint: 'Menunggu persetujuan' },
+      { kind: 'enrollment', label: 'Pendaftaran Kursus', hint: 'Peserta baru & pembayaran' },
+    ],
+  },
+  mentor: {
+    subtitle: 'Peserta yang mendaftar dan mengirim tugas di kursus Anda.',
+    categories: [
+      { kind: 'enrollment', label: 'Pendaftaran Kursus', hint: 'Peserta baru di kursus Anda' },
+      { kind: 'assignment', label: 'Tugas Masuk', hint: 'Kiriman yang perlu dinilai' },
+    ],
+  },
+  participant: {
+    subtitle: 'Status pendaftaran, pembayaran, dan penilaian tugas Anda.',
+    categories: [
+      { kind: 'status', label: 'Status Pendaftaran', hint: 'Diterima atau ditolak' },
+      { kind: 'assignment', label: 'Penilaian Tugas', hint: 'Nilai & permintaan revisi' },
+    ],
+  },
+}
+
+export function notificationSetup(role: string | null | undefined) {
+  return ROLE_NOTIFICATION_SETUP[role ?? ''] ?? ROLE_NOTIFICATION_SETUP.participant
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+const startOfDay = (t: number) => {
+  const d = new Date(t)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/** Waktu relatif singkat: "Baru saja", "5 mnt lalu", "3 jam lalu", "Kemarin 14.05", "12 Des". */
+export function relativeTime(iso: string | null | undefined, now: number = Date.now()): string {
+  if (!iso) return ''
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return ''
+  const diff = now - t
+  if (diff < MINUTE) return 'Baru saja'
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)} mnt lalu`
+  const today = startOfDay(now)
+  const time = new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  if (t >= today) return `${Math.floor(diff / HOUR)} jam lalu`
+  if (t >= today - DAY) return `Kemarin ${time}`
+  const sameYear = new Date(t).getFullYear() === new Date(now).getFullYear()
+  return new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
+export type DateGroup = 'Hari ini' | 'Kemarin' | '7 hari terakhir' | 'Lebih lama'
+
+export function dateGroup(iso: string | null | undefined, now: number = Date.now()): DateGroup {
+  const t = iso ? new Date(iso).getTime() : NaN
+  if (Number.isNaN(t)) return 'Lebih lama'
+  const today = startOfDay(now)
+  if (t >= today) return 'Hari ini'
+  if (t >= today - DAY) return 'Kemarin'
+  if (t >= today - 6 * DAY) return '7 hari terakhir'
+  return 'Lebih lama'
+}
+
+/** Kelompokkan (urutan masukan dipertahankan) per tanggal untuk daftar bersekat. */
+export function groupByDate<T>(items: T[], getIso: (item: T) => string | null | undefined, now: number = Date.now()) {
+  const groups: { label: DateGroup; items: T[] }[] = []
+  for (const item of items) {
+    const label = dateGroup(getIso(item), now)
+    const last = groups[groups.length - 1]
+    if (last && last.label === label) last.items.push(item)
+    else groups.push({ label, items: [item] })
+  }
+  return groups
+}
+
+// ---------------------------------------------------------------- aksi bersama
+
+/**
+ * Aksi notifikasi dengan pembaruan cache seketika (badge, panel lonceng, dan halaman
+ * memakai query yang sama). Galat diteruskan agar pemanggil bisa menampilkan pesan.
+ */
+export function useNotificationActions() {
+  const qc = useQueryClient()
+  const update = useCallback(
+    (fn: (list: NotificationRecord[]) => NotificationRecord[]) =>
+      qc.setQueryData<NotificationRecord[]>(notificationKeys.all, (prev) => fn(prev ?? [])),
+    [qc],
+  )
+  const stamp = () => new Date().toISOString()
+
+  const markRead = useCallback(
+    async (id: string) => {
+      const before = qc.getQueryData<NotificationRecord[]>(notificationKeys.all)
+      update((list) => list.map((n) => (n.id === id ? { ...n, read_at: n.read_at || stamp() } : n)))
+      try {
+        await markNotificationAsRead(id)
+      } catch (err) {
+        if (before) qc.setQueryData(notificationKeys.all, before)
+        throw err
+      }
+    },
+    [qc, update],
+  )
+
+  const markAllRead = useCallback(async () => {
+    await markAllNotificationsAsRead()
+    update((list) => list.map((n) => ({ ...n, read_at: n.read_at || stamp() })))
+  }, [update])
+
+  const remove = useCallback(
+    async (id: string) => {
+      await deleteNotification(id)
+      update((list) => list.filter((n) => n.id !== id))
+    },
+    [update],
+  )
+
+  const clearAll = useCallback(async () => {
+    await clearAllNotifications()
+    update(() => [])
+  }, [update])
+
+  return { markRead, markAllRead, remove, clearAll }
 }

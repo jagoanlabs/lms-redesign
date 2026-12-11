@@ -13,7 +13,11 @@ const { getAllNotifications } = await import('../../utils/api/content/Notificati
 const {
   NOTIFICATION_TYPES,
   countUnread,
+  dateGroup,
   describeNotification,
+  groupByDate,
+  notificationSetup,
+  relativeTime,
   notificationKeys,
   useNotifications,
 } = await import('./notifications')
@@ -111,6 +115,34 @@ describe('describeNotification', () => {
 
   it('countUnread menghitung yang belum dibaca', () => {
     expect(countUnread(all)).toBe(3)
+  })
+})
+
+describe('waktu & kategori', () => {
+  const now = new Date(2026, 11, 11, 15, 0).getTime()
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).toISOString()
+
+  it('waktu relatif singkat', () => {
+    expect(relativeTime(at(11, 15), now)).toBe('Baru saja')
+    expect(relativeTime(at(11, 14, 50), now)).toBe('10 mnt lalu')
+    expect(relativeTime(at(11, 9), now)).toBe('6 jam lalu')
+    expect(relativeTime(at(10, 20), now)).toMatch(/^Kemarin 20[.:]00$/)
+    expect(relativeTime(at(2, 8), now)).toMatch(/^2 Des/)
+    expect(relativeTime(undefined, now)).toBe('')
+  })
+
+  it('mengelompokkan per tanggal sesuai urutan', () => {
+    expect(dateGroup(at(11, 1), now)).toBe('Hari ini')
+    expect(dateGroup(at(10, 23), now)).toBe('Kemarin')
+    expect(dateGroup(at(6, 9), now)).toBe('7 hari terakhir')
+    expect(dateGroup(at(1, 9), now)).toBe('Lebih lama')
+    const groups = groupByDate([at(11, 10), at(11, 9), at(10, 9), at(1, 9)], (x) => x, now)
+    expect(groups.map((g) => [g.label, g.items.length])).toEqual([['Hari ini', 2], ['Kemarin', 1], ['Lebih lama', 1]])
+  })
+
+  it('kategori per role, role tak dikenal memakai peserta', () => {
+    expect(notificationSetup('mentor').categories.map((c) => c.kind)).toEqual(['enrollment', 'assignment'])
+    expect(notificationSetup('x')).toBe(notificationSetup('participant'))
   })
 })
 

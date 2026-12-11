@@ -532,3 +532,27 @@
     animation: none;
   }
 }
+
+/* Lonceng notifikasi bergoyang saat ada notifikasi baru */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  10%, 30%, 50% { transform: rotate(14deg); }
+  20%, 40%, 60% { transform: rotate(-14deg); }
+  70% { transform: rotate(6deg); }
+  80% { transform: rotate(-4deg); }
+}
+.animate-bell-ring {
+  animation: bell-ring 1.1s ease-in-out;
+  transform-origin: 50% 10%;
+}
+@keyframes notif-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-notif-pop {
+  animation: notif-pop 0.16s ease-out;
+  transform-origin: top right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-bell-ring, .animate-notif-pop { animation: none; }
+}

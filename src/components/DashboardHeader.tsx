@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Bell,
   ChevronDown,
   ExternalLink,
   Home,
@@ -13,7 +12,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useAuth } from '../hook/useAuth'
 import { useSidebar } from '../hooks/useSidebar'
-import { countUnread, useNotifications } from '../hooks/queries/notifications'
+import NotificationBell from './notifications/NotificationBell'
 import { getMe } from '../utils/api/auth'
 import { notifyAuthChanged } from '../utils/api/auth/authEvents'
 import { getProfileImageUrl, resolveProfileImage } from '../utils/profileImageHelper'
@@ -58,10 +57,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
     localStorage.getItem('role') || user?.role || 'participant',
   )
   const [profilePic, setProfilePic] = useState<string>('')
-
-  // Badge lonceng: query bersama dengan halaman Notifikasi, diperbarui tiap 30 detik
-  const notificationsQuery = useNotifications({ enabled: Boolean(user) })
-  const unreadCount = countUnread(notificationsQuery.data ?? [])
 
   const userInitials = userName
     .split(' ')
@@ -157,19 +152,8 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title }) => {
           <span>Lihat Website</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => navigate('/notifications')}
-          aria-label="Notifikasi"
-          className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#4A5A4A] hover:bg-[#F7FAF7] hover:text-[#1A1F1A] transition-colors"
-        >
-          <Bell className="w-4 h-4" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#587B18] text-white text-[10px] font-bold flex items-center justify-center">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-        </button>
+        {/* Lonceng: query bersama dengan halaman Notifikasi, diperbarui tiap 30 detik */}
+        <NotificationBell enabled={Boolean(user)} role={userRole} />
 
         <div className="relative" ref={dropdownRef}>
           <button
