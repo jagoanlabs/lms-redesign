@@ -89,7 +89,7 @@ export const Home: React.FC = () => {
             <FAQ initialFaqs={data.faqs} />
           </RevealSection>
           <RevealSection>
-            <Testimonial initialTestimonials={data.testimonials} />
+            <Testimonial initialTestimonials={data.testimonials} courses={data.courses} />
           </RevealSection>
           <RevealSection>
             <Partner initialPartners={data.partners} />
